@@ -42,8 +42,23 @@ const alwaysApplicable = new Set([
   'break-ui',
   'frontend-testing-debugging',
   'better-interface',
+  'learn-taste',
   'checklist-design',
 ]);
+
+const applicationDispositions = new Set([
+  'changed',
+  'verified-no-change',
+  'not-applicable',
+]);
+
+const comparisonDimensions = [
+  'composition',
+  'product-intelligence',
+  'visual-finish',
+  'usability',
+  'robustness',
+];
 
 const allowedFacilities = new Set([
   'built-in-browser',
@@ -485,7 +500,6 @@ function methodShouldApply(id, scope) {
     return ['react', 'next', 'next.js'].includes(
       String(scope.framework ?? '').toLowerCase(),
     );
-  if (id === 'learn-taste') return scope.userCorrectionsPresent === true;
   return false;
 }
 
@@ -672,6 +686,393 @@ async function validateSource(
         );
     }
   }
+}
+
+const normalizedText = (value) =>
+  String(value ?? '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+
+function methodSourcePaths(source) {
+  if (!isRecord(source)) return [];
+  if (source.kind === 'bundled-full')
+    return [...arrayValue(source.files), ...arrayValue(source.selectedFiles)]
+      .map((file) => file?.path)
+      .filter(nonEmpty);
+  return nonEmpty(source.path) ? [source.path] : [];
+}
+
+async function validateMethodApplications({
+  projectRoot,
+  method,
+  scope,
+  evidenceById,
+  location,
+  errors,
+}) {
+  const applications = Array.isArray(method.applications)
+    ? method.applications
+    : [];
+  if (!Array.isArray(method.applications) || applications.length === 0) {
+    errors.push(`${location}.applications must be a non-empty array`);
+    return;
+  }
+  const sourcePaths = [...new Set(methodSourcePaths(method.source))];
+  const allowedPaths = new Set(sourcePaths);
+  const covered = new Set();
+  const sourceCache = new Map();
+
+  for (const [index, application] of applications.entries()) {
+    const applicationLocation = `${location}.applications[${index}]`;
+    if (!isRecord(application)) {
+      errors.push(`${applicationLocation} must be an object`);
+      continue;
+    }
+    if (!scope.screens.includes(application.screen))
+      errors.push(`${applicationLocation}.screen must name a scoped screen`);
+    if (!applicationDispositions.has(application.disposition))
+      errors.push(`${applicationLocation}.disposition is invalid`);
+    if (!nonEmpty(application.decision))
+      errors.push(`${applicationLocation}.decision is required`);
+
+    const sourceRef = application.sourceRef;
+    if (
+      !isRecord(sourceRef) ||
+      !nonEmpty(sourceRef.path) ||
+      !Number.isInteger(sourceRef.lineStart) ||
+      !Number.isInteger(sourceRef.lineEnd) ||
+      sourceRef.lineStart < 1 ||
+      sourceRef.lineEnd < sourceRef.lineStart ||
+      !nonEmpty(sourceRef.quote)
+    ) {
+      errors.push(
+        `${applicationLocation}.sourceRef requires an inventoried path, positive line range, and exact quote`,
+      );
+    } else if (!allowedPaths.has(sourceRef.path)) {
+      errors.push(
+        `${applicationLocation}.sourceRef.path must reference a source file read for this method`,
+      );
+    } else {
+      let sourceText = sourceCache.get(sourceRef.path);
+      if (sourceText === undefined) {
+        const absolute = safeProjectPath(
+          projectRoot,
+          sourceRef.path,
+          `${applicationLocation}.sourceRef.path`,
+          errors,
+        );
+        try {
+          sourceText = absolute ? await fs.readFile(absolute, 'utf8') : null;
+        } catch (error) {
+          errors.push(
+            `${applicationLocation}.sourceRef.path could not be read: ${error.message}`,
+          );
+          sourceText = null;
+        }
+        sourceCache.set(sourceRef.path, sourceText);
+      }
+      if (sourceText !== null) {
+        const lines = sourceText.split(/\r?\n/u);
+        if (sourceRef.lineEnd > lineCount(sourceText))
+          errors.push(
+            `${applicationLocation}.sourceRef.lineEnd exceeds the source line count`,
+          );
+        else {
+          const cited = lines
+            .slice(sourceRef.lineStart - 1, sourceRef.lineEnd)
+            .join('\n');
+          if (!normalizedText(cited).includes(normalizedText(sourceRef.quote)))
+            errors.push(
+              `${applicationLocation}.sourceRef.quote is not present in the cited line range`,
+            );
+        }
+      }
+      covered.add(`${application.screen}\0${sourceRef.path}`);
+    }
+
+    if (application.disposition === 'not-applicable') {
+      if (
+        !nonEmpty(application.reason) ||
+        normalizedText(application.reason).length < 20 ||
+        /^(?:n\/?a|none|not applicable)$/iu.test(
+          normalizedText(application.reason),
+        )
+      )
+        errors.push(
+          `${applicationLocation}.reason must explain concrete screen-level non-applicability`,
+        );
+    } else {
+      const refs = stringArray(
+        application.evidenceRefs,
+        `${applicationLocation}.evidenceRefs`,
+        errors,
+        { nonEmptyArray: true },
+      );
+      for (const ref of refs) {
+        const evidence = evidenceById.get(ref);
+        if (!evidence)
+          errors.push(
+            `${applicationLocation}.evidenceRefs contains unknown ${ref}`,
+          );
+        else if (evidence.screen !== application.screen)
+          errors.push(
+            `${applicationLocation}.evidenceRefs must cover ${application.screen}`,
+          );
+      }
+    }
+
+    const implementationRefs = stringArray(
+      application.implementationRefs ?? [],
+      `${applicationLocation}.implementationRefs`,
+      errors,
+      { nonEmptyArray: application.disposition === 'changed' },
+    );
+    for (const [refIndex, ref] of implementationRefs.entries()) {
+      const absolute = safeProjectPath(
+        projectRoot,
+        ref,
+        `${applicationLocation}.implementationRefs[${refIndex}]`,
+        errors,
+      );
+      if (!absolute) continue;
+      try {
+        await fs.access(absolute);
+      } catch (error) {
+        errors.push(
+          `${applicationLocation}.implementationRefs[${refIndex}] could not be read: ${error.message}`,
+        );
+      }
+    }
+  }
+
+  for (const screen of scope.screens)
+    for (const sourcePath of sourcePaths)
+      if (!covered.has(`${screen}\0${sourcePath}`))
+        errors.push(
+          `${location}.applications does not apply source ${sourcePath} to screen ${screen}`,
+        );
+}
+
+async function validateTasteLedger(
+  projectRoot,
+  taste,
+  evidenceIds,
+  scope,
+  errors,
+) {
+  if (!isRecord(taste)) {
+    errors.push('taste-ledger must be an object');
+    return;
+  }
+  if (taste.schemaVersion !== '1.0.0')
+    errors.push('taste-ledger.schemaVersion must equal 1.0.0');
+  const review = taste.conversationReview;
+  if (
+    !isRecord(review) ||
+    review.status !== 'complete' ||
+    typeof review.confirmedCorrectionsPresent !== 'boolean' ||
+    !nonEmpty(review.summary)
+  )
+    errors.push(
+      'taste-ledger.conversationReview requires complete status, a correction boolean, and summary',
+    );
+  const corrections = Array.isArray(taste.corrections) ? taste.corrections : [];
+  if (!Array.isArray(taste.corrections))
+    errors.push('taste-ledger.corrections must be an array');
+  if (review?.confirmedCorrectionsPresent === true && corrections.length === 0)
+    errors.push(
+      'taste-ledger.corrections must record every confirmed correction',
+    );
+  if (review?.confirmedCorrectionsPresent === false && corrections.length > 0)
+    errors.push(
+      'taste-ledger.corrections must be empty when no correction was confirmed',
+    );
+  if (
+    typeof scope.userCorrectionsPresent === 'boolean' &&
+    typeof review?.confirmedCorrectionsPresent === 'boolean' &&
+    scope.userCorrectionsPresent !== review.confirmedCorrectionsPresent
+  )
+    errors.push(
+      'taste-ledger confirmation status must match ui-review-ledger.scope.userCorrectionsPresent',
+    );
+
+  const correctionIds = new Set();
+  for (const [index, correction] of corrections.entries()) {
+    const location = `taste-ledger.corrections[${index}]`;
+    if (!isRecord(correction) || !nonEmpty(correction.id)) {
+      errors.push(`${location}.id is required`);
+      continue;
+    }
+    if (correctionIds.has(correction.id))
+      errors.push(`${location}.id is duplicated`);
+    correctionIds.add(correction.id);
+    if (
+      !isRecord(correction.source) ||
+      !['user-quote', 'user-edit', 'user-confirmation'].includes(
+        correction.source.kind,
+      ) ||
+      !nonEmpty(correction.source.text) ||
+      !nonEmpty(correction.source.reference)
+    )
+      errors.push(`${location}.source must preserve confirmed user evidence`);
+    for (const field of [
+      'rejected',
+      'accepted',
+      'reason',
+      'rule',
+      'destination',
+    ])
+      if (!nonEmpty(correction[field]))
+        errors.push(`${location}.${field} is required`);
+    if (
+      !['user-provided', 'inferred-confirmed'].includes(correction.reasonStatus)
+    )
+      errors.push(`${location}.reasonStatus is invalid`);
+    if (!['component-class', 'project'].includes(correction.scope))
+      errors.push(`${location}.scope is invalid`);
+    if (
+      !['persisted', 'check-added', 'conflict', 'skipped'].includes(
+        correction.disposition,
+      )
+    )
+      errors.push(`${location}.disposition is invalid`);
+    const refs = stringArray(
+      correction.evidenceRefs,
+      `${location}.evidenceRefs`,
+      errors,
+      { nonEmptyArray: true },
+    );
+    for (const ref of refs)
+      if (!evidenceIds.has(ref))
+        errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+    if (
+      correction.disposition === 'persisted' ||
+      correction.disposition === 'check-added'
+    ) {
+      const destination = safeProjectPath(
+        projectRoot,
+        correction.destination.split('#')[0],
+        `${location}.destination`,
+        errors,
+      );
+      if (destination) {
+        try {
+          await fs.access(destination);
+        } catch (error) {
+          errors.push(
+            `${location}.destination could not be read: ${error.message}`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const [index, suggestion] of arrayValue(
+    taste.agentSuggestions,
+  ).entries())
+    if (!isRecord(suggestion) || suggestion.status !== 'proposed')
+      errors.push(
+        `taste-ledger.agentSuggestions[${index}] must remain proposed until user confirmation`,
+      );
+}
+
+async function validateQualityComparison(
+  projectRoot,
+  comparison,
+  evidenceById,
+  errors,
+) {
+  if (!isRecord(comparison)) {
+    errors.push('ui-review-ledger.qualityComparison must be an object');
+    return;
+  }
+  if (!['standalone', 'champion-challenger'].includes(comparison.mode))
+    errors.push('ui-review-ledger.qualityComparison.mode is invalid');
+  if (comparison.mode === 'standalone') {
+    if (!nonEmpty(comparison.reason))
+      errors.push('ui-review-ledger.qualityComparison.reason is required');
+    if (comparison.verdict !== 'not-compared')
+      errors.push(
+        'ui-review-ledger.qualityComparison.verdict must equal not-compared in standalone mode',
+      );
+    return;
+  }
+
+  if (
+    !isRecord(comparison.reviewer) ||
+    comparison.reviewer.independent !== true
+  )
+    errors.push(
+      'ui-review-ledger.qualityComparison.reviewer must be independent from generation',
+    );
+  const baseline = comparison.baseline;
+  if (!isRecord(baseline) || !nonEmpty(baseline.name))
+    errors.push('ui-review-ledger.qualityComparison.baseline.name is required');
+  const artifacts = arrayValue(baseline?.artifacts);
+  if (artifacts.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison.baseline.artifacts must not be empty',
+    );
+  for (const [index, artifact] of artifacts.entries())
+    await verifyArtifact(
+      projectRoot,
+      artifact,
+      `ui-review-ledger.qualityComparison.baseline.artifacts[${index}]`,
+      errors,
+      { requireImage: true },
+    );
+
+  const dimensions = Array.isArray(comparison.dimensions)
+    ? comparison.dimensions
+    : [];
+  const byId = new Map();
+  for (const [index, dimension] of dimensions.entries()) {
+    const location = `ui-review-ledger.qualityComparison.dimensions[${index}]`;
+    if (!isRecord(dimension) || !comparisonDimensions.includes(dimension.id)) {
+      errors.push(`${location}.id is invalid`);
+      continue;
+    }
+    if (byId.has(dimension.id)) errors.push(`${location}.id is duplicated`);
+    byId.set(dimension.id, dimension);
+    if (!['better', 'equal', 'worse', 'incomplete'].includes(dimension.verdict))
+      errors.push(`${location}.verdict is invalid`);
+    if (!nonEmpty(dimension.finding))
+      errors.push(`${location}.finding is required`);
+    const refs = stringArray(
+      dimension.evidenceRefs,
+      `${location}.evidenceRefs`,
+      errors,
+      { nonEmptyArray: true },
+    );
+    for (const ref of refs)
+      if (!evidenceById.has(ref))
+        errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+  }
+  for (const dimension of comparisonDimensions)
+    if (!byId.has(dimension))
+      errors.push(
+        `ui-review-ledger.qualityComparison.dimensions is missing ${dimension}`,
+      );
+  if (
+    !['surpasses', 'does-not-surpass', 'incomplete'].includes(
+      comparison.verdict,
+    )
+  )
+    errors.push('ui-review-ledger.qualityComparison.verdict is invalid');
+  const verdicts = [...byId.values()].map((dimension) => dimension.verdict);
+  if (
+    comparison.verdict === 'surpasses' &&
+    (verdicts.includes('worse') ||
+      verdicts.includes('incomplete') ||
+      !verdicts.includes('better'))
+  )
+    errors.push(
+      'ui-review-ledger.qualityComparison cannot claim surpasses without an evidenced improvement and no regression',
+    );
+  if (comparison.verdict !== 'surpasses')
+    errors.push(
+      'ui-review-ledger.qualityComparison blocks completion until the challenger surpasses the champion',
+    );
 }
 
 function validateScope(scope, errors) {
@@ -914,8 +1315,8 @@ async function validateLedger(
     errors.push('ui-review-ledger must be an object');
     return { evidenceIds: new Set(), scope: {} };
   }
-  if (ledger.schemaVersion !== '1.2.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.2.0');
+  if (ledger.schemaVersion !== '1.3.0')
+    errors.push('ui-review-ledger.schemaVersion must equal 1.3.0');
   if (
     !isRecord(ledger.browser) ||
     !allowedFacilities.has(ledger.browser.facility) ||
@@ -1182,6 +1583,14 @@ async function validateLedger(
           errors.push(
             `${location}.evidenceRefs does not cover screen ${screen}`,
           );
+      await validateMethodApplications({
+        projectRoot,
+        method,
+        scope,
+        evidenceById,
+        location,
+        errors,
+      });
     } else if (!nonEmpty(method.reason)) {
       errors.push(`${location}.reason must explain non-applicability`);
     }
@@ -1200,6 +1609,12 @@ async function validateLedger(
         );
     }
   }
+  await validateQualityComparison(
+    projectRoot,
+    ledger.qualityComparison,
+    evidenceById,
+    errors,
+  );
   return { evidenceIds, scope };
 }
 
@@ -1364,6 +1779,7 @@ export async function validateUiReview({
   procedureRoot = defaultProcedureRoot,
   ledgerPath = '.designome/ui-review-ledger.json',
   componentsPath = '.designome/component-provenance.json',
+  tastePath = '.designome/taste-ledger.json',
 }) {
   const resolvedProject = path.resolve(projectRoot ?? process.cwd());
   const resolvedProcedureRoot = path.resolve(procedureRoot);
@@ -1380,11 +1796,20 @@ export async function validateUiReview({
     'components path',
     errors,
   );
+  const tasteAbsolute = safeProjectPath(
+    resolvedProject,
+    tastePath,
+    'taste path',
+    errors,
+  );
   const ledger = ledgerAbsolute
     ? await readJson(ledgerAbsolute, 'ui-review-ledger', errors)
     : null;
   const provenance = componentsAbsolute
     ? await readJson(componentsAbsolute, 'component-provenance', errors)
+    : null;
+  const taste = tasteAbsolute
+    ? await readJson(tasteAbsolute, 'taste-ledger', errors)
     : null;
   try {
     const inventoryResult = await validateMethodInventory({
@@ -1396,6 +1821,13 @@ export async function validateUiReview({
       resolvedProcedureRoot,
       inventoryResult.valid ? inventoryResult.byId : new Map(),
       ledger,
+      errors,
+    );
+    await validateTasteLedger(
+      resolvedProject,
+      taste,
+      evidenceIds,
+      scope,
       errors,
     );
     await validateComponents(
@@ -1410,11 +1842,12 @@ export async function validateUiReview({
   }
   return {
     valid: errors.length === 0,
-    schemaVersion: '1.2.0',
+    schemaVersion: '1.3.0',
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,
     componentsPath,
+    tastePath,
     errors,
   };
 }
@@ -1424,6 +1857,7 @@ function parseArguments(argv) {
     projectRoot: process.cwd(),
     ledgerPath: '.designome/ui-review-ledger.json',
     componentsPath: '.designome/component-provenance.json',
+    tastePath: '.designome/taste-ledger.json',
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -1433,6 +1867,7 @@ function parseArguments(argv) {
     if (argument === '--project') options.projectRoot = value;
     else if (argument === '--ledger') options.ledgerPath = value;
     else if (argument === '--components') options.componentsPath = value;
+    else if (argument === '--taste') options.tastePath = value;
     else throw new Error(`Unknown option ${argument}`);
     index += 1;
   }
@@ -1450,7 +1885,7 @@ async function main() {
   }
   if (options.help) {
     console.log(
-      'Usage: validate-ui-review.mjs [--project <path>] [--ledger <relative-path>] [--components <relative-path>]',
+      'Usage: validate-ui-review.mjs [--project <path>] [--ledger <relative-path>] [--components <relative-path>] [--taste <relative-path>]',
     );
     return;
   }

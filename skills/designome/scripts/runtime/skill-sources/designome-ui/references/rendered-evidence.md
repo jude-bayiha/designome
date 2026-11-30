@@ -16,7 +16,8 @@ neither is available, mark rendered checks incomplete rather than substituting
 source inspection or guaranteeing a score.
 
 Create `.designome/ui-review-ledger.json` and
-`.designome/component-provenance.json` before the first rendered pass. Follow
+`.designome/component-provenance.json`, plus `.designome/taste-ledger.json`,
+before the first rendered pass. Follow
 [the evidence contract](evidence-contract.md). Keep the records synchronized
 with the work instead of writing a retrospective claim after implementation.
 
@@ -69,8 +70,9 @@ a screenshot, or uses the requested component library. It passes only when:
 - limitations are reported honestly.
 
 Before delivery, run the installed `scripts/validate-ui-review.mjs` against the
-project. It verifies complete method reads, source hashes, evidence links,
-rendered before/after artifacts, replay results, and component provenance. A
+project. It verifies complete method reads, exact source requirements applied
+per screen, source hashes, evidence links, rendered before/after artifacts,
+replay results, component provenance, taste review, and any champion comparison. A
 failed validator is a failed quality gate.
 
 A requested 9/10, 9.5/10, or 10/10 is a quality target, never a guaranteed

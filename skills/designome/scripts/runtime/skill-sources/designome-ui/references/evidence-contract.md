@@ -1,6 +1,6 @@
 # UI review evidence contract
 
-Every generated or materially revised interface must leave two project-local
+Every generated or materially revised interface must leave three project-local
 records:
 
 - `.designome/ui-review-ledger.json` proves that every required quality method
@@ -8,6 +8,8 @@ records:
   corrected when needed, rerendered, and regression-tested.
 - `.designome/component-provenance.json` proves how each material component
   need was satisfied by the project's configured component system.
+- `.designome/taste-ledger.json` proves that the conversation was reviewed for
+  confirmed design corrections, even when no correction was found.
 
 These records are evidence indexes, not substitutes for the captures, DOM
 inspection, interaction checks, or test results they reference. Use project-
@@ -21,13 +23,13 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.2.0`. Declare the implementation scope, browser facility,
+Use schema version `1.3.0`. Declare the implementation scope, browser facility,
 brand-lockup decision, collection-cardinality review, method records, and
 evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "browser": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -75,7 +77,22 @@ evidence rows.
         ],
         "selectedFiles": []
       },
-      "evidenceRefs": ["evidence.payment.ready"]
+      "evidenceRefs": ["evidence.payment.ready"],
+      "applications": [
+        {
+          "screen": "payment detail",
+          "sourceRef": {
+            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "lineStart": 214,
+            "lineEnd": 220,
+            "quote": "Animate from the trigger origin."
+          },
+          "disposition": "changed",
+          "decision": "The refund menu now scales from its invoking control.",
+          "evidenceRefs": ["evidence.payment.ready"],
+          "implementationRefs": ["src/payments.tsx"]
+        }
+      ]
     }
   ],
   "evidence": [
@@ -106,7 +123,12 @@ evidence rows.
       },
       "limitations": []
     }
-  ]
+  ],
+  "qualityComparison": {
+    "mode": "standalone",
+    "reason": "No accepted earlier interface exists for this product.",
+    "verdict": "not-compared"
+  }
 }
 ```
 
@@ -158,10 +180,15 @@ and component architecture; they are not hand-built markup variants.
 slogan, or descriptive sentence is never a valid functional role.
 
 List every method below exactly once. An applicable method needs a complete
-source read and must reference rendered evidence for every screen declared in
-the review scope. Ledger-wide screen coverage is not enough when an individual
-method skipped a screen. A method may be `not-applicable` only with a specific
-scope reason; omitting it is never equivalent to not applicable.
+source read, rendered evidence for every screen, and an `applications` record
+for every selected source file on every scoped screen. Each application cites
+an exact source path, line range, and verbatim requirement, then records the
+screen-level decision. `changed` requires rendered evidence and implementation
+paths; `verified-no-change` requires rendered evidence; `not-applicable`
+requires a concrete screen-level reason. The validator opens the cited source,
+checks that the quote occurs inside the stated lines, binds evidence to the same
+screen, and fails when a completely read file was never applied. Ledger-wide
+screen coverage or a generic screenshot is not enough.
 
 - `better-layout`
 - `better-typography`
@@ -202,7 +229,10 @@ to reduce reading effort.
 `review-animations` is applicable whenever the resulting interface contains
 motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
 `react-best-practices` follow the actual component system and framework.
-`learn-taste` is applicable when the work incorporates user corrections.
+`learn-taste` is always applicable. It must review the conversation and either
+record every confirmed correction in the taste ledger or explicitly record that
+no confirmed correction exists. Agent suggestions remain `proposed` until the
+user confirms them.
 
 For `emil-design-eng`, inspect the real hover, pressed, focus, overlay origin,
 tooltip delay, reversal, interruption, and feedback states that exist in scope.
@@ -239,6 +269,30 @@ The resolution order is mandatory:
 Every decision identifies its need, resolution, search result, final source and
 import, and rendered evidence references. A custom exception without a completed
 library search fails validation.
+
+## Taste ledger
+
+Use schema version `1.0.0`. `conversationReview.status` is always `complete`,
+with a summary and `confirmedCorrectionsPresent`. When it is true, preserve the
+user evidence, rejected and accepted alternatives, reason, scope, durable rule,
+destination, disposition, and rendered evidence for every correction. When it
+is false, `corrections` is empty and the summary explicitly says the
+conversation was reviewed. Its boolean must match
+`ui-review-ledger.scope.userCorrectionsPresent`. A persisted rule must point to
+an existing project file. Unconfirmed agent ideas belong only in
+`agentSuggestions` with `status: proposed`.
+
+## Champion–challenger comparison
+
+When an accepted earlier interface exists, use
+`qualityComparison.mode: champion-challenger`. Keep the generator blind to the
+champion when the benchmark requires it, then use an independent review pass to
+compare composition, product intelligence, visual finish, usability, and
+robustness. Each dimension needs a finding and rendered evidence. The champion
+is a floor, never a ceiling: `surpasses` requires at least one evidenced
+improvement and no regression or incomplete dimension. Any other verdict blocks
+completion and triggers another bounded correction pass. Use `standalone` only
+when no accepted baseline exists, with a concrete reason.
 
 ## Validate before delivery
 

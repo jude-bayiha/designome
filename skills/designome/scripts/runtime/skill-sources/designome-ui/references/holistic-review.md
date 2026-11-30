@@ -16,6 +16,15 @@ cardinalities and confirm that the component family still follows the task as
 the count changes. Sparse data is not a defect by itself; filler content and a
 layout that fails when the backend grows are defects.
 
+Judge every route by its own primary question. Reject the repeated fallback of
+“page title + metrics + full-width table + generic detail page” when the task
+needs a different composition. On desktop, empty space may be intentionally calm
+but cannot excuse missing task-relevant context such as the selected record,
+next deadline, history, recovery action, or priority cue. Verify that signed-in
+shells provide coherent account actions, sign-out, actionable notifications,
+and theme control when the product supports them; do not add decorative status
+copy merely to fill a top bar.
+
 The owning procedures are:
 
 1. accessibility;
@@ -72,3 +81,10 @@ Approve a 9/10-or-better claim only when every scoped domain has rendered
 evidence, all high-impact findings are resolved, ordinary and adverse states
 pass, and unverified claims are clearly excluded. The score communicates the
 evidenced result; it never substitutes for findings or guarantees perfection.
+
+When a champion exists, finish with an independent champion–challenger review.
+Technical robustness cannot compensate for worse composition, product
+intelligence, or visual finish. A challenger that does not surpass the champion
+is not the final result: run another bounded correction pass, rerender the
+affected scope, and compare again. The best accepted interface is a moving
+floor, never a ceiling on ambition.

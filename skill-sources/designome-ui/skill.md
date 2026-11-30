@@ -23,7 +23,7 @@ component counts, copy, or assets.
 4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
    browser verification path.
 5. Read [the UI review evidence contract](references/evidence-contract.md)
-   before the first implementation pass. Create its two ledgers immediately and
+   before the first implementation pass. Create its three ledgers immediately and
    update them during the work; reconstructing evidence from memory at the end
    is not acceptable.
 
@@ -88,6 +88,9 @@ selected for the task and record why it was selected. Partial reading blocks
 completion. The portable Designome summaries route the workflow and provide a
 minimum legal fallback; they never impersonate a bundled full source. Every
 method still needs its own applicability decision and evidence references.
+For every required or selected source file, cite at least one exact requirement
+and record its application to every scoped screen. A complete read without these
+screen-level application records is an unproven read and blocks completion.
 
 Use framework and component-library guidance when it matches the target. For
 React, keep derived data out of redundant state, preserve stable list identity,
@@ -118,8 +121,11 @@ As soon as an affected screen is testable:
 
 Record every pass in `.designome/ui-review-ledger.json`. Record every material
 component choice in `.designome/component-provenance.json`, including the actual
-configured-library search before a custom exception. Validate both records with
-the installed `scripts/validate-ui-review.mjs` before delivery. A missing or
+configured-library search before a custom exception. Validate all three records with
+the installed `scripts/validate-ui-review.mjs` before delivery. Review the
+conversation with `learn-taste` after every generated or materially revised UI
+and record the result in `.designome/taste-ledger.json`, including an explicit
+no-confirmed-corrections result when appropriate. A missing or
 failing record blocks a completion or 9/10 claim.
 
 Several domain checks may share one browser session. Merely listing a skill,
@@ -134,6 +140,14 @@ the installed Checklist Design procedure. Keep Design DNA compliance, product
 usability, and Checklist findings separate. Apply authorized corrections and
 replay the relevant browser checks.
 
+When an accepted earlier interface exists, keep it as the champion. The
+generator may remain blind when the benchmark requires it, but an independent
+reviewer must compare the challenger afterward on composition, product
+intelligence, visual finish, usability, and robustness. The champion is the
+minimum acceptable result, not the target ceiling. A regression or incomplete
+dimension rejects the challenger even when technical checks pass; repair and
+rerender within scope before delivery.
+
 Target a 9/10 or better interface. Never manufacture that score. A 9/10 claim
 requires all scoped screens and primary states to have rendered evidence, no
 unresolved high-impact finding, no known task-blocking or misleading behavior,
@@ -141,9 +155,11 @@ and documented limitations. A lower result triggers another correction pass
 when the remaining work is in scope. A numerical score never replaces findings
 or evidence.
 
-Record recurring, validated design corrections and their reason in the
-project's established taste or design guidance. Keep one-off preferences and
-unverified hypotheses out of durable rules.
+Run the taste-learning pass by default. Record recurring, validated design
+corrections and their reason in the project's established taste or design
+guidance. Keep one-off preferences and unverified hypotheses out of durable
+rules, and never mark the pass not applicable merely because the agent did not
+notice a preference.
 
 Run the project-local UI evidence validator after the final rerender and after
 any later correction that changes an affected screen. Do not waive a failure in
