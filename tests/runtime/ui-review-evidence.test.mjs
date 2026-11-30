@@ -322,6 +322,44 @@ test('UI review evidence contract allows visually identical rerenders', async (t
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
 
+test('UI review evidence contract rejects lexical aliases of one changed artifact', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const before = await fs.readFile(path.join(projectRoot, 'review/before.png'));
+  ledger.evidence[0].after = {
+    path: './review/before.png',
+    sha256: digest(before),
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('distinct before and after artifact paths'),
+    ),
+  );
+});
+
+test('UI review evidence contract rejects symlink aliases of one changed artifact', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const before = await fs.readFile(path.join(projectRoot, 'review/before.png'));
+  await fs.symlink(
+    'before.png',
+    path.join(projectRoot, 'review/after-alias.png'),
+  );
+  ledger.evidence[0].after = {
+    path: 'review/after-alias.png',
+    sha256: digest(before),
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('distinct before and after artifact paths'),
+    ),
+  );
+});
+
 test('UI review evidence contract reports malformed collections without throwing', async (t) => {
   const { projectRoot, procedureRoot, ledger, components, write } =
     await fixture(t);

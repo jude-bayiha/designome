@@ -14,7 +14,9 @@ inspection, interaction checks, or test results they reference. Use project-
 relative paths and SHA-256 hashes so another agent can verify the same files.
 Before and after captures must be decodable PNG files, not files that merely
 have an image extension or signature. A changed correction uses distinct
-before and after paths. Their pixel hashes may legitimately match when the fix
+before and after files after canonical path resolution; lexical aliases and
+symbolic links to the same file are not distinct evidence. Their pixel hashes
+may legitimately match when the fix
 affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger

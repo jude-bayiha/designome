@@ -245,7 +245,7 @@ async function verifyArtifact(
 ) {
   if (!isRecord(artifact)) {
     errors.push(`${location} must be an object`);
-    return;
+    return null;
   }
   const absolute = safeProjectPath(
     projectRoot,
@@ -253,13 +253,33 @@ async function verifyArtifact(
     `${location}.path`,
     errors,
   );
-  if (!absolute) return;
+  if (!absolute) return null;
+  let canonicalPath;
+  try {
+    const [canonicalRoot, canonicalArtifact] = await Promise.all([
+      fs.realpath(projectRoot),
+      fs.realpath(absolute),
+    ]);
+    const relative = path.relative(canonicalRoot, canonicalArtifact);
+    if (
+      relative === '..' ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
+      errors.push(`${location}.path resolves outside the project root`);
+      return null;
+    }
+    canonicalPath = canonicalArtifact;
+  } catch (error) {
+    errors.push(`${location}.path could not be resolved: ${error.message}`);
+    return null;
+  }
   let bytes;
   try {
     bytes = await fs.readFile(absolute);
   } catch (error) {
     errors.push(`${location}.path could not be read: ${error.message}`);
-    return;
+    return null;
   }
   if (!/^[a-f0-9]{64}$/u.test(artifact.sha256 ?? '')) {
     errors.push(`${location}.sha256 must be a lowercase SHA-256 digest`);
@@ -279,6 +299,7 @@ async function verifyArtifact(
       }
     }
   }
+  return { canonicalPath };
 }
 
 function methodShouldApply(id, scope) {
@@ -545,7 +566,7 @@ async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
         errors,
       );
     }
-    await verifyArtifact(
+    const beforeArtifact = await verifyArtifact(
       projectRoot,
       row.before,
       `${location}.before`,
@@ -554,9 +575,15 @@ async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
         requireImage: true,
       },
     );
-    await verifyArtifact(projectRoot, row.after, `${location}.after`, errors, {
-      requireImage: true,
-    });
+    const afterArtifact = await verifyArtifact(
+      projectRoot,
+      row.after,
+      `${location}.after`,
+      errors,
+      {
+        requireImage: true,
+      },
+    );
     if (
       !isRecord(row.correction) ||
       !['changed', 'no-change'].includes(row.correction.status) ||
@@ -577,7 +604,9 @@ async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
       }
       if (
         row.correction.status === 'changed' &&
-        row.before?.path === row.after?.path
+        beforeArtifact &&
+        afterArtifact &&
+        beforeArtifact.canonicalPath === afterArtifact.canonicalPath
       ) {
         errors.push(
           `${location} changed evidence must use distinct before and after artifact paths`,

@@ -1,7 +1,7 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:9734806f8cdf7ae25448dcc3c5644624fb90002ec884388eaf84a243aa1c901a",
+  "contentFingerprint": "sha256:bba58c42e9cf1243c160fc7129fcef0461f7cce6ffb88588a879f19fa64abf40",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "65b2ba2b7324149f40628e6bcb3f8c56e7ef9c750f6632234c367d12999b2690",
@@ -229,7 +229,7 @@
     "scripts/runtime/schemas/run-state.schema.json": "7febea5d7ca990d87db4440ee5300c07fdd53d4af49181eec3b095d82b9eda1b",
     "scripts/runtime/skill-sources/designome-ui/agents/openai.yaml": "6ccfe5c8cb5d09f755d712b85d4c6d227b1cb3c5a31e10d4f81c354978c4ab0c",
     "scripts/runtime/skill-sources/designome-ui/references/component-selection.md": "2f182063bc57fa8eba7db06cd1ed6826f92d08516b90d81ad70945a8ad18e17a",
-    "scripts/runtime/skill-sources/designome-ui/references/evidence-contract.md": "71a4896ccbbdd80d307ce96a60f111e0bd258e3797e8368f6a21ae6015bb6c62",
+    "scripts/runtime/skill-sources/designome-ui/references/evidence-contract.md": "fbad4cf6c8a3ffa5eef52368c87cb4b726ba161fc1e19f02ab429a2bb22b43cd",
     "scripts/runtime/skill-sources/designome-ui/references/holistic-review.md": "ce3d38466f22160a91183075424c8cb90e3d11f2a7f08b75890b01e3ccc602f2",
     "scripts/runtime/skill-sources/designome-ui/references/implementation-quality.md": "b55ff0c345c608aeca325c86ac01f7e0a9e49ef88c352448a4186b4e310c2ec7",
     "scripts/runtime/skill-sources/designome-ui/references/interaction-motion.md": "0e20b5d3d2c51d1251ea6ce724cc9be1f81beac42e006842f6aaa9585e5b3b87",
@@ -239,7 +239,7 @@
     "scripts/runtime/skill-sources/designome-ui/references/source-provenance.md": "20c854703c79d08e8016a87f9a4b9581badaf80b65b10af2bf31000c9b27d1bc",
     "scripts/runtime/skill-sources/designome-ui/references/taste-learning.md": "79a0599b0dc2ea13b06db26c1fc0c98ddecd6514a2e2bff7d407e9a610a4e736",
     "scripts/runtime/skill-sources/designome-ui/references/visual-quality.md": "4539243f73bbc18ae670158780becac353222f556253121ad3744f65d2d4b435",
-    "scripts/runtime/skill-sources/designome-ui/scripts/validate-ui-review.mjs": "1d045bde1f32cb3d545a2bacb86ca8393acfd26ce14d4810ad3832e5126ba398",
+    "scripts/runtime/skill-sources/designome-ui/scripts/validate-ui-review.mjs": "83fd358d1e5d42f2bdf0661a62f28c340cb473b71626e222c612ba2cc633df14",
     "scripts/runtime/skill-sources/designome-ui/skill.md": "a6a9de2a1d9d6cad6213fa2abd40152f010921d656ee108cf31e4661f6c9a28a",
     "scripts/runtime/skill-sources/designome/agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "scripts/runtime/skill-sources/designome/contract.json": "65b2ba2b7324149f40628e6bcb3f8c56e7ef9c750f6632234c367d12999b2690",
