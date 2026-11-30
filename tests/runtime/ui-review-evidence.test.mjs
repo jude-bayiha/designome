@@ -7,7 +7,10 @@ import test from 'node:test';
 
 import png from '#png-codec';
 
-import { validateUiReview } from '../../skill-sources/designome-ui/scripts/validate-ui-review.mjs';
+import {
+  validateMethodInventory,
+  validateUiReview,
+} from '../../skill-sources/designome-ui/scripts/validate-ui-review.mjs';
 
 const methodIds = [
   'better-layout',
@@ -29,27 +32,16 @@ const methodIds = [
   'checklist-design',
 ];
 
-const bundledReferenceByMethod = new Map([
-  ['better-layout', 'visual-quality.md'],
-  ['better-typography', 'visual-quality.md'],
-  ['better-colors', 'visual-quality.md'],
-  ['better-ui', 'visual-quality.md'],
-  ['better-writing', 'visual-quality.md'],
-  ['better-accessibility', 'visual-quality.md'],
-  ['emil-design-eng', 'interaction-motion.md'],
-  ['better-motion', 'interaction-motion.md'],
-  ['review-animations', 'interaction-motion.md'],
-  ['mobile-native', 'responsive-stress.md'],
-  ['break-ui', 'responsive-stress.md'],
-  ['frontend-testing-debugging', 'rendered-evidence.md'],
-  ['shadcn', 'implementation-quality.md'],
-  ['react-best-practices', 'implementation-quality.md'],
-  ['better-interface', 'holistic-review.md'],
-  ['learn-taste', 'taste-learning.md'],
-  ['checklist-design', 'holistic-review.md'],
-]);
-
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+const countLines = (text) =>
+  text.endsWith('\n') ? text.split('\n').length - 1 : text.split('\n').length;
+
+test('canonical UI method inventory matches every bundled source', async () => {
+  const result = await validateMethodInventory();
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.deepEqual([...result.byId.keys()].sort(), [...methodIds].sort());
+});
 
 async function fixture(t) {
   const projectRoot = await fs.mkdtemp(
@@ -61,15 +53,102 @@ async function fixture(t) {
   const procedureRoot = path.join(projectRoot, 'review-skill');
   await fs.mkdir(path.join(procedureRoot, 'references'), { recursive: true });
   await fs.mkdir(path.join(projectRoot, 'src'), { recursive: true });
-  const sources = new Map();
-  for (const reference of new Set(bundledReferenceByMethod.values())) {
-    const source = `# ${reference}\n\nInspect the rendered interface completely.\n`;
-    sources.set(reference, source);
-    await fs.writeFile(
-      path.join(procedureRoot, 'references', reference),
+  const portableFallback = 'references/portable.md';
+  await fs.writeFile(
+    path.join(procedureRoot, portableFallback),
+    '# Portable fallback\n',
+  );
+  await fs.mkdir(path.join(procedureRoot, 'references/vendor/test'), {
+    recursive: true,
+  });
+  await fs.writeFile(
+    path.join(procedureRoot, 'references/vendor/test/LICENSE'),
+    'MIT License\n',
+  );
+  const methodInventory = {
+    schemaVersion: '1.0.0',
+    policy: {
+      default: 'bundled-full',
+      fallback:
+        'portable-fallback is allowed only when redistribution is not authorized',
+    },
+    methods: [],
+  };
+  const sourceRecords = new Map();
+  for (const id of methodIds) {
+    const directory = `references/vendor/test/${id}`;
+    await fs.mkdir(path.join(procedureRoot, directory), { recursive: true });
+    const procedure = `# ${id}\n\nInspect the rendered interface completely.\n`;
+    const procedurePath = `${directory}/procedure.md`;
+    await fs.writeFile(path.join(procedureRoot, procedurePath), procedure);
+    const requiredFiles = [
+      {
+        path: procedurePath,
+        sha256: digest(Buffer.from(procedure)),
+        lineCount: countLines(procedure),
+      },
+    ];
+    if (id === 'emil-design-eng') {
+      const details = '# Interaction details\n\nInspect every state.\n';
+      const detailsPath = `${directory}/details.md`;
+      await fs.writeFile(path.join(procedureRoot, detailsPath), details);
+      requiredFiles.push({
+        path: detailsPath,
+        sha256: digest(Buffer.from(details)),
+        lineCount: countLines(details),
+      });
+    }
+    const routedFiles = [];
+    if (id === 'checklist-design') {
+      const checklist = '# Data table checklist\n\nInspect comparison.\n';
+      const checklistPath = `${directory}/data-table.md`;
+      await fs.writeFile(path.join(procedureRoot, checklistPath), checklist);
+      routedFiles.push({
+        path: checklistPath,
+        sha256: digest(Buffer.from(checklist)),
+        lineCount: countLines(checklist),
+      });
+    }
+    const source = {
+      repository: 'https://example.test/ui-methods',
+      commit: 'a'.repeat(40),
+      sourceUrl: `https://example.test/ui-methods/tree/${'a'.repeat(40)}/${id}`,
+      license: 'MIT',
+      licensePath: 'references/vendor/test/LICENSE',
+    };
+    methodInventory.methods.push({
+      id,
+      distribution: 'bundled-full',
+      entrypoint: procedurePath,
+      portableFallback,
       source,
-    );
+      requiredFiles,
+      routedFiles,
+    });
+    sourceRecords.set(id, {
+      kind: 'bundled-full',
+      version: source.commit,
+      sourceUrl: source.sourceUrl,
+      license: source.license,
+      files: requiredFiles.map((file) => ({
+        ...file,
+        path: `review-skill/${file.path}`,
+        readLineCount: file.lineCount,
+        readStatus: 'complete',
+      })),
+      selectedFiles: routedFiles.map((file) => ({
+        ...file,
+        path: `review-skill/${file.path}`,
+        readLineCount: file.lineCount,
+        readStatus: 'complete',
+        reason: 'This checklist matches the rendered register.',
+      })),
+    });
   }
+  await fs.writeFile(
+    path.join(procedureRoot, 'references/method-inventory.json'),
+    `${JSON.stringify(methodInventory, null, 2)}\n`,
+  );
   const before = png.write({
     width: 2,
     height: 1,
@@ -93,7 +172,7 @@ async function fixture(t) {
   );
   await fs.writeFile(path.join(projectRoot, 'components.json'), '{}\n');
   const ledger = {
-    schemaVersion: '1.0.0',
+    schemaVersion: '1.1.0',
     browser: {
       facility: 'playwright',
       reason: 'The project supplies repeatable browser automation.',
@@ -110,24 +189,13 @@ async function fixture(t) {
       states: ['ready'],
       viewports: [{ width: 1440, height: 900 }],
     },
-    methods: methodIds.map((id) => {
-      const reference = bundledReferenceByMethod.get(id);
-      const source = sources.get(reference);
-      return {
-        id,
-        applicability: 'applicable',
-        reason: `${id} applies to the rendered register.`,
-        source: {
-          kind: 'bundled',
-          path: `review-skill/references/${reference}`,
-          sha256: digest(Buffer.from(source)),
-          lineCount: 3,
-          readLineCount: 3,
-          readStatus: 'complete',
-        },
-        evidenceRefs: ['evidence.register.ready'],
-      };
-    }),
+    methods: methodIds.map((id) => ({
+      id,
+      applicability: 'applicable',
+      reason: `${id} applies to the rendered register.`,
+      source: structuredClone(sourceRecords.get(id)),
+      evidenceRefs: ['evidence.register.ready'],
+    })),
     evidence: [
       {
         id: 'evidence.register.ready',
@@ -199,7 +267,14 @@ async function fixture(t) {
     );
   };
   await write();
-  return { projectRoot, procedureRoot, ledger, components, write };
+  return {
+    projectRoot,
+    procedureRoot,
+    ledger,
+    components,
+    methodInventory,
+    write,
+  };
 }
 
 test('UI review evidence contract accepts complete rendered proof', async (t) => {
@@ -212,7 +287,7 @@ test('UI review evidence contract rejects a partially read selected method', asy
   const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
   ledger.methods.find(
     (method) => method.id === 'emil-design-eng',
-  ).source.readLineCount = 1;
+  ).source.files[1].readLineCount = 1;
   await write();
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, false);
@@ -240,18 +315,17 @@ test('UI review evidence contract binds a bundled method to its procedure', asyn
   const method = ledger.methods.find(
     (candidate) => candidate.id === 'better-layout',
   );
-  const wrongSource = await fs.readFile(
-    path.join(procedureRoot, 'references/interaction-motion.md'),
+  const wrongMethod = ledger.methods.find(
+    (candidate) => candidate.id === 'better-motion',
   );
-  method.source.path = 'review-skill/references/interaction-motion.md';
-  method.source.sha256 = digest(wrongSource);
+  method.source.files[0] = structuredClone(wrongMethod.source.files[0]);
   await write();
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, false);
   assert.ok(
     result.errors.some((error) =>
       error.includes(
-        'must reference the bundled visual-quality.md procedure for better-layout',
+        'must reference the bundled references/vendor/test/better-layout/procedure.md source for better-layout',
       ),
     ),
   );
@@ -294,6 +368,56 @@ test('UI review evidence contract accepts an inventoried external method', async
   await write();
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, true, result.errors.join('\n'));
+});
+
+test('UI review evidence contract rejects a portable summary when a full source is bundled', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const portable = Buffer.from('# Portable fallback\n');
+  ledger.methods.find((method) => method.id === 'better-layout').source = {
+    kind: 'portable-fallback',
+    path: 'review-skill/references/portable.md',
+    sha256: digest(portable),
+    lineCount: 1,
+    readLineCount: 1,
+    readStatus: 'complete',
+    fallbackReason: 'Shorter reading.',
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'forbidden while a redistributable full source is bundled',
+      ),
+    ),
+  );
+});
+
+test('UI review evidence contract requires a routed Checklist Design selection', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.methods.find(
+    (method) => method.id === 'checklist-design',
+  ).source.selectedFiles = [];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('selectedFiles must include every Checklist Design'),
+    ),
+  );
+});
+
+test('method inventory rejects a modified bundled source', async (t) => {
+  const { procedureRoot, methodInventory } = await fixture(t);
+  const sourcePath = methodInventory.methods[0].requiredFiles[0].path;
+  await fs.appendFile(path.join(procedureRoot, sourcePath), 'Changed.\n');
+  const result = await validateMethodInventory({ procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) => error.includes('sha256 does not match')),
+  );
 });
 
 test('UI review evidence contract decodes screenshots instead of trusting signatures', async (t) => {

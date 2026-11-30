@@ -26,26 +26,6 @@ const requiredMethods = [
   'checklist-design',
 ];
 
-const bundledProcedureByMethod = new Map([
-  ['better-layout', 'visual-quality.md'],
-  ['better-typography', 'visual-quality.md'],
-  ['better-colors', 'visual-quality.md'],
-  ['better-ui', 'visual-quality.md'],
-  ['better-writing', 'visual-quality.md'],
-  ['better-accessibility', 'visual-quality.md'],
-  ['emil-design-eng', 'interaction-motion.md'],
-  ['better-motion', 'interaction-motion.md'],
-  ['review-animations', 'interaction-motion.md'],
-  ['mobile-native', 'responsive-stress.md'],
-  ['break-ui', 'responsive-stress.md'],
-  ['frontend-testing-debugging', 'rendered-evidence.md'],
-  ['shadcn', 'implementation-quality.md'],
-  ['react-best-practices', 'implementation-quality.md'],
-  ['better-interface', 'holistic-review.md'],
-  ['learn-taste', 'taste-learning.md'],
-  ['checklist-design', 'holistic-review.md'],
-]);
-
 const defaultProcedureRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -70,6 +50,8 @@ const allowedFacilities = new Set([
   'playwright',
   'equivalent-browser',
 ]);
+
+const inventoryRelativePath = 'references/method-inventory.json';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -236,6 +218,174 @@ async function readJson(filePath, location, errors) {
   }
 }
 
+async function verifyTextRecord(
+  root,
+  record,
+  location,
+  errors,
+  { requireCompleteRead = false } = {},
+) {
+  if (!isRecord(record)) {
+    errors.push(`${location} must be an object`);
+    return null;
+  }
+  const absolute = safeProjectPath(
+    root,
+    record.path,
+    `${location}.path`,
+    errors,
+  );
+  if (!absolute) return null;
+  let bytes;
+  let canonicalPath;
+  try {
+    const [canonicalRoot, resolvedPath] = await Promise.all([
+      fs.realpath(root),
+      fs.realpath(absolute),
+    ]);
+    const relative = path.relative(canonicalRoot, resolvedPath);
+    if (
+      relative === '..' ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
+      errors.push(`${location}.path resolves outside its authorized root`);
+      return null;
+    }
+    canonicalPath = resolvedPath;
+    bytes = await fs.readFile(canonicalPath);
+  } catch (error) {
+    errors.push(`${location}.path could not be read: ${error.message}`);
+    return null;
+  }
+  const text = bytes.toString('utf8');
+  const actualHash = sha256(bytes);
+  const actualLines = lineCount(text);
+  if (actualLines < 1) errors.push(`${location}.path must not be empty`);
+  if (record.sha256 !== actualHash)
+    errors.push(`${location}.sha256 does not match ${record.path}`);
+  if (record.lineCount !== actualLines)
+    errors.push(`${location}.lineCount must equal ${actualLines}`);
+  if (requireCompleteRead) {
+    if (record.readStatus !== 'complete')
+      errors.push(`${location}.readStatus must equal complete`);
+    if (record.readLineCount !== actualLines)
+      errors.push(`${location}.readLineCount must equal ${actualLines}`);
+  }
+  return { absolute, canonicalPath, actualHash, actualLines, text };
+}
+
+async function verifyInventoryFile(procedureRoot, file, location, errors) {
+  return verifyTextRecord(procedureRoot, file, location, errors);
+}
+
+export async function validateMethodInventory({
+  procedureRoot = defaultProcedureRoot,
+} = {}) {
+  const resolvedProcedureRoot = path.resolve(procedureRoot);
+  const errors = [];
+  const inventoryPath = path.join(resolvedProcedureRoot, inventoryRelativePath);
+  const inventory = await readJson(inventoryPath, 'method inventory', errors);
+  const byId = new Map();
+  if (!isRecord(inventory)) {
+    return { valid: false, errors, inventory: null, byId };
+  }
+  if (inventory.schemaVersion !== '1.0.0')
+    errors.push('method inventory schemaVersion must equal 1.0.0');
+  const methods = Array.isArray(inventory.methods) ? inventory.methods : [];
+  if (!Array.isArray(inventory.methods))
+    errors.push('method inventory methods must be an array');
+  for (const [index, method] of methods.entries()) {
+    const location = `method inventory methods[${index}]`;
+    if (!isRecord(method) || !requiredMethods.includes(method.id)) {
+      errors.push(`${location}.id must name a supported UI method`);
+      continue;
+    }
+    if (byId.has(method.id)) errors.push(`${location}.id is duplicated`);
+    byId.set(method.id, method);
+    if (!['bundled-full', 'portable-fallback'].includes(method.distribution))
+      errors.push(`${location}.distribution is invalid`);
+    if (!nonEmpty(method.entrypoint))
+      errors.push(`${location}.entrypoint is required`);
+    if (!nonEmpty(method.portableFallback))
+      errors.push(`${location}.portableFallback is required`);
+    if (
+      !isRecord(method.source) ||
+      !nonEmpty(method.source.repository) ||
+      !/^[a-f0-9]{40}$/u.test(method.source.commit ?? '') ||
+      !nonEmpty(method.source.sourceUrl) ||
+      !nonEmpty(method.source.license) ||
+      !nonEmpty(method.source.licensePath)
+    ) {
+      errors.push(
+        `${location}.source must declare repository, commit, sourceUrl, license, and licensePath`,
+      );
+    }
+    for (const [field, value] of [
+      ['licensePath', method.source?.licensePath],
+      ['licenseDeclarationPath', method.source?.licenseDeclarationPath],
+      ['portableFallback', method.portableFallback],
+    ]) {
+      if (!nonEmpty(value)) continue;
+      const absolute = safeProjectPath(
+        resolvedProcedureRoot,
+        value,
+        `${location}.${field}`,
+        errors,
+      );
+      if (absolute) {
+        try {
+          await fs.access(absolute);
+        } catch (error) {
+          errors.push(
+            `${location}.${field} could not be read: ${error.message}`,
+          );
+        }
+      }
+    }
+    const requiredFiles = Array.isArray(method.requiredFiles)
+      ? method.requiredFiles
+      : [];
+    const routedFiles = Array.isArray(method.routedFiles)
+      ? method.routedFiles
+      : [];
+    if (requiredFiles.length === 0)
+      errors.push(`${location}.requiredFiles must not be empty`);
+    const paths = new Set();
+    for (const [collection, files] of [
+      ['requiredFiles', requiredFiles],
+      ['routedFiles', routedFiles],
+    ]) {
+      for (const [fileIndex, file] of files.entries()) {
+        const fileLocation = `${location}.${collection}[${fileIndex}]`;
+        if (isRecord(file) && paths.has(file.path))
+          errors.push(`${fileLocation}.path is duplicated`);
+        if (isRecord(file)) paths.add(file.path);
+        await verifyInventoryFile(
+          resolvedProcedureRoot,
+          file,
+          fileLocation,
+          errors,
+        );
+      }
+    }
+    if (!requiredFiles.some((file) => file?.path === method.entrypoint))
+      errors.push(`${location}.entrypoint must be a required file`);
+  }
+  for (const methodId of requiredMethods)
+    if (!byId.has(methodId))
+      errors.push(`method inventory is missing ${methodId}`);
+  for (const methodId of byId.keys())
+    if (!requiredMethods.includes(methodId))
+      errors.push(`method inventory contains unsupported ${methodId}`);
+  return {
+    valid: errors.length === 0,
+    errors,
+    inventory,
+    byId,
+  };
+}
+
 async function verifyArtifact(
   projectRoot,
   artifact,
@@ -320,6 +470,7 @@ function methodShouldApply(id, scope) {
 async function validateSource(
   projectRoot,
   procedureRoot,
+  methodInventory,
   methodId,
   source,
   externalProcedures,
@@ -330,45 +481,140 @@ async function validateSource(
     errors.push(`${location} is required for an applicable method`);
     return;
   }
-  if (!['bundled', 'external'].includes(source.kind))
-    errors.push(`${location}.kind must equal bundled or external`);
-  const absolute = safeProjectPath(
-    projectRoot,
-    source.path,
-    `${location}.path`,
-    errors,
-  );
-  if (!absolute) return;
-  let text;
-  try {
-    text = await fs.readFile(absolute, 'utf8');
-  } catch (error) {
-    errors.push(`${location}.path could not be read: ${error.message}`);
+  if (!['bundled-full', 'portable-fallback', 'external'].includes(source.kind))
+    errors.push(
+      `${location}.kind must equal bundled-full, portable-fallback, or external`,
+    );
+  const inventory = methodInventory.get(methodId);
+  if (!inventory) {
+    errors.push(`${location} has no method inventory entry for ${methodId}`);
     return;
   }
-  const actualLines = lineCount(text);
-  const actualHash = sha256(Buffer.from(text));
-  if (actualLines === 0) errors.push(`${location}.path must not be empty`);
-  if (source.sha256 !== actualHash)
-    errors.push(`${location}.sha256 does not match ${source.path}`);
-  if (source.lineCount !== actualLines)
-    errors.push(`${location}.lineCount must equal ${actualLines}`);
-  if (source.readStatus !== 'complete')
-    errors.push(`${location}.readStatus must equal complete`);
-  if (source.readLineCount !== actualLines)
-    errors.push(`${location}.readLineCount must equal ${actualLines}`);
-  if (source.kind === 'bundled') {
-    const expectedReference = bundledProcedureByMethod.get(methodId);
-    const expectedPath = path.resolve(
-      procedureRoot,
-      'references',
-      expectedReference,
-    );
-    if (absolute !== expectedPath)
+  if (source.kind === 'bundled-full') {
+    if (inventory.distribution !== 'bundled-full')
+      errors.push(`${location}.kind is not authorized by the method inventory`);
+    if (
+      source.version !== inventory.source.commit ||
+      source.sourceUrl !== inventory.source.sourceUrl ||
+      source.license !== inventory.source.license
+    ) {
       errors.push(
-        `${location}.path must reference the bundled ${expectedReference} procedure for ${methodId}`,
+        `${location} must match the bundled method version, sourceUrl, and license`,
+      );
+    }
+    const files = Array.isArray(source.files) ? source.files : [];
+    if (!Array.isArray(source.files))
+      errors.push(`${location}.files must be an array`);
+    const actualByPath = new Map();
+    for (const [index, file] of files.entries()) {
+      const fileLocation = `${location}.files[${index}]`;
+      if (isRecord(file) && actualByPath.has(file.path))
+        errors.push(`${fileLocation}.path is duplicated`);
+      if (isRecord(file)) actualByPath.set(file.path, file);
+    }
+    for (const [index, expected] of inventory.requiredFiles.entries()) {
+      const expectedAbsolute = await fs.realpath(
+        path.resolve(procedureRoot, expected.path),
+      );
+      const record = files[index];
+      const fileLocation = `${location}.files[${index}]`;
+      const verified = await verifyTextRecord(
+        projectRoot,
+        record,
+        fileLocation,
+        errors,
+        { requireCompleteRead: true },
+      );
+      if (verified && verified.canonicalPath !== expectedAbsolute)
+        errors.push(
+          `${fileLocation}.path must reference the bundled ${expected.path} source for ${methodId}`,
+        );
+      if (
+        isRecord(record) &&
+        (record.sha256 !== expected.sha256 ||
+          record.lineCount !== expected.lineCount)
+      )
+        errors.push(`${fileLocation} must match the method inventory`);
+    }
+    if (files.length !== inventory.requiredFiles.length)
+      errors.push(
+        `${location}.files must contain every required bundled source exactly once`,
+      );
+    const selectedFiles = Array.isArray(source.selectedFiles)
+      ? source.selectedFiles
+      : [];
+    if (
+      source.selectedFiles !== undefined &&
+      !Array.isArray(source.selectedFiles)
+    )
+      errors.push(`${location}.selectedFiles must be an array`);
+    const routedByCanonicalPath = new Map();
+    for (const routed of inventory.routedFiles) {
+      routedByCanonicalPath.set(
+        await fs.realpath(path.resolve(procedureRoot, routed.path)),
+        routed,
+      );
+    }
+    const selectedPaths = new Set();
+    for (const [index, selected] of selectedFiles.entries()) {
+      const selectedLocation = `${location}.selectedFiles[${index}]`;
+      const verified = await verifyTextRecord(
+        projectRoot,
+        selected,
+        selectedLocation,
+        errors,
+        { requireCompleteRead: true },
+      );
+      if (!verified) continue;
+      if (selectedPaths.has(verified.canonicalPath))
+        errors.push(`${selectedLocation}.path is duplicated`);
+      selectedPaths.add(verified.canonicalPath);
+      const routed = routedByCanonicalPath.get(verified.canonicalPath);
+      if (!routed)
+        errors.push(`${selectedLocation}.path is not a routed inventory file`);
+      else if (
+        selected.sha256 !== routed.sha256 ||
+        selected.lineCount !== routed.lineCount
+      )
+        errors.push(`${selectedLocation} must match the method inventory`);
+      if (!nonEmpty(selected.reason))
+        errors.push(`${selectedLocation}.reason is required`);
+    }
+    if (methodId === 'checklist-design' && selectedFiles.length === 0)
+      errors.push(
+        `${location}.selectedFiles must include every Checklist Design checklist used for this scope`,
+      );
+  } else if (source.kind === 'portable-fallback') {
+    if (inventory.distribution !== 'portable-fallback')
+      errors.push(
+        `${location}.kind is forbidden while a redistributable full source is bundled`,
+      );
+    if (!nonEmpty(source.fallbackReason))
+      errors.push(`${location}.fallbackReason is required`);
+    const expectedPath = await fs.realpath(
+      path.resolve(procedureRoot, inventory.portableFallback),
+    );
+    const verified = await verifyTextRecord(
+      projectRoot,
+      source,
+      location,
+      errors,
+      { requireCompleteRead: true },
+    );
+    if (verified && verified.canonicalPath !== expectedPath)
+      errors.push(
+        `${location}.path must reference ${inventory.portableFallback}`,
       );
   } else if (source.kind === 'external') {
+    const verified = await verifyTextRecord(
+      projectRoot,
+      source,
+      location,
+      errors,
+      { requireCompleteRead: true },
+    );
+    if (!verified) return;
+    const { actualHash, actualLines, text } = verified;
     const match = externalProcedures.find(
       (entry) =>
         isRecord(entry) &&
@@ -464,13 +710,19 @@ function validateScope(scope, errors) {
   return { ...scope, screens, flows, states, viewports: validViewports };
 }
 
-async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
+async function validateLedger(
+  projectRoot,
+  procedureRoot,
+  methodInventory,
+  ledger,
+  errors,
+) {
   if (!isRecord(ledger)) {
     errors.push('ui-review-ledger must be an object');
     return { evidenceIds: new Set(), scope: {} };
   }
-  if (ledger.schemaVersion !== '1.0.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.0.0');
+  if (ledger.schemaVersion !== '1.1.0')
+    errors.push('ui-review-ledger.schemaVersion must equal 1.1.0');
   if (
     !isRecord(ledger.browser) ||
     !allowedFacilities.has(ledger.browser.facility) ||
@@ -694,6 +946,7 @@ async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
       await validateSource(
         projectRoot,
         procedureRoot,
+        methodInventory,
         id,
         method.source,
         externalProcedures,
@@ -914,9 +1167,14 @@ export async function validateUiReview({
     ? await readJson(componentsAbsolute, 'component-provenance', errors)
     : null;
   try {
+    const inventoryResult = await validateMethodInventory({
+      procedureRoot: resolvedProcedureRoot,
+    });
+    errors.push(...inventoryResult.errors);
     const { evidenceIds, scope } = await validateLedger(
       resolvedProject,
       resolvedProcedureRoot,
+      inventoryResult.valid ? inventoryResult.byId : new Map(),
       ledger,
       errors,
     );
@@ -932,7 +1190,7 @@ export async function validateUiReview({
   }
   return {
     valid: errors.length === 0,
-    schemaVersion: '1.0.0',
+    schemaVersion: '1.1.0',
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,

@@ -126,6 +126,29 @@ test('generated skills are current and contain no nested discoverable skills or 
         'scripts/runtime/skill-sources/designome-ui/references/visual-quality.md',
       ),
     );
+    assert.ok(
+      files.has(
+        'scripts/runtime/skill-sources/designome-ui/references/method-inventory.json',
+      ),
+    );
+    assert.ok(
+      files.has(
+        'scripts/runtime/skill-sources/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md',
+      ),
+    );
+    assert.ok(
+      files.has(
+        'scripts/runtime/skill-sources/designome-ui/references/vendor/jakubkrehel-skills/LICENSE',
+      ),
+    );
+    assert.ok(
+      ![...files.keys()].some(
+        (filename) =>
+          filename.includes(
+            'scripts/runtime/skill-sources/designome-ui/references/vendor/',
+          ) && filename.endsWith('/SKILL.md'),
+      ),
+    );
     assert.match(
       files
         .get(

@@ -711,11 +711,13 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
       'holistic-review.md',
       'implementation-quality.md',
       'interaction-motion.md',
+      'method-inventory.json',
       'quality-domains.md',
       'rendered-evidence.md',
       'responsive-stress.md',
       'source-provenance.md',
       'taste-learning.md',
+      'vendor',
       'visual-quality.md',
     ],
   );
@@ -915,6 +917,32 @@ test('installation gives Codex and Claude Code the same project skills and guida
       '.agents/skills/designome-ui/references/component-selection.md',
     ),
     /Component Decision Tree/u,
+  );
+  assert.equal(
+    await read(
+      fresh,
+      '.agents/skills/designome-ui/references/method-inventory.json',
+    ),
+    await fs.readFile(
+      path.join(
+        repositoryRoot,
+        'skill-sources/designome-ui/references/method-inventory.json',
+      ),
+      'utf8',
+    ),
+  );
+  assert.equal(
+    await read(
+      fresh,
+      '.claude/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md',
+    ),
+    await fs.readFile(
+      path.join(
+        repositoryRoot,
+        'skill-sources/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md',
+      ),
+      'utf8',
+    ),
   );
   assert.equal(
     await read(

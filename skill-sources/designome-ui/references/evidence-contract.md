@@ -21,12 +21,12 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.0.0`. Declare the implementation scope, browser facility,
+Use schema version `1.1.0`. Declare the implementation scope, browser facility,
 method records, and evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "browser": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -49,12 +49,20 @@ method records, and evidence rows.
       "applicability": "applicable",
       "reason": "The screen contains interactive rows and overlays.",
       "source": {
-        "kind": "bundled",
-        "path": ".agents/skills/designome-ui/references/interaction-motion.md",
-        "sha256": "<sha256>",
-        "lineCount": 120,
-        "readLineCount": 120,
-        "readStatus": "complete"
+        "kind": "bundled-full",
+        "version": "<pinned commit>",
+        "sourceUrl": "<pinned upstream URL>",
+        "license": "MIT",
+        "files": [
+          {
+            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "sha256": "<sha256>",
+            "lineCount": 684,
+            "readLineCount": 684,
+            "readStatus": "complete"
+          }
+        ],
+        "selectedFiles": []
       },
       "evidenceRefs": ["evidence.payments.ready"]
     }
@@ -113,17 +121,23 @@ specific scope reason; omitting it is never equivalent to not applicable.
 - `learn-taste`
 - `checklist-design`
 
-Set `source.kind` to `bundled` for Designome's portable procedure. The validator
-binds each method to its installed reference rather than trusting an arbitrary
-file:
+Set `source.kind` to `bundled-full` for the pinned source described by
+`references/method-inventory.json`. Copy its `version`, `sourceUrl`, and
+`license`, and list every `requiredFiles` entry in inventory order with a
+complete read count. The validator resolves each project-local file, verifies
+its digest and line count, and binds it to that exact method.
 
-- visual methods use `references/visual-quality.md`;
-- interaction and motion methods use `references/interaction-motion.md`;
-- mobile and stress methods use `references/responsive-stress.md`;
-- browser verification uses `references/rendered-evidence.md`;
-- component and React methods use `references/implementation-quality.md`;
-- holistic and Checklist reviews use `references/holistic-review.md`;
-- taste learning uses `references/taste-learning.md`.
+When an inventory entry contains `routedFiles`, add every reference selected for
+the current task to `source.selectedFiles`. Each selected entry contains the
+same file evidence plus a concrete `reason`. Checklist Design requires at least
+one matching catalogue checklist. React's full compiled guide is required;
+individual rules may be selected when a focused inspection needs them.
+
+`source.kind: portable-fallback` is legal only when the inventory explicitly
+marks the method `portable-fallback` because redistribution is not authorized.
+It requires the recorded fallback reason and a complete read of the exact
+portable file. A portable summary cannot replace a bundled full source merely
+to reduce reading effort.
 
 `review-animations` is applicable whenever the resulting interface contains
 motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
@@ -137,8 +151,8 @@ with `review-animations`, including reduced-motion behavior. Never describe
 motion absent from the source as observed Design DNA; destination motion is a
 proposed product decision until validated.
 
-When an external source method is selected instead of its portable Designome
-synthesis, set `source.kind` to `external` and add a matching entry to the
+When a project-configured external source method is selected, set `source.kind`
+to `external` and add a matching entry to the
 ledger's `externalProcedures` array. The entry declares `methodId`, `path`,
 `sha256`, `lineCount`, `version`, `sourceUrl`, `license`, and
 `authorization: "project-configured"`. The external file must contain YAML
