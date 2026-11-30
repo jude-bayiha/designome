@@ -22,6 +22,10 @@ component counts, copy, or assets.
    skill; no globally installed UI skill is required.
 4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
    browser verification path.
+5. Read [the UI review evidence contract](references/evidence-contract.md)
+   before the first implementation pass. Create its two ledgers immediately and
+   update them during the work; reconstructing evidence from memory at the end
+   is not acceptable.
 
 ## Define the screen before composing it
 
@@ -59,6 +63,12 @@ affected screen. A domain may be `not applicable`, but it may not be silently
 skipped. Inspect implementation context as needed, then verify the result in the
 rendered application. Source review alone cannot complete a rendered domain.
 
+For every selected method, read its project-local source completely and record
+its path, SHA-256, actual line count, and complete read in
+`.designome/ui-review-ledger.json`. Partial reading blocks completion. The
+portable Designome references may satisfy several named methods, but every
+method still needs its own applicability decision and evidence references.
+
 Use framework and component-library guidance when it matches the target. For
 React, keep derived data out of redundant state, preserve stable list identity,
 and avoid work that blocks interaction. Include realistic empty, loading, error,
@@ -84,6 +94,12 @@ As soon as an affected screen is testable:
 4. Fix observed defects and recapture the affected evidence. Continue until the
    quality gate passes or report the concrete unresolved blocker.
 
+Record every pass in `.designome/ui-review-ledger.json`. Record every material
+component choice in `.designome/component-provenance.json`, including the actual
+configured-library search before a custom exception. Validate both records with
+the installed `scripts/validate-ui-review.mjs` before delivery. A missing or
+failing record blocks a completion or 9/10 claim.
+
 Several domain checks may share one browser session. Merely listing a skill,
 reading source, producing a screenshot, or passing functional tests is not
 evidence that its UI guidance was applied. When no authorized rendered path is
@@ -106,6 +122,10 @@ or evidence.
 Record recurring, validated design corrections and their reason in the
 project's established taste or design guidance. Keep one-off preferences and
 unverified hypotheses out of durable rules.
+
+Run the project-local UI evidence validator after the final rerender and after
+any later correction that changes an affected screen. Do not waive a failure in
+prose; fix the evidence or report the workflow incomplete.
 
 ## Deliver
 

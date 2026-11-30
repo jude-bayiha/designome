@@ -55,6 +55,14 @@ accessibility the task requires. Existing project components and the configured
 component library take precedence over a custom reimplementation when they can
 meet the Design DNA and task requirements.
 
+Apply the provenance sequence mechanically for every material need: inspect
+existing project components; search the configured library or registry; add the
+official component when available and authorized; otherwise compose official
+primitives; create custom UI only as a documented exception. Record the search
+command or facility, result, final import, DOM check, and rendered evidence in
+`.designome/component-provenance.json`. This applies to shadcn and to any other
+component library selected by the project.
+
 For recurring work, preserve safe re-entry context such as filters, scroll
 position, selected record, and unfinished input when the product model permits
 it. Define default, hover or pressed where applicable, focus, loading, disabled,

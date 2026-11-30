@@ -656,6 +656,37 @@
         },
         {
           "if": {
+            "properties": { "coverageStatus": { "const": "partial" } },
+            "required": ["coverageStatus"]
+          },
+          "then": {
+            "properties": {
+              "gaps": { "type": "array", "minItems": 1 },
+              "epistemicStatus": {
+                "enum": ["observed", "inferred", "proposed"]
+              }
+            },
+            "anyOf": [
+              { "properties": { "evidenceRefs": { "minItems": 1 } } },
+              { "properties": { "artifactRefs": { "minItems": 1 } } }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": { "coverageStatus": { "const": "unknown" } },
+            "required": ["coverageStatus"]
+          },
+          "then": {
+            "properties": {
+              "epistemicStatus": { "const": "unknown" },
+              "evidenceRefs": { "maxItems": 0 },
+              "artifactRefs": { "maxItems": 0 }
+            }
+          }
+        },
+        {
+          "if": {
             "properties": {
               "coverageStatus": { "enum": ["unknown", "not-applicable"] }
             },
@@ -738,6 +769,37 @@
                 "enum": ["observed", "inferred", "proposed"]
               },
               "applicability": { "enum": ["detected", "requested"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "coverageStatus": { "const": "partial" } },
+            "required": ["coverageStatus"]
+          },
+          "then": {
+            "properties": {
+              "gaps": { "type": "array", "minItems": 1 },
+              "epistemicStatus": {
+                "enum": ["observed", "inferred", "proposed"]
+              }
+            },
+            "anyOf": [
+              { "properties": { "evidenceRefs": { "minItems": 1 } } },
+              { "properties": { "artifactRefs": { "minItems": 1 } } }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": { "coverageStatus": { "const": "unknown" } },
+            "required": ["coverageStatus"]
+          },
+          "then": {
+            "properties": {
+              "epistemicStatus": { "const": "unknown" },
+              "evidenceRefs": { "maxItems": 0 },
+              "artifactRefs": { "maxItems": 0 }
             }
           }
         },

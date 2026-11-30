@@ -14,6 +14,9 @@ This one workflow embeds the required methods normally routed through
 the references below after Design DNA installation; external or global copies
 are not required. Read the linked procedure before its pass. A method name or
 source review never counts as completion: rendered evidence is still required.
+Every method below appears exactly once in the UI review ledger with either a
+complete-read source and rendered evidence or a concrete not-applicable reason.
+The project-local validator rejects silent omissions and partial reads.
 
 - [Visual and content quality](visual-quality.md): layout, typography, color,
   surface and icon polish, writing, and accessibility.
@@ -29,6 +32,8 @@ source review never counts as completion: rendered evidence is still required.
   that require user confirmation.
 - [Method provenance](source-provenance.md): the method families consolidated in
   this portable skill.
+- [UI review evidence contract](evidence-contract.md): deterministic ledgers,
+  component provenance, and the portable validation command.
 
 | Domain                 | Required decisions                                                                         | Rendered verification                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |

@@ -691,7 +691,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.agents', 'skills', 'designome-ui'),
       )
     ).sort(),
-    ['SKILL.md', 'agents', 'references'],
+    ['SKILL.md', 'agents', 'references', 'scripts'],
   );
   assert.deepEqual(
     (
@@ -707,6 +707,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
     ).sort(),
     [
       'component-selection.md',
+      'evidence-contract.md',
       'holistic-review.md',
       'implementation-quality.md',
       'interaction-motion.md',
@@ -886,11 +887,11 @@ test('installation gives Codex and Claude Code the same project skills and guida
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.agents/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'agents', 'references'],
+    ['SKILL.md', 'agents', 'references', 'scripts'],
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.claude/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'references'],
+    ['SKILL.md', 'references', 'scripts'],
   );
   assert.equal(
     await read(fresh, '.claude/skills/designome-ui/SKILL.md'),
@@ -914,6 +915,16 @@ test('installation gives Codex and Claude Code the same project skills and guida
       '.agents/skills/designome-ui/references/component-selection.md',
     ),
     /Component Decision Tree/u,
+  );
+  assert.equal(
+    await read(
+      fresh,
+      '.claude/skills/designome-ui/scripts/validate-ui-review.mjs',
+    ),
+    await read(
+      fresh,
+      '.agents/skills/designome-ui/scripts/validate-ui-review.mjs',
+    ),
   );
   assert.equal(await guidanceCount(fresh, 'AGENTS.md'), 1);
   assert.equal(await guidanceCount(fresh, 'CLAUDE.md'), 1);

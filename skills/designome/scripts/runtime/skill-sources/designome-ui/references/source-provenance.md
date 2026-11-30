@@ -21,3 +21,10 @@ text in this project-local skill is maintained as Designome documentation rather
 than a verbatim mirror, so future Designome releases can reconcile upstream
 changes deliberately instead of depending on whichever global version happens
 to be installed on a machine.
+
+For a concrete generation, provenance becomes executable rather than
+declarative: every applicable method records the exact local source path,
+SHA-256, actual line count, complete read count, and rendered evidence in the UI
+review ledger. An optional external source may be used when available, but it
+must satisfy the same complete-read and evidence requirements. Portability never
+depends on that external installation.

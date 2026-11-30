@@ -13,6 +13,7 @@ Read `_shared-contract.md`, the accepted Design DNA, active matrix, normalized a
 - Facet, state, content, reflow, platform, accessibility, localization, scale, trust, and performance stress cases
 - Audit configuration with routes, viewports, scenarios, directions, flows, and resolved provider
 - Audit Contract 2.0 verification bindings with the installed Design DNA fingerprint
+- Project-local UI review ledger and component provenance for generated or materially revised UI
 
 ## Task
 
@@ -24,6 +25,15 @@ Initialize executable and perceptual plans from normalized focus, explicit autho
 4. Usage: real navigation, input, filtering, selection, overlays, focus, responsive behavior, platform conditions, localization, accessibility, recovery, and task continuity.
 
 The host agent controls the real browser and records captures, console messages, interactions, accessibility checks, responsive checks, perceptual observations, and planned fidelity measurements through `createCaptureSession`; never ask it to assemble internal evidence JSON manually. Bind each required obligation to exact target contexts before capturing. The deterministic runtime validates and normalizes adapter output, hashes capture files, advances provider state, and evaluates mechanical and usage observations. Perceptual comparison remains explicitly non-deterministic with provenance, certainty, referenced captures, and limitations. An `unknown` or `proposed` perceptual claim cannot be reported as passed or failed.
+
+For generated or materially revised UI, validate
+`.designome/ui-review-ledger.json` and
+`.designome/component-provenance.json` with the project-local Designome UI
+validator. Check that every required method appears, applicable sources were
+read completely, browser evidence resolves, corrections were rerendered and
+replayed, and custom components follow the configured-library search sequence.
+A missing or failing record is a mechanical failure or incomplete layer, never
+a prose-only waiver.
 
 Audit every accepted required rule plus explicitly focused axis facets and UI domains. Use matrix domain stress tests for statistics, charts, tables, forms, mobile shell, overlays, media, commerce, authentication, settings, files, and other applicable patterns. A missing implementation needed by an accepted rule is a finding; a missing proposed pattern is a calibration or product decision, not a defect.
 

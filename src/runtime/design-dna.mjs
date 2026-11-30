@@ -1256,6 +1256,30 @@ async function validateV03DesignDna(
           }
         }
         if (
+          facet.coverageStatus === 'partial' &&
+          ((facet.evidenceRefs?.length ?? 0) +
+            (facet.artifactRefs?.length ?? 0) ===
+            0 ||
+            (facet.gaps?.length ?? 0) === 0 ||
+            facet.epistemicStatus === 'unknown')
+        ) {
+          errors.push(
+            facetLocation +
+              ': partial coverage requires supported content, unresolved gaps, and a non-unknown epistemic status',
+          );
+        }
+        if (
+          facet.coverageStatus === 'unknown' &&
+          ((facet.evidenceRefs?.length ?? 0) > 0 ||
+            (facet.artifactRefs?.length ?? 0) > 0 ||
+            facet.epistemicStatus !== 'unknown')
+        ) {
+          errors.push(
+            facetLocation +
+              ': unknown coverage cannot retain evidence or canonical artifacts; classify visible supported content as partial',
+          );
+        }
+        if (
           ['unknown', 'not-applicable'].includes(facet.coverageStatus) &&
           !(facet.gaps?.length > 0)
         )
@@ -1368,6 +1392,30 @@ async function validateV03DesignDna(
                 ': complete coverage must reference non-unknown artifacts routed to its domain',
             );
         }
+      }
+      if (
+        coverage.coverageStatus === 'partial' &&
+        ((coverage.evidenceRefs?.length ?? 0) +
+          (coverage.artifactRefs?.length ?? 0) ===
+          0 ||
+          (coverage.gaps?.length ?? 0) === 0 ||
+          coverage.epistemicStatus === 'unknown')
+      ) {
+        errors.push(
+          location +
+            ': partial coverage requires supported content, unresolved gaps, and a non-unknown epistemic status',
+        );
+      }
+      if (
+        coverage.coverageStatus === 'unknown' &&
+        ((coverage.evidenceRefs?.length ?? 0) > 0 ||
+          (coverage.artifactRefs?.length ?? 0) > 0 ||
+          coverage.epistemicStatus !== 'unknown')
+      ) {
+        errors.push(
+          location +
+            ': unknown coverage cannot retain evidence or canonical artifacts; classify visible supported content as partial',
+        );
       }
       if (
         ['unknown', 'not-applicable'].includes(coverage.coverageStatus) &&
