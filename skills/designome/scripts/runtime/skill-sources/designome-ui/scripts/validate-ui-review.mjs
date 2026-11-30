@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const requiredMethods = [
   'better-layout',
@@ -24,6 +25,31 @@ const requiredMethods = [
   'learn-taste',
   'checklist-design',
 ];
+
+const bundledProcedureByMethod = new Map([
+  ['better-layout', 'visual-quality.md'],
+  ['better-typography', 'visual-quality.md'],
+  ['better-colors', 'visual-quality.md'],
+  ['better-ui', 'visual-quality.md'],
+  ['better-writing', 'visual-quality.md'],
+  ['better-accessibility', 'visual-quality.md'],
+  ['emil-design-eng', 'interaction-motion.md'],
+  ['better-motion', 'interaction-motion.md'],
+  ['review-animations', 'interaction-motion.md'],
+  ['mobile-native', 'responsive-stress.md'],
+  ['break-ui', 'responsive-stress.md'],
+  ['frontend-testing-debugging', 'rendered-evidence.md'],
+  ['shadcn', 'implementation-quality.md'],
+  ['react-best-practices', 'implementation-quality.md'],
+  ['better-interface', 'holistic-review.md'],
+  ['learn-taste', 'taste-learning.md'],
+  ['checklist-design', 'holistic-review.md'],
+]);
+
+const defaultProcedureRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+);
 
 const alwaysApplicable = new Set([
   'better-layout',
@@ -61,6 +87,26 @@ function nonEmpty(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function arrayValue(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function stringArray(value, location, errors, { nonEmptyArray = false } = {}) {
+  if (!Array.isArray(value)) {
+    errors.push(`${location} must be an array`);
+    return [];
+  }
+  if (nonEmptyArray && value.length === 0)
+    errors.push(`${location} must be a non-empty array`);
+  const result = [];
+  for (const [index, item] of value.entries()) {
+    if (!nonEmpty(item))
+      errors.push(`${location}[${index}] must be a non-empty string`);
+    else result.push(item);
+  }
+  return result;
+}
+
 function safeProjectPath(projectRoot, relativePath, location, errors) {
   if (!nonEmpty(relativePath)) {
     errors.push(`${location} must be a non-empty project-relative path`);
@@ -72,11 +118,113 @@ function safeProjectPath(projectRoot, relativePath, location, errors) {
   }
   const resolved = path.resolve(projectRoot, relativePath);
   const relative = path.relative(projectRoot, resolved);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+  if (
+    relative === '..' ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
     errors.push(`${location} escapes the project root`);
     return null;
   }
   return resolved;
+}
+
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+const crcTable = (() => {
+  const table = new Uint32Array(256);
+  for (let index = 0; index < 256; index += 1) {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1)
+      value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    table[index] = value >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let value = 0xffffffff;
+  for (const byte of bytes)
+    value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function decodePng(bytes) {
+  if (bytes.length < 8 || !bytes.subarray(0, 8).equals(pngSignature))
+    throw new Error('missing PNG signature');
+  let offset = 8;
+  let header = null;
+  let sawEnd = false;
+  const compressed = [];
+  while (offset < bytes.length) {
+    if (offset + 12 > bytes.length) throw new Error('truncated PNG chunk');
+    const length = bytes.readUInt32BE(offset);
+    const typeStart = offset + 4;
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + length;
+    const chunkEnd = dataEnd + 4;
+    if (chunkEnd > bytes.length) throw new Error('truncated PNG chunk data');
+    const type = bytes.subarray(typeStart, dataStart).toString('ascii');
+    const expectedCrc = bytes.readUInt32BE(dataEnd);
+    const actualCrc = crc32(bytes.subarray(typeStart, dataEnd));
+    if (actualCrc !== expectedCrc) throw new Error(`invalid ${type} CRC`);
+    const data = bytes.subarray(dataStart, dataEnd);
+    if (type === 'IHDR') {
+      if (header || length !== 13 || offset !== 8)
+        throw new Error('invalid IHDR chunk');
+      header = {
+        width: data.readUInt32BE(0),
+        height: data.readUInt32BE(4),
+        bitDepth: data[8],
+        colorType: data[9],
+        compression: data[10],
+        filter: data[11],
+        interlace: data[12],
+      };
+    } else if (type === 'IDAT') compressed.push(data);
+    else if (type === 'IEND') {
+      if (length !== 0) throw new Error('invalid IEND chunk');
+      sawEnd = true;
+      offset = chunkEnd;
+      break;
+    }
+    offset = chunkEnd;
+  }
+  if (!header || !sawEnd || compressed.length === 0)
+    throw new Error('PNG is missing IHDR, IDAT, or IEND');
+  if (offset !== bytes.length) throw new Error('unexpected data after IEND');
+  if (header.width < 1 || header.height < 1)
+    throw new Error('PNG dimensions must be positive');
+  if (header.compression !== 0 || header.filter !== 0 || header.interlace !== 0)
+    throw new Error('unsupported PNG compression, filter, or interlace mode');
+  const allowedDepths = {
+    0: new Set([1, 2, 4, 8, 16]),
+    2: new Set([8, 16]),
+    3: new Set([1, 2, 4, 8]),
+    4: new Set([8, 16]),
+    6: new Set([8, 16]),
+  };
+  if (!allowedDepths[header.colorType]?.has(header.bitDepth))
+    throw new Error('unsupported PNG color type or bit depth');
+  const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[header.colorType];
+  const rowBytes = Math.ceil((header.width * channels * header.bitDepth) / 8);
+  const expectedLength = (rowBytes + 1) * header.height;
+  if (!Number.isSafeInteger(expectedLength) || expectedLength > 100_000_000)
+    throw new Error('PNG decoded size exceeds the evidence limit');
+  let decoded;
+  try {
+    decoded = inflateSync(Buffer.concat(compressed), {
+      maxOutputLength: expectedLength,
+    });
+  } catch (error) {
+    throw new Error(`PNG image data could not be decoded: ${error.message}`);
+  }
+  if (decoded.length !== expectedLength)
+    throw new Error('PNG decoded data length does not match its dimensions');
+  for (let row = 0; row < header.height; row += 1) {
+    const filter = decoded[row * (rowBytes + 1)];
+    if (filter > 4) throw new Error(`invalid PNG row filter ${filter}`);
+  }
 }
 
 async function readJson(filePath, location, errors) {
@@ -118,26 +266,18 @@ async function verifyArtifact(
   } else if (sha256(bytes) !== artifact.sha256) {
     errors.push(`${location}.sha256 does not match ${artifact.path}`);
   }
-  if (requireImage && !/\.(?:png|jpe?g|webp)$/iu.test(artifact.path)) {
-    errors.push(`${location}.path must reference a rendered image`);
-  }
   if (requireImage) {
-    const png =
-      bytes.length >= 8 &&
-      bytes
-        .subarray(0, 8)
-        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    const jpeg =
-      bytes.length >= 3 &&
-      bytes[0] === 0xff &&
-      bytes[1] === 0xd8 &&
-      bytes[2] === 0xff;
-    const webp =
-      bytes.length >= 12 &&
-      bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      bytes.subarray(8, 12).toString('ascii') === 'WEBP';
-    if (!png && !jpeg && !webp)
-      errors.push(`${location}.path is not a supported rendered image`);
+    if (!/\.png$/iu.test(artifact.path))
+      errors.push(`${location}.path must reference a PNG rendered image`);
+    else {
+      try {
+        decodePng(bytes);
+      } catch (error) {
+        errors.push(
+          `${location}.path is not a decodable PNG: ${error.message}`,
+        );
+      }
+    }
   }
 }
 
@@ -156,11 +296,21 @@ function methodShouldApply(id, scope) {
   return false;
 }
 
-async function validateSource(projectRoot, source, location, errors) {
+async function validateSource(
+  projectRoot,
+  procedureRoot,
+  methodId,
+  source,
+  externalProcedures,
+  location,
+  errors,
+) {
   if (!isRecord(source)) {
     errors.push(`${location} is required for an applicable method`);
     return;
   }
+  if (!['bundled', 'external'].includes(source.kind))
+    errors.push(`${location}.kind must equal bundled or external`);
   const absolute = safeProjectPath(
     projectRoot,
     source.path,
@@ -177,6 +327,7 @@ async function validateSource(projectRoot, source, location, errors) {
   }
   const actualLines = lineCount(text);
   const actualHash = sha256(Buffer.from(text));
+  if (actualLines === 0) errors.push(`${location}.path must not be empty`);
   if (source.sha256 !== actualHash)
     errors.push(`${location}.sha256 does not match ${source.path}`);
   if (source.lineCount !== actualLines)
@@ -185,6 +336,53 @@ async function validateSource(projectRoot, source, location, errors) {
     errors.push(`${location}.readStatus must equal complete`);
   if (source.readLineCount !== actualLines)
     errors.push(`${location}.readLineCount must equal ${actualLines}`);
+  if (source.kind === 'bundled') {
+    const expectedReference = bundledProcedureByMethod.get(methodId);
+    const expectedPath = path.resolve(
+      procedureRoot,
+      'references',
+      expectedReference,
+    );
+    if (absolute !== expectedPath)
+      errors.push(
+        `${location}.path must reference the bundled ${expectedReference} procedure for ${methodId}`,
+      );
+  } else if (source.kind === 'external') {
+    const match = externalProcedures.find(
+      (entry) =>
+        isRecord(entry) &&
+        entry.methodId === methodId &&
+        entry.path === source.path,
+    );
+    if (!match) {
+      errors.push(
+        `${location} must match an entry in ui-review-ledger.externalProcedures`,
+      );
+    } else {
+      if (
+        match.sha256 !== actualHash ||
+        match.lineCount !== actualLines ||
+        !nonEmpty(match.version) ||
+        !nonEmpty(match.sourceUrl) ||
+        !nonEmpty(match.license) ||
+        match.authorization !== 'project-configured'
+      ) {
+        errors.push(
+          `${location} external inventory entry must match the file and declare version, sourceUrl, license, and project-configured authorization`,
+        );
+      }
+      const frontmatter = text.match(
+        /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u,
+      )?.[1];
+      const declaredName = frontmatter?.match(
+        /^name:\s*["']?([^"'\r\n]+)["']?\s*$/mu,
+      )?.[1];
+      if (declaredName?.trim() !== methodId)
+        errors.push(
+          `${location}.path external procedure frontmatter must declare name: ${methodId}`,
+        );
+    }
+  }
 }
 
 function validateScope(scope, errors) {
@@ -192,10 +390,29 @@ function validateScope(scope, errors) {
     errors.push('ui-review-ledger.scope must be an object');
     return {};
   }
-  for (const key of ['screens', 'flows', 'states', 'viewports']) {
-    if (!Array.isArray(scope[key]) || scope[key].length === 0)
-      errors.push(`ui-review-ledger.scope.${key} must be a non-empty array`);
-  }
+  const screens = stringArray(
+    scope.screens,
+    'ui-review-ledger.scope.screens',
+    errors,
+    { nonEmptyArray: true },
+  );
+  const flows = stringArray(
+    scope.flows,
+    'ui-review-ledger.scope.flows',
+    errors,
+    {
+      nonEmptyArray: true,
+    },
+  );
+  const states = stringArray(
+    scope.states,
+    'ui-review-ledger.scope.states',
+    errors,
+    { nonEmptyArray: true },
+  );
+  const viewports = Array.isArray(scope.viewports) ? scope.viewports : [];
+  if (!Array.isArray(scope.viewports) || viewports.length === 0)
+    errors.push('ui-review-ledger.scope.viewports must be a non-empty array');
   if (!nonEmpty(scope.framework))
     errors.push('ui-review-ledger.scope.framework is required');
   if (!nonEmpty(scope.componentSystem))
@@ -209,7 +426,8 @@ function validateScope(scope, errors) {
     if (typeof scope[key] !== 'boolean')
       errors.push(`ui-review-ledger.scope.${key} must be a boolean`);
   }
-  for (const [index, viewport] of (scope.viewports ?? []).entries()) {
+  const validViewports = [];
+  for (const [index, viewport] of viewports.entries()) {
     if (
       !isRecord(viewport) ||
       !Number.isInteger(viewport.width) ||
@@ -220,12 +438,12 @@ function validateScope(scope, errors) {
       errors.push(
         `ui-review-ledger.scope.viewports[${index}] must have positive integer width and height`,
       );
-    }
+    } else validViewports.push(viewport);
   }
-  return scope;
+  return { ...scope, screens, flows, states, viewports: validViewports };
 }
 
-async function validateLedger(projectRoot, ledger, errors) {
+async function validateLedger(projectRoot, procedureRoot, ledger, errors) {
   if (!isRecord(ledger)) {
     errors.push('ui-review-ledger must be an object');
     return { evidenceIds: new Set(), scope: {} };
@@ -242,6 +460,33 @@ async function validateLedger(projectRoot, ledger, errors) {
     );
   }
   const scope = validateScope(ledger.scope, errors);
+  const externalProcedures = Array.isArray(ledger.externalProcedures)
+    ? ledger.externalProcedures
+    : [];
+  if (
+    ledger.externalProcedures !== undefined &&
+    !Array.isArray(ledger.externalProcedures)
+  )
+    errors.push('ui-review-ledger.externalProcedures must be an array');
+  for (const [index, procedure] of externalProcedures.entries()) {
+    const location = `ui-review-ledger.externalProcedures[${index}]`;
+    if (
+      !isRecord(procedure) ||
+      !requiredMethods.includes(procedure.methodId) ||
+      !nonEmpty(procedure.path) ||
+      !/^[a-f0-9]{64}$/u.test(procedure.sha256 ?? '') ||
+      !Number.isInteger(procedure.lineCount) ||
+      procedure.lineCount < 1 ||
+      !nonEmpty(procedure.version) ||
+      !nonEmpty(procedure.sourceUrl) ||
+      !nonEmpty(procedure.license) ||
+      procedure.authorization !== 'project-configured'
+    ) {
+      errors.push(
+        `${location} must declare a supported method, path, digest, positive line count, version, sourceUrl, license, and project-configured authorization`,
+      );
+    }
+  }
   const evidence = Array.isArray(ledger.evidence) ? ledger.evidence : [];
   if (evidence.length === 0)
     errors.push('ui-review-ledger.evidence must not be empty');
@@ -260,9 +505,10 @@ async function validateLedger(projectRoot, ledger, errors) {
     evidenceIds.add(row.id);
     if (!nonEmpty(row.screen)) errors.push(`${location}.screen is required`);
     else coveredScreens.add(row.screen);
-    if (!Array.isArray(row.flowRefs) || row.flowRefs.length === 0)
-      errors.push(`${location}.flowRefs must be a non-empty array`);
-    else for (const flow of row.flowRefs) coveredFlows.add(flow);
+    const flowRefs = stringArray(row.flowRefs, `${location}.flowRefs`, errors, {
+      nonEmptyArray: true,
+    });
+    for (const flow of flowRefs) coveredFlows.add(flow);
     if (!nonEmpty(row.route)) errors.push(`${location}.route is required`);
     if (!nonEmpty(row.state)) errors.push(`${location}.state is required`);
     else coveredStates.add(row.state);
@@ -275,16 +521,28 @@ async function validateLedger(projectRoot, ledger, errors) {
     ) {
       errors.push(`${location}.viewport must contain positive dimensions`);
     } else coveredViewports.add(`${row.viewport.width}x${row.viewport.height}`);
-    if (
-      !isRecord(row.inspection) ||
-      !allowedFacilities.has(row.inspection.facility) ||
-      !nonEmpty(row.inspection.observation) ||
-      !Array.isArray(row.inspection.domChecks) ||
-      row.inspection.domChecks.length === 0 ||
-      !Array.isArray(row.inspection.interactionChecks)
-    ) {
+    if (!isRecord(row.inspection)) {
       errors.push(
         `${location}.inspection requires a browser facility, observation, DOM checks, and interaction checks`,
+      );
+    } else {
+      if (
+        !allowedFacilities.has(row.inspection.facility) ||
+        !nonEmpty(row.inspection.observation)
+      )
+        errors.push(
+          `${location}.inspection requires a browser facility and observation`,
+        );
+      stringArray(
+        row.inspection.domChecks,
+        `${location}.inspection.domChecks`,
+        errors,
+        { nonEmptyArray: true },
+      );
+      stringArray(
+        row.inspection.interactionChecks,
+        `${location}.inspection.interactionChecks`,
+        errors,
       );
     }
     await verifyArtifact(
@@ -319,13 +577,18 @@ async function validateLedger(projectRoot, ledger, errors) {
       }
       if (
         row.correction.status === 'changed' &&
-        row.before?.sha256 === row.after?.sha256
+        row.before?.path === row.after?.path
       ) {
         errors.push(
-          `${location} changed evidence must use a rerendered after artifact`,
+          `${location} changed evidence must use distinct before and after artifact paths`,
         );
       }
-      for (const [fileIndex, file] of row.correction.files.entries()) {
+      const correctionFiles = stringArray(
+        row.correction.files,
+        `${location}.correction.files`,
+        errors,
+      );
+      for (const [fileIndex, file] of correctionFiles.entries()) {
         const correctedPath = safeProjectPath(
           projectRoot,
           file,
@@ -357,19 +620,18 @@ async function validateLedger(projectRoot, ledger, errors) {
         errors,
       );
     }
-    if (!Array.isArray(row.limitations))
-      errors.push(`${location}.limitations must be an array`);
+    stringArray(row.limitations, `${location}.limitations`, errors);
   }
-  for (const screen of scope.screens ?? [])
+  for (const screen of scope.screens)
     if (!coveredScreens.has(screen))
       errors.push(`ui-review-ledger.evidence does not cover screen ${screen}`);
-  for (const flow of scope.flows ?? [])
+  for (const flow of scope.flows)
     if (!coveredFlows.has(flow))
       errors.push(`ui-review-ledger.evidence does not cover flow ${flow}`);
-  for (const state of scope.states ?? [])
+  for (const state of scope.states)
     if (!coveredStates.has(state))
       errors.push(`ui-review-ledger.evidence does not cover state ${state}`);
-  for (const viewport of scope.viewports ?? []) {
+  for (const viewport of scope.viewports) {
     const key = `${viewport.width}x${viewport.height}`;
     if (!coveredViewports.has(key))
       errors.push(`ui-review-ledger.evidence does not cover viewport ${key}`);
@@ -402,16 +664,20 @@ async function validateLedger(projectRoot, ledger, errors) {
     if (method.applicability === 'applicable') {
       await validateSource(
         projectRoot,
+        procedureRoot,
+        id,
         method.source,
+        externalProcedures,
         `${location}.source`,
         errors,
       );
-      if (
-        !Array.isArray(method.evidenceRefs) ||
-        method.evidenceRefs.length === 0
-      )
-        errors.push(`${location}.evidenceRefs must not be empty`);
-      for (const ref of method.evidenceRefs ?? [])
+      const methodEvidenceRefs = stringArray(
+        method.evidenceRefs,
+        `${location}.evidenceRefs`,
+        errors,
+        { nonEmptyArray: true },
+      );
+      for (const ref of methodEvidenceRefs)
         if (!evidenceIds.has(ref))
           errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
     } else if (!nonEmpty(method.reason)) {
@@ -424,9 +690,9 @@ async function validateLedger(projectRoot, ledger, errors) {
 
   if (scope.interactive !== false) {
     const emil = byId.get('emil-design-eng')?.method;
-    for (const ref of emil?.evidenceRefs ?? []) {
-      const row = evidence.find((item) => item.id === ref);
-      if ((row?.inspection?.interactionChecks?.length ?? 0) === 0)
+    for (const ref of arrayValue(emil?.evidenceRefs)) {
+      const row = evidence.find((item) => isRecord(item) && item.id === ref);
+      if (arrayValue(row?.inspection?.interactionChecks).length === 0)
         errors.push(
           `emil-design-eng evidence ${ref} requires an interaction check`,
         );
@@ -541,12 +807,13 @@ async function validateComponents(
         }
       }
     }
-    if (
-      !Array.isArray(decision.evidenceRefs) ||
-      decision.evidenceRefs.length === 0
-    )
-      errors.push(`${location}.evidenceRefs must not be empty`);
-    for (const ref of decision.evidenceRefs ?? [])
+    const decisionEvidenceRefs = stringArray(
+      decision.evidenceRefs,
+      `${location}.evidenceRefs`,
+      errors,
+      { nonEmptyArray: true },
+    );
+    for (const ref of decisionEvidenceRefs)
       if (!evidenceIds.has(ref))
         errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
 
@@ -592,10 +859,12 @@ async function validateComponents(
 
 export async function validateUiReview({
   projectRoot,
+  procedureRoot = defaultProcedureRoot,
   ledgerPath = '.designome/ui-review-ledger.json',
   componentsPath = '.designome/component-provenance.json',
 }) {
-  const resolvedProject = path.resolve(projectRoot);
+  const resolvedProject = path.resolve(projectRoot ?? process.cwd());
+  const resolvedProcedureRoot = path.resolve(procedureRoot);
   const errors = [];
   const ledgerAbsolute = safeProjectPath(
     resolvedProject,
@@ -615,22 +884,28 @@ export async function validateUiReview({
   const provenance = componentsAbsolute
     ? await readJson(componentsAbsolute, 'component-provenance', errors)
     : null;
-  const { evidenceIds, scope } = await validateLedger(
-    resolvedProject,
-    ledger,
-    errors,
-  );
-  await validateComponents(
-    resolvedProject,
-    provenance,
-    evidenceIds,
-    scope,
-    errors,
-  );
+  try {
+    const { evidenceIds, scope } = await validateLedger(
+      resolvedProject,
+      resolvedProcedureRoot,
+      ledger,
+      errors,
+    );
+    await validateComponents(
+      resolvedProject,
+      provenance,
+      evidenceIds,
+      scope,
+      errors,
+    );
+  } catch (error) {
+    errors.push(`validation could not continue safely: ${error.message}`);
+  }
   return {
     valid: errors.length === 0,
     schemaVersion: '1.0.0',
     projectRoot: resolvedProject,
+    procedureRoot: resolvedProcedureRoot,
     ledgerPath,
     componentsPath,
     errors,

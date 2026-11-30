@@ -12,6 +12,10 @@ records:
 These records are evidence indexes, not substitutes for the captures, DOM
 inspection, interaction checks, or test results they reference. Use project-
 relative paths and SHA-256 hashes so another agent can verify the same files.
+Before and after captures must be decodable PNG files, not files that merely
+have an image extension or signature. A changed correction uses distinct
+before and after paths. Their pixel hashes may legitimately match when the fix
+affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
@@ -43,6 +47,7 @@ method records, and evidence rows.
       "applicability": "applicable",
       "reason": "The screen contains interactive rows and overlays.",
       "source": {
+        "kind": "bundled",
         "path": ".agents/skills/designome-ui/references/interaction-motion.md",
         "sha256": "<sha256>",
         "lineCount": 120,
@@ -106,6 +111,18 @@ specific scope reason; omitting it is never equivalent to not applicable.
 - `learn-taste`
 - `checklist-design`
 
+Set `source.kind` to `bundled` for Designome's portable procedure. The validator
+binds each method to its installed reference rather than trusting an arbitrary
+file:
+
+- visual methods use `references/visual-quality.md`;
+- interaction and motion methods use `references/interaction-motion.md`;
+- mobile and stress methods use `references/responsive-stress.md`;
+- browser verification uses `references/rendered-evidence.md`;
+- component and React methods use `references/implementation-quality.md`;
+- holistic and Checklist reviews use `references/holistic-review.md`;
+- taste learning uses `references/taste-learning.md`.
+
 `review-animations` is applicable whenever the resulting interface contains
 motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
 `react-best-practices` follow the actual component system and framework.
@@ -118,11 +135,15 @@ with `review-animations`, including reduced-motion behavior. Never describe
 motion absent from the source as observed Design DNA; destination motion is a
 proposed product decision until validated.
 
-When an external source method is selected in addition to the portable
-Designome synthesis, read that exact source completely and record its own path,
-hash, actual line count, and complete read count. Never claim that a partial
-excerpt represents the method. The portable baseline must remain sufficient on
-a machine where the external skill is not installed.
+When an external source method is selected instead of its portable Designome
+synthesis, set `source.kind` to `external` and add a matching entry to the
+ledger's `externalProcedures` array. The entry declares `methodId`, `path`,
+`sha256`, `lineCount`, `version`, `sourceUrl`, `license`, and
+`authorization: "project-configured"`. The external file must contain YAML
+frontmatter whose `name` equals the method id. Read that exact source completely
+and record its actual line count and complete read count. Never claim that a
+partial excerpt represents the method. The portable baseline remains available
+on a machine where the external skill is not installed.
 
 ## Component provenance
 
