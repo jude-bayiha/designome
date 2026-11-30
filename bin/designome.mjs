@@ -38,7 +38,10 @@ import {
 import { initializeRun } from '../src/runtime/run.mjs';
 import { loadRequestContract } from '../src/runtime/request-contract.mjs';
 import { measureComposition } from '../src/runtime/composition.mjs';
-import { measureSource } from '../src/runtime/source-measurement.mjs';
+import {
+  cropSource,
+  measureSource,
+} from '../src/runtime/source-measurement.mjs';
 import {
   initializeWorkflow,
   resumeWorkflow,
@@ -188,7 +191,8 @@ function printHelp() {
     `  init-run --output <dir> --image <file> [--image <file>] [--request <normalized-request.json>] [--motion <mode>] [--project <dir>]\n`,
   );
   process.stdout.write(
-    '  inspect-vision --image <image> --mode <contours|ocr|both> [--region <x,y,width,height>]\n' +
+    '  crop-source --image <image> --region <x,y,width,height> --out <new.png>\n' +
+      '  inspect-vision --image <image> --mode <contours|ocr|both> [--region <x,y,width,height>]\n' +
       '  measure-composition --plan <json> --image <source-image> [--render <render-image>]\n' +
       '  measure-source --image <image> [--region <x,y,width,height>] [--min-delta <1-255>] [--annotation <new.png>]\n',
   );
@@ -374,6 +378,13 @@ async function main() {
       targetProjectPath: option(parsed, 'project', { fallback: null }),
       requestContractPath: option(parsed, 'request', { fallback: null }),
       contextMode: option(parsed, 'context-mode', { fallback: 'full' }),
+    });
+  } else if (command === 'crop-source') {
+    assertArguments(parsed, ['image', 'region', 'out']);
+    result = await cropSource({
+      imagePath: option(parsed, 'image', { required: true }),
+      region: option(parsed, 'region', { required: true }),
+      outputPath: option(parsed, 'out', { required: true }),
     });
   } else if (command === 'inspect-vision') {
     assertArguments(parsed, ['image', 'region', 'mode']);

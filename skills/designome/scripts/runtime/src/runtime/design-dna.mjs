@@ -849,6 +849,31 @@ async function validateV03DesignDna(
       );
     }
     requireString(item.region, location + '.region', errors);
+    if (item.crop !== undefined) {
+      const source = sources.find((source) => source?.id === item.sourceRef);
+      const dimensions = source?.dimensions;
+      const pattern = /^\d+,\d+,[1-9]\d*,[1-9]\d*$/u;
+      if (typeof item.crop !== 'string' || !pattern.test(item.crop)) {
+        errors.push(
+          location + '.crop must be x,y,width,height in source pixels',
+        );
+      } else {
+        const [x, y, width, height] = item.crop.split(',').map(Number);
+        if (
+          source?.kind !== 'screenshot' ||
+          !contentHashPattern.test(source.contentHash ?? '') ||
+          !dimensions ||
+          x + width > dimensions.width ||
+          y + height > dimensions.height ||
+          (width === dimensions.width && height === dimensions.height)
+        ) {
+          errors.push(
+            location +
+              '.crop must identify a proper subregion of a hash-bound screenshot',
+          );
+        }
+      }
+    }
     requireString(item.visibleSummary, location + '.visibleSummary', errors);
     validateReferences(
       item.conceptRefs,

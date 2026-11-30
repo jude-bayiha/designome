@@ -5,6 +5,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import png from '#png-codec';
+
+import { sha256 } from '../../src/runtime/files.mjs';
 import { runAudit } from '../../src/runtime/audit.mjs';
 import { planAudit } from '../../src/runtime/audit.mjs';
 import { createCaptureSession } from '../../src/runtime/capture-session.mjs';
@@ -100,6 +103,72 @@ async function installFixture(fixture) {
     instructionsReviewed: true,
   });
 }
+
+test('accepted screenshot fragments are verified and installed as managed PNGs', async (t) => {
+  const fixture = await makeProject(t, 'visual-fragments');
+  const dna = await referenceDna('draft');
+  dna.status = 'accepted';
+  const source = dna.sources.find(({ id }) => id === dna.evidence[0].sourceRef);
+  const { width, height } = source.dimensions;
+  const pixels = Buffer.alloc(width * height * 4, 255);
+  pixels[(width + 1) * 4] = 23;
+  const screenshot = png.write({ width, height, data: pixels });
+  source.path = 'source.png';
+  source.contentHash = 'sha256:' + sha256(screenshot);
+  const screenshotPath = path.join(fixture.root, source.path);
+  await fs.writeFile(screenshotPath, screenshot);
+
+  const evidence = dna.evidence[0];
+  evidence.crop = '1,1,3,2';
+  const saveDna = () => fs.writeFile(fixture.dnaPath, JSON.stringify(dna));
+  await saveDna();
+
+  const relativeFragment = 'visual-evidence/' + evidence.id + '.png';
+  const docsPath = path.join(fixture.projectRoot, 'docs/designome');
+  const fragmentPath = path.join(docsPath, relativeFragment);
+  await installFixture(fixture);
+  const fragmentBytes = await fs.readFile(fragmentPath);
+  const fragment = png.read(fragmentBytes);
+  assert.equal(fragment.width, 3);
+  assert.equal(fragment.height, 2);
+  assert.equal(fragment.data[0], 23);
+  const brief = await fs.readFile(path.join(docsPath, 'README.md'), 'utf8');
+  assert.ok(brief.includes(relativeFragment));
+  assert.ok(brief.includes('inspect-vision'));
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    true,
+  );
+  const secondInstall = await installFixture(fixture);
+  assert.equal(secondInstall.transaction.appliedArtifactCount, 0);
+
+  await fs.appendFile(fragmentPath, Buffer.from([255]));
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    false,
+  );
+  assert.equal((await installFixture(fixture)).status, 'conflict');
+  await fs.writeFile(fragmentPath, fragmentBytes);
+
+  pixels[0] = 42;
+  await fs.writeFile(
+    screenshotPath,
+    png.write({ width, height, data: pixels }),
+  );
+  await assert.rejects(installFixture(fixture), {
+    code: 'VISUAL_EVIDENCE_SOURCE_MISMATCH',
+  });
+  await fs.writeFile(screenshotPath, screenshot);
+
+  delete evidence.crop;
+  await saveDna();
+  await installFixture(fixture);
+  await assert.rejects(fs.access(fragmentPath), { code: 'ENOENT' });
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    true,
+  );
+});
 
 test('audit focus survives planning and capture binding without pruning accepted rules', async (t) => {
   const fixture = await makeProject(t, 'audit-focus');

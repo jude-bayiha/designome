@@ -140,7 +140,7 @@ export function scanSourceRegion(pixels, imageWidth, region, minDelta) {
   };
 }
 
-function annotateRegion(pixels, imageWidth, region, edges) {
+function cropRegion(pixels, imageWidth, region) {
   const rgba = Buffer.alloc(region.width * region.height * 4);
   const rowSize = region.width * 4;
   for (let y = 0; y < region.height; y += 1) {
@@ -148,6 +148,18 @@ function annotateRegion(pixels, imageWidth, region, edges) {
     pixels.copy(rgba, y * rowSize, start, start + rowSize);
   }
 
+  return { width: region.width, height: region.height, data: rgba };
+}
+
+export async function encodeSourceCrop(pixels, imageWidth, region) {
+  const { default: png } = await import('#png-codec');
+  return png.write(cropRegion(pixels, imageWidth, region));
+}
+
+function annotateRegion(pixels, imageWidth, region, edges) {
+  const cropped = cropRegion(pixels, imageWidth, region);
+  const rgba = cropped.data;
+  const rowSize = region.width * 4;
   const vertical = Buffer.from([0, 230, 255, 255]);
   const horizontal = Buffer.from([255, 176, 0, 255]);
   for (const { position } of edges.x) {
@@ -162,7 +174,20 @@ function annotateRegion(pixels, imageWidth, region, edges) {
       horizontal.copy(rgba, y * rowSize + x * 4);
     }
   }
-  return { width: region.width, height: region.height, data: rgba };
+  return cropped;
+}
+
+export async function cropSource({ imagePath, region: regionArg, outputPath }) {
+  const { pixels, source } = await decodeMeasurementImage(imagePath);
+  const region = parseRegion(regionArg, source.width, source.height);
+  const png = await encodeSourceCrop(pixels, source.width, region);
+  await fs.writeFile(outputPath, png, { flag: 'wx', mode: 0o600 });
+  return {
+    source,
+    region,
+    path: path.resolve(outputPath),
+    contentHash: `sha256:${sha256(png)}`,
+  };
 }
 
 async function readSource(imagePath) {

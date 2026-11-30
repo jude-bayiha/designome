@@ -238,6 +238,14 @@ Commands emit machine-readable JSON. Errors are emitted as JSON on standard erro
 
 ## Inspect contours and text
 
+Preview a visual fragment during DNA review with the still-image decoder.
+
+```bash
+node bin/designome.mjs crop-source --image dashboard.webp --region 420,180,600,85 --out fragment.png
+```
+
+The output is a lossless PNG of the decoded pixels. The report records the source hash, original bounds and fragment hash. The output path must be new.
+
 From the bundled runtime directory, run the engine needed for the current extraction question. Use `both` to inspect the same crop with both engines.
 
 ```bash

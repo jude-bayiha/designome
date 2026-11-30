@@ -17,6 +17,11 @@ import {
 } from './documentation.mjs';
 import { fidelityReadiness } from './fidelity.mjs';
 import { renderDesignBrief } from './design-brief.mjs';
+import {
+  decodeMeasurementImage,
+  encodeSourceCrop,
+  parseRegion,
+} from './source-measurement.mjs';
 import { DesignomeError } from './errors.mjs';
 import { discoverProject, requireFrontend } from './project-context.mjs';
 import {
@@ -1238,6 +1243,7 @@ export function renderDocumentation({
   integrationPolicy,
   documentationDirectory = defaultDocumentationDirectory,
   matrix,
+  fragmentPaths = new Map(),
 }) {
   const homes = artifactHomes(dna, matrix);
   const documents = new Map([
@@ -1245,6 +1251,7 @@ export function renderDocumentation({
       'README.md',
       renderDesignBrief(dna, matrix, {
         fidelityStatus: fidelityReadiness(dna).status,
+        fragmentPaths,
       }),
     ],
   ]);
@@ -1558,6 +1565,63 @@ async function discoverInstructionFiles(projectRoot, cssEntryPath) {
   );
 }
 
+async function readBytesIfExists(filePath) {
+  try {
+    return await fs.readFile(filePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+async function collectVisualFragments(dna, dnaDirectory) {
+  const files = new Map();
+  const fragmentPaths = new Map();
+  if (dna.schemaVersion !== '0.3.0') return { files, fragmentPaths };
+  for (const source of dna.sources) {
+    const regions = dna.evidence.filter(
+      (entry) => entry.sourceRef === source.id && entry.crop !== undefined,
+    );
+    if (!regions.length) continue;
+    const decoded = await decodeMeasurementImage(
+      path.resolve(dnaDirectory, source.path),
+    );
+    if (
+      decoded.source.contentHash !== source.contentHash ||
+      decoded.source.width !== source.dimensions.width ||
+      decoded.source.height !== source.dimensions.height
+    ) {
+      throw new DesignomeError(
+        'Screenshot no longer matches accepted evidence: ' + source.id,
+        {
+          code: 'VISUAL_EVIDENCE_SOURCE_MISMATCH',
+        },
+      );
+    }
+    const byBounds = new Map();
+    for (const entry of regions) {
+      const region = parseRegion(
+        entry.crop,
+        decoded.source.width,
+        decoded.source.height,
+      );
+      const bounds = [region.x, region.y, region.width, region.height].join(
+        ',',
+      );
+      if (!byBounds.has(bounds)) {
+        const filename = 'visual-evidence/' + entry.id + '.png';
+        files.set(
+          filename,
+          await encodeSourceCrop(decoded.pixels, decoded.source.width, region),
+        );
+        byBounds.set(bounds, filename);
+      }
+      fragmentPaths.set(entry.id, byBounds.get(bounds));
+    }
+  }
+  return { files, fragmentPaths };
+}
+
 function manifestArtifact(manifest, relativePath, kind) {
   return manifest?.managedArtifacts?.find(
     (artifact) => artifact.path === relativePath && artifact.kind === kind,
@@ -1571,8 +1635,10 @@ async function inspectOwnedFile(
   previousManifest,
 ) {
   const absolutePath = path.join(projectRoot, relativePath);
-  const current = await readTextIfExists(absolutePath);
+  const current = await readBytesIfExists(absolutePath);
   const previous = manifestArtifact(previousManifest, relativePath, 'file');
+  const desiredChecksum = sha256(desiredContent);
+  const observedChecksum = current === null ? null : sha256(current);
   if (!previous && current !== null) {
     return {
       path: relativePath,
@@ -1581,7 +1647,7 @@ async function inspectOwnedFile(
       reason: 'Existing file is not owned by the manifest.',
       expectedOwner: 'designome',
       recordedChecksum: null,
-      observedChecksum: sha256(current),
+      observedChecksum,
       nature: 'unmanaged-file-collision',
       refusedOperations: ['overwrite'],
       safeResolutions: [
@@ -1607,7 +1673,7 @@ async function inspectOwnedFile(
       ],
     };
   }
-  if (previous && sha256(current) !== previous.sha256) {
+  if (previous && observedChecksum !== previous.sha256) {
     return {
       path: relativePath,
       kind: 'file',
@@ -1615,7 +1681,7 @@ async function inspectOwnedFile(
       reason: 'Managed file was modified outside Designome.',
       expectedOwner: 'designome',
       recordedChecksum: previous.sha256,
-      observedChecksum: sha256(current),
+      observedChecksum,
       nature: 'managed-file-modified',
       refusedOperations: ['overwrite', 'delete'],
       safeResolutions: [
@@ -1630,12 +1696,12 @@ async function inspectOwnedFile(
     action:
       current === null
         ? 'create'
-        : current === desiredContent
+        : observedChecksum === desiredChecksum
           ? 'unchanged'
           : 'update',
     content: desiredContent,
-    sha256: sha256(desiredContent),
-    observedChecksum: current === null ? null : sha256(current),
+    sha256: desiredChecksum,
+    observedChecksum,
   };
 }
 
@@ -1681,7 +1747,7 @@ async function inspectObsoleteDocumentationFiles({
       artifact.path,
       'obsolete documentation path',
     );
-    const current = await readTextIfExists(absolutePath);
+    const current = await readBytesIfExists(absolutePath);
     if (current === null) {
       actions.push({
         path: artifact.path,
@@ -1890,7 +1956,11 @@ async function rollbackTransaction(projectRoot, journal) {
         await fs.rm(absolutePath, { force: true });
         await removeEmptyParents(projectRoot, absolutePath);
       } else {
-        await atomicWrite(absolutePath, backup.content);
+        const content =
+          backup.encoding === 'base64'
+            ? Buffer.from(backup.content, 'base64')
+            : backup.content;
+        await atomicWrite(absolutePath, content);
       }
     } catch (error) {
       rollbackErrors.push(`${backup.path}: ${error.message}`);
@@ -1961,8 +2031,8 @@ async function prepareInstallation(plan, writeActions, transactionId) {
       }
       const stagedPath = path.join(stagingDirectory, String(index));
       await atomicWrite(stagedPath, action.content);
-      const stagedContent = await fs.readFile(stagedPath, 'utf8');
-      if (stagedContent !== action.content) {
+      const stagedContent = await fs.readFile(stagedPath);
+      if (sha256(stagedContent) !== sha256(action.content)) {
         throw new DesignomeError(
           'Prepared installation artifact failed validation',
           {
@@ -1982,7 +2052,7 @@ async function prepareInstallation(plan, writeActions, transactionId) {
 
 async function assertPlanStillCurrent(projectRoot, action) {
   const absolutePath = path.join(projectRoot, action.path);
-  const current = await readTextIfExists(absolutePath);
+  const current = await readBytesIfExists(absolutePath);
   const observed = current === null ? null : sha256(current);
   if (observed !== (action.observedChecksum ?? null)) {
     throw new DesignomeError('Target changed after installation planning', {
@@ -2002,10 +2072,10 @@ async function verifyAppliedActions(projectRoot, actions) {
   const errors = [];
   for (const action of actions) {
     const absolutePath = path.join(projectRoot, action.path);
-    const current = await readTextIfExists(absolutePath);
+    const current = await readBytesIfExists(absolutePath);
     if (action.action === 'delete') {
       if (current !== null) errors.push(`${action.path} was not deleted`);
-    } else if (current !== action.content) {
+    } else if (current === null || sha256(current) !== sha256(action.content)) {
       errors.push(`${action.path} does not match its prepared content`);
     }
   }
@@ -2221,13 +2291,18 @@ export async function planInstallation({
     integrationPolicy,
     styling,
   });
+  const { files: visualFragments, fragmentPaths } =
+    await collectVisualFragments(dna, path.dirname(resolvedDnaPath));
   const documentation = renderDocumentation({
     dna,
+    fragmentPaths,
     styling,
     integrationPolicy,
     documentationDirectory: documentationRelative,
     matrix: conceptMatrix,
   });
+  for (const [filename, bytes] of visualFragments)
+    documentation.set(filename, bytes);
   // The project-local audit skill shares the audit workflow of the unified
   // designome skill, so both always carry the same instructions.
   const projectAuditSource = path.join(
@@ -2622,9 +2697,11 @@ export async function installDesignDna(options) {
       }
       await assertPlanStillCurrent(plan.projectRoot, action);
       journal.currentAction = action.path;
+      const previousBytes = await readBytesIfExists(absolutePath);
       journal.backups.push({
         path: action.path,
-        content: await readTextIfExists(absolutePath),
+        content: previousBytes?.toString('base64') ?? null,
+        encoding: 'base64',
       });
       await writeTransactionJournal(plan.projectRoot, journal);
       if (options.failureInjection === 'apply' && index === 1) {
@@ -2633,10 +2710,7 @@ export async function installDesignDna(options) {
       if (action.action === 'delete') {
         await fs.rm(absolutePath, { force: true });
       } else {
-        await atomicWrite(
-          absolutePath,
-          await fs.readFile(action.stagedPath, 'utf8'),
-        );
+        await atomicWrite(absolutePath, await fs.readFile(action.stagedPath));
       }
       if (action.kind !== 'manifest') appliedBeforeManifest.push(action);
     }
@@ -2749,7 +2823,7 @@ export async function verifyInstallation({ projectPath }) {
       errors.push(`Unsafe managed artifact path: ${String(artifact.path)}`);
       continue;
     }
-    const content = await readTextIfExists(absolutePath);
+    const content = await readBytesIfExists(absolutePath);
     if (content === null) {
       errors.push(`Managed artifact is missing: ${artifact.path}`);
       continue;
@@ -2761,7 +2835,7 @@ export async function verifyInstallation({ projectPath }) {
     }
     if (artifact.kind === 'block') {
       const block = inspectManagedBlock(
-        content,
+        content.toString('utf8'),
         artifact.startMarker,
         artifact.endMarker,
       );

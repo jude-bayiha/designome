@@ -41,7 +41,7 @@ function qualitiesSection(dna) {
 // What the screenshots show, in the extractor's words: the concrete look that a
 // statement alone loses. Names, copy and data stay out of claims, so these
 // summaries describe regions, not content to reuse.
-function evidenceSection(dna) {
+function evidenceSection(dna, fragmentPaths) {
   const evidence = dna.evidence ?? [];
   if (evidence.length === 0) return [];
   const sources = new Map(
@@ -57,6 +57,14 @@ function evidenceSection(dna) {
     '',
     'The regions the entries below were read from. Use them to see how a rule looks on screen, then apply the rule to your own content: names, copy, data, logos and pictures in the sources are replaceable. Presentation material around a screenshot, such as a backdrop, padding, frame or drop shadow, is not part of the design.',
     '',
+    ...(fragmentPaths.size
+      ? [
+          'Open the linked fragment when applying a rule that cites its evidence ID. Start with a group crop for rhythm and alignment, then use detail crops for visible states and finishes. Carry over the visual relationships with product-owned labels, data and assets.',
+          '',
+          'With Node 24+, run `node <designome-skill>/scripts/runtime/bin/designome.mjs` with one of these subcommands: `inspect-vision --image <fragment.png> --mode contours` for geometry, `--mode ocr` for text ink bounds, or `--mode both` when both matter. Use `measure-source --image <fragment.png>` for color and edge samples. Coordinates are local to the fragment. Confirm candidate boxes against the image and compare with the corresponding region in your render.',
+          '',
+        ]
+      : []),
     ...[...bySource].flatMap(([sourceRef, entries]) => {
       const limits = joined(sources.get(sourceRef)?.limitations);
       return [
@@ -65,7 +73,11 @@ function evidenceSection(dna) {
         ...(limits ? [`Limits: ${limits}.`, ''] : []),
         ...entries.map((entry) => {
           const entryLimits = joined(entry.limitations);
-          return `- \`${entry.id}\` ${sentence(entry.region)}: ${sentence(entry.visibleSummary)}${entryLimits ? ` Limits: ${entryLimits}.` : ''}`;
+          const fragment = fragmentPaths.get(entry.id);
+          const link = fragment
+            ? ` [Open fragment](./${fragment}) (source pixels: ${entry.crop}).`
+            : '';
+          return `- \`${entry.id}\` ${sentence(entry.region)}: ${sentence(entry.visibleSummary)}${entryLimits ? ` Limits: ${entryLimits}.` : ''}${link}`;
         }),
         '',
       ];
@@ -300,19 +312,23 @@ function referenceSection(matrix) {
   ];
 }
 
-export function renderDesignBrief(dna, matrix, { fidelityStatus }) {
+export function renderDesignBrief(
+  dna,
+  matrix,
+  { fidelityStatus, fragmentPaths = new Map() },
+) {
   return [
     `# Design brief: ${dna.name}`,
     '',
     `Design DNA \`${dna.documentId}\`, revision ${dna.revision.number}, status \`${dna.status}\`. Documentation layout \`${matrix.documentationLayoutVersion}\`. Fidelity readiness \`${fidelityStatus}\`; this projection does not establish visual fidelity.`,
     '',
-    'Read this file completely before generating UI. It lists every token, rule, component and reproduction bound of the Design DNA with the screenshot regions they come from. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
+    'Read this complete brief before generating UI. Entries cite their source regions. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
     '',
     'These files are checksum-managed by Designome. Put manual additions in repository-owned documentation or Designome override files.',
     '',
     ...guardrailsSection(),
     ...qualitiesSection(dna),
-    ...evidenceSection(dna),
+    ...evidenceSection(dna, fragmentPaths),
     ...tokensSection(dna),
     ...rulesSection(dna),
     ...componentsSection(dna),
