@@ -154,6 +154,8 @@ Current target artifacts are:
 docs/designome/ (or the configured documentation directory)
 .agents/skills/designome-audit/ (unless a standalone designome skill is installed there)
 .claude/skills/designome-audit/ (same condition)
+.agents/skills/designome-ui/ (unless a standalone designome-ui skill is installed there)
+.claude/skills/designome-ui/ (same condition)
 <css-directory>/designome.generated.css
 <css-directory>/designome.overrides.css
 <css-entry> managed import block

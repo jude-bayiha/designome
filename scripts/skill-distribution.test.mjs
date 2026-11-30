@@ -91,6 +91,24 @@ test('generated skills are current and contain no nested discoverable skills or 
     ]);
     for (const operation of Object.values(contract.operations))
       assert.ok(files.has(operation.workflow), operation.workflow);
+    assert.match(
+      files.get('workflows/extract.md').toString(),
+      /Never cap or preallocate the number of fragments/u,
+    );
+    const projectUiTemplate = files
+      .get('scripts/runtime/skill-sources/designome-ui/skill.md')
+      .toString();
+    assert.match(projectUiTemplate, /Apply every domain/u);
+    assert.match(projectUiTemplate, /Use Playwright for repeatable/u);
+    assert.match(projectUiTemplate, /Target a 9\/10 or better interface/u);
+    assert.match(
+      files
+        .get(
+          'scripts/runtime/skill-sources/designome-ui/references/quality-domains.md',
+        )
+        .toString(),
+      /`better-layout`/u,
+    );
   }
 });
 
@@ -360,6 +378,8 @@ for (const { agent, skillsDirectory } of hosts) {
       );
       // The standalone skill already serves audit for this host: DNA
       // installation preserves it and exports no project-local audit skill.
+      // The dedicated implementation skill is still exported because the
+      // standalone Designome skill does not provide that operation.
       assert.deepEqual(
         await readTree(installed),
         before,
@@ -367,12 +387,19 @@ for (const { agent, skillsDirectory } of hosts) {
       );
       assert.ok(
         !manifest.managedArtifacts.some((artifact) =>
-          artifact.path.startsWith(`${skillsDirectory}/`),
+          artifact.path.startsWith(`${skillsDirectory}/designome-audit/`),
         ),
       );
-      assert.deepEqual(await fs.readdir(path.join(project, skillsDirectory)), [
-        name,
-      ]);
+      assert.ok(
+        manifest.managedArtifacts.some(
+          (artifact) =>
+            artifact.path === `${skillsDirectory}/designome-ui/SKILL.md`,
+        ),
+      );
+      assert.deepEqual(
+        (await fs.readdir(path.join(project, skillsDirectory))).sort(),
+        [name, 'designome-ui'].sort(),
+      );
       const managed = manifest.managedArtifacts.find((artifact) =>
         artifact.path.endsWith('designome.generated.css'),
       );

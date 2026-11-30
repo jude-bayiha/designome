@@ -49,9 +49,18 @@ The skill manager owns standalone distributions. DNA installation continues to o
 
 DNA installation exports a lightweight project-local audit skill, `designome-audit`, so agents in the target project can audit without the full skill. Its `SKILL.md` is composed from `skill-sources/project-audit/frontmatter.md` and the same `workflows/audit.md` the full skill ships, so both audit paths follow one set of instructions. It keeps its own name so it never collides with a `designome` skill installed in the same directory.
 
-Each host directory is handled separately. When it already holds a standalone `designome` skill, or a legacy standalone `designome-audit`, with a recognized bundle manifest, and the project-local export is not already DNA-managed there, DNA installation leaves that skill untouched and exports nothing for that host. The standalone skill's runtime and integrity are outside `verify-install` coverage. The bundle marker identifies ownership; it does not certify runtime integrity. The lightweight export reports deterministic tooling unavailable when none is installed.
+DNA installation also exports `designome-ui` from
+`skill-sources/designome-ui`. It is the mandatory implementation and rendered
+review workflow for UI generated or revised from installed Design DNA. It
+contains task-first component-selection guidance, attributed original sources,
+quality-domain passes, browser and Playwright evidence requirements, stress and
+responsive scenarios, and an honest final quality gate. The project-local copy
+keeps implementation guidance close to the accepted DNA without turning target
+code or rendered output into extraction evidence.
 
-Once exported, the project-local audit skill stays DNA-managed even if a standalone skill is added later, so it is never orphaned. Replacing it through another installer does not silently transfer ownership; existing checksum conflict handling continues to apply.
+Each host directory is handled separately. When it already holds a standalone `designome` skill, or a legacy standalone `designome-audit`, with a recognized bundle manifest, and the project-local audit export is not already DNA-managed there, DNA installation leaves that skill untouched and exports no audit copy for that host. A recognized standalone `designome-ui` similarly suppresses only the project-local UI copy. The standalone skill's runtime and integrity are outside `verify-install` coverage. The bundle marker identifies ownership; it does not certify runtime integrity. The lightweight export reports deterministic tooling unavailable when none is installed.
+
+Once exported, each project-local skill stays DNA-managed even if a standalone skill is added later, so it is never orphaned. Replacing it through another installer does not silently transfer ownership; existing checksum conflict handling continues to apply.
 
 ## Validation boundaries
 

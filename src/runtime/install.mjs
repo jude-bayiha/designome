@@ -66,6 +66,19 @@ const auditSkillTargets = [
   },
 ];
 const standaloneAuditSkills = ['designome', 'designome-audit'];
+const uiSkillTargets = [
+  {
+    skillsDirectory: '.agents/skills',
+    directory: '.agents/skills/designome-ui',
+    excludedFiles: new Set(),
+  },
+  {
+    skillsDirectory: '.claude/skills',
+    directory: '.claude/skills/designome-ui',
+    excludedFiles: new Set(['agents/openai.yaml']),
+  },
+];
+const standaloneUiSkills = ['designome-ui'];
 const claudeInstructionsRelativePath = 'CLAUDE.md';
 const agentsImportPattern = /^[ \t]*@(?:\.\/)?AGENTS\.md[ \t]*$/mu;
 const transactionRelativePath = '.designome/install-transaction.json';
@@ -251,6 +264,7 @@ function renderGuidanceBlock({
     `Repository rule precedence is \`${integrationPolicy.rulePrecedence}\`; declared existing UI rules: ${existingRules}.`,
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
+    'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, quality-domain passes, browser inspection, Playwright evidence, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
     `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
@@ -1721,8 +1735,12 @@ async function inspectOwnedFile(
   };
 }
 
-async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
-  for (const skill of standaloneAuditSkills) {
+async function hasStandaloneSkill(
+  projectRoot,
+  skillsDirectory,
+  standaloneSkills,
+) {
+  for (const skill of standaloneSkills) {
     const bundleManifestPath = path.join(
       projectRoot,
       skillsDirectory,
@@ -1738,6 +1756,18 @@ async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
       return true;
   }
   return false;
+}
+
+async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
+  return hasStandaloneSkill(
+    projectRoot,
+    skillsDirectory,
+    standaloneAuditSkills,
+  );
+}
+
+async function hasStandaloneUiSkill(projectRoot, skillsDirectory) {
+  return hasStandaloneSkill(projectRoot, skillsDirectory, standaloneUiSkills);
 }
 
 async function inspectObsoleteDocumentationFiles({
@@ -2389,6 +2419,42 @@ export async function planInstallation({
       ),
     ],
   ]);
+  const projectUiSource = path.join(
+    pluginRoot,
+    'skill-sources',
+    'designome-ui',
+  );
+  const uiSkill = new Map([
+    [
+      'SKILL.md',
+      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
+    ],
+    [
+      'agents/openai.yaml',
+      await fs.readFile(
+        path.join(projectUiSource, 'agents', 'openai.yaml'),
+        'utf8',
+      ),
+    ],
+    ...[
+      'component-selection.md',
+      'quality-domains.md',
+      'rendered-evidence.md',
+    ].map((filename) => [`references/${filename}`, null]),
+  ]);
+  for (const filename of [
+    'component-selection.md',
+    'quality-domains.md',
+    'rendered-evidence.md',
+  ]) {
+    uiSkill.set(
+      `references/${filename}`,
+      await fs.readFile(
+        path.join(projectUiSource, 'references', filename),
+        'utf8',
+      ),
+    );
+  }
   const instructionFiles = await discoverInstructionFiles(
     projectRoot,
     resolvedCssEntry,
@@ -2467,6 +2533,30 @@ export async function planInstallation({
     )
       continue;
     for (const [filename, content] of auditSkill) {
+      if (target.excludedFiles.has(filename)) continue;
+      actions.push(
+        await inspectOwnedFile(
+          projectRoot,
+          toPosixPath(path.join(target.directory, filename)),
+          content,
+          previousManifest,
+        ),
+      );
+    }
+  }
+  for (const target of uiSkillTargets) {
+    // Preserve a standalone designome-ui distribution owned by the user's
+    // skill installer. Once exported by Designome, keep managing the local
+    // copy so reinstall and verification remain deterministic.
+    const previouslyExported = previousManifest?.managedArtifacts?.some(
+      (artifact) => artifact.path === `${target.directory}/SKILL.md`,
+    );
+    if (
+      !previouslyExported &&
+      (await hasStandaloneUiSkill(projectRoot, target.skillsDirectory))
+    )
+      continue;
+    for (const [filename, content] of uiSkill) {
       if (target.excludedFiles.has(filename)) continue;
       actions.push(
         await inspectOwnedFile(

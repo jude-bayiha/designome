@@ -115,7 +115,18 @@ Precedence never authorizes deletion or silent rewriting of existing documentati
 
 Installation also exports the project-local `designome-audit` skill to both `.agents/skills/designome-audit` and `.claude/skills/designome-audit`. Codex and Claude Code sessions started inside the target repository can therefore discover the audit workflow without relying on global plugin discovery. Its instructions are the audit workflow of the `designome` skill. Both copies have the same instructions, contract, and references; only the Codex copy carries the Codex-specific `agents/openai.yaml` metadata. Each copy is a checksum-managed artifact. A host directory that already holds a standalone `designome` skill receives no copy, because that skill already provides the audit operation; see [the distribution contract](skill-distribution.md). The exported skill resolves the accepted Design DNA and generated documentation from the project; it never treats implementation code as screenshot evidence.
 
-An independently installed [standalone audit distribution](skill-distribution.md) remains owned by the skill manager and is preserved when its bundle marker is present and its entry point is not already DNA-managed. DNA installation does not downgrade it to the lightweight export or claim its files in the DNA manifest. Existing DNA-managed skill conflicts still require resolution.
+Installation also exports `designome-ui` to `.agents/skills/designome-ui` and
+`.claude/skills/designome-ui`. This project-local skill makes the task-first
+component decision, quality-domain passes, integrated-browser or Playwright
+inspection, stress states, responsive checks, final Checklist Design review,
+and evidence-based quality gate mandatory for every affected screen and primary
+flow. It carries attributed component-selection references and records rejected
+alternatives instead of selecting primitives from resemblance alone. A
+recognized standalone `designome-ui` distribution remains owned by the skill
+manager and is not overwritten. Once exported, each copy is checksum-managed by
+the DNA installation; only the Codex copy includes `agents/openai.yaml`.
+
+An independently installed [standalone audit or UI distribution](skill-distribution.md) remains owned by the skill manager and is preserved when its bundle marker is present and its entry point is not already DNA-managed. DNA installation does not downgrade it to the lightweight export or claim its files in the DNA manifest. Existing DNA-managed skill conflicts still require resolution.
 
 The installer creates `.designome/audit.config.json` once as a project-owned starting point. Projects may change the URL, routes, viewports, scenarios, LTR or RTL directions, flows, requested audit layers, and output directory without triggering a managed-file conflict. Verification requires the file to remain present but never rewrites its contents.
 

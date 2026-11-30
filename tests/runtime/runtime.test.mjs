@@ -683,11 +683,34 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
     ).sort(),
     ['conversational-request-contract.md', 'request-contract.schema.json'],
   );
+  assert.deepEqual(
+    (
+      await fs.readdir(
+        path.join(projectRoot, '.agents', 'skills', 'designome-ui'),
+      )
+    ).sort(),
+    ['SKILL.md', 'agents', 'references'],
+  );
+  assert.deepEqual(
+    (
+      await fs.readdir(
+        path.join(
+          projectRoot,
+          '.agents',
+          'skills',
+          'designome-ui',
+          'references',
+        ),
+      )
+    ).sort(),
+    ['component-selection.md', 'quality-domains.md', 'rendered-evidence.md'],
+  );
 
   const agents = await fs.readFile(path.join(projectRoot, 'AGENTS.md'), 'utf8');
   assert.equal(agents.match(/designome:guidance:start/gu)?.length, 1);
   assert.match(agents, /docs\/ui\/generated\/README.md/u);
   assert.match(agents, /tailwind-utilities/u);
+  assert.match(agents, /project-local `designome-ui` skill/u);
 
   const auditConfigPath = path.join(
     projectRoot,
@@ -796,7 +819,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   );
 });
 
-test('installation gives Codex and Claude Code the same audit skill and guidance', async (t) => {
+test('installation gives Codex and Claude Code the same project skills and guidance', async (t) => {
   const temporaryRoot = await temporaryDirectory(t, 'designome-hosts-test-');
   const dna = await referenceDna();
   dna.status = 'accepted';
@@ -848,12 +871,35 @@ test('installation gives Codex and Claude Code the same audit skill and guidance
     await read(fresh, '.claude/skills/designome-audit/SKILL.md'),
     await read(fresh, '.agents/skills/designome-audit/SKILL.md'),
   );
+  assert.deepEqual(
+    (await fs.readdir(path.join(fresh, '.agents/skills/designome-ui'))).sort(),
+    ['SKILL.md', 'agents', 'references'],
+  );
+  assert.deepEqual(
+    (await fs.readdir(path.join(fresh, '.claude/skills/designome-ui'))).sort(),
+    ['SKILL.md', 'references'],
+  );
+  assert.equal(
+    await read(fresh, '.claude/skills/designome-ui/SKILL.md'),
+    await read(fresh, '.agents/skills/designome-ui/SKILL.md'),
+  );
+  assert.match(
+    await read(
+      fresh,
+      '.agents/skills/designome-ui/references/component-selection.md',
+    ),
+    /Component Decision Tree/u,
+  );
   assert.equal(await guidanceCount(fresh, 'AGENTS.md'), 1);
   assert.equal(await guidanceCount(fresh, 'CLAUDE.md'), 1);
   assert.equal(await read(fresh, 'CLAUDE.md'), await read(fresh, 'AGENTS.md'));
   assert.match(
     await read(fresh, 'CLAUDE.md'),
     /`\$designome-audit` in Codex, `\/designome-audit` in Claude Code/u,
+  );
+  assert.match(
+    await read(fresh, 'CLAUDE.md'),
+    /`\$designome-ui` in Codex, `\/designome-ui` in Claude Code/u,
   );
   const freshManifest = await manifestOf(fresh);
   assert.deepEqual(freshManifest.adapter.instructionFiles, [
@@ -983,8 +1029,9 @@ test('the project-local audit skill shares the unified audit workflow and yields
   await installDesignDna(options(standalone));
   const standalonePaths = await managedPaths(standalone);
   assert.ok(
-    !standalonePaths.some((file) => file.startsWith('.claude/skills/')),
+    !standalonePaths.includes('.claude/skills/designome-audit/SKILL.md'),
   );
+  assert.ok(standalonePaths.includes('.claude/skills/designome-ui/SKILL.md'));
   assert.ok(
     standalonePaths.includes('.agents/skills/designome-audit/SKILL.md'),
   );
@@ -998,6 +1045,36 @@ test('the project-local audit skill shares the unified audit workflow and yields
   assert.match(
     await read(standalone, 'CLAUDE.md'),
     /audit operation of the `designome` skill/u,
+  );
+
+  // A standalone designome-ui skill suppresses only the local UI export for
+  // its host; the audit skill and the other host's UI copy remain managed.
+  const standaloneUi = await createProject('standalone-ui');
+  const standaloneUiDirectory = path.join(
+    standaloneUi,
+    '.claude/skills/designome-ui',
+  );
+  await fs.mkdir(standaloneUiDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(standaloneUiDirectory, 'SKILL.md'),
+    'standalone ui\n',
+  );
+  await fs.writeFile(
+    path.join(standaloneUiDirectory, 'bundle-manifest.json'),
+    JSON.stringify({ bundleFormatVersion: '1.0.0', skill: 'designome-ui' }),
+  );
+  await installDesignDna(options(standaloneUi));
+  const standaloneUiPaths = await managedPaths(standaloneUi);
+  assert.ok(
+    !standaloneUiPaths.includes('.claude/skills/designome-ui/SKILL.md'),
+  );
+  assert.ok(
+    standaloneUiPaths.includes('.claude/skills/designome-audit/SKILL.md'),
+  );
+  assert.ok(standaloneUiPaths.includes('.agents/skills/designome-ui/SKILL.md'));
+  assert.equal(
+    await read(standaloneUi, '.claude/skills/designome-ui/SKILL.md'),
+    'standalone ui\n',
   );
 
   // An unrelated bundle manifest is not a standalone audit skill.
