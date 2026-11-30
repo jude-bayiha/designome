@@ -10,6 +10,7 @@
     "skills/*/scripts/runtime/**",
     "CHANGELOG.md",
     "docs/vendor/checklist-design/**",
+    "skill-sources/designome-ui/references/vendor/**",
     ".designome/runs/**",
   ],
 }
