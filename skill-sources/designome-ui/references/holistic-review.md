@@ -1,0 +1,60 @@
+# Holistic interface review
+
+Run this review only after the domain passes and rendered correction loop. It
+does not replace them.
+
+## Scope and coverage
+
+Name every affected screen, primary flow, state, viewport, theme, and data mode.
+Inspect the complete scope in every domain. If the scope cannot be reviewed
+credibly, narrow it to one complete primary flow and state exactly what remains
+unreviewed.
+
+The owning procedures are:
+
+1. accessibility;
+2. layout and responsive structure;
+3. writing and recovery;
+4. typography;
+5. color;
+6. surfaces, controls, and icons;
+7. interaction and motion;
+8. mobile and adverse data;
+9. framework and component-system integrity.
+
+A domain is `Clear`, `Finding`, `Not applicable`, or `Not reviewed`. It can be
+`Clear` only when the rendered evidence ledger identifies what was inspected.
+
+## Severity
+
+- **High:** blocks or misleads a task, hides content or controls, risks data
+  loss, prevents keyboard use, fails required contrast, leaves focus invisible,
+  clips critical content, removes recovery, or creates a repeated systemic
+  failure.
+- **Medium:** materially harms comprehension, efficiency, adaptability, or
+  consistency.
+- **Low:** isolated polish with limited task impact.
+
+Consolidate one root cause into one finding with every confirmed location. Rank
+systemic and high-impact fixes before isolated polish.
+
+## Fix preference
+
+When several fixes work, prefer in order:
+
+1. remove unnecessary UI or behavior;
+2. use the native platform;
+3. reuse the project's established primitive or token;
+4. correct the existing value or state;
+5. add a new abstraction only when the earlier choices cannot solve it.
+
+## Final verdict
+
+Produce one ranked table containing the visible problem, user impact, evidence,
+affected locations, correction, and replay result. Then run the installed
+Checklist Design review against the affected screen families and flows.
+
+Approve a 9/10-or-better claim only when every scoped domain has rendered
+evidence, all high-impact findings are resolved, ordinary and adverse states
+pass, and unverified claims are clearly excluded. The score communicates the
+evidenced result; it never substitutes for findings or guarantees perfection.

@@ -5,15 +5,30 @@ applicable` only with a concrete reason. Reading a guide or inspecting source
 code is preparation, not completion; each applicable domain needs rendered
 evidence.
 
-This one workflow consolidates the required methods normally routed through
+This one workflow embeds the required methods normally routed through
 `better-layout`, `better-typography`, `better-colors`, `better-ui`,
 `better-writing`, `better-accessibility`, `emil-design-eng`, `better-motion`,
 `review-animations`, `mobile-native`, `break-ui`,
 `frontend-testing-debugging`, `shadcn`, `react-best-practices`,
-`better-interface`, and `learn-taste`. When those skills are installed and
-applicable, use their detailed procedure inside the corresponding pass. Their
-names or source review never count as completion: the evidence table below is
-still required.
+`better-interface`, and `learn-taste`. Their procedures are available through
+the references below after Design DNA installation; external or global copies
+are not required. Read the linked procedure before its pass. A method name or
+source review never counts as completion: rendered evidence is still required.
+
+- [Visual and content quality](visual-quality.md): layout, typography, color,
+  surface and icon polish, writing, and accessibility.
+- [Interaction craft and motion](interaction-motion.md): task completion,
+  component states, feedback, recovery, motion construction, and review.
+- [Responsive and adverse-data testing](responsive-stress.md): mobile platform
+  behavior, viewports, real-device limits, and realistic hostile content.
+- [Component-system and framework quality](implementation-quality.md): existing
+  design systems, shadcn, React, and Next.js.
+- [Holistic interface review](holistic-review.md): consolidated ranking and the
+  evidence threshold for a 9/10 claim.
+- [Learning validated project taste](taste-learning.md): durable corrections
+  that require user confirmation.
+- [Method provenance](source-provenance.md): the method families consolidated in
+  this portable skill.
 
 | Domain                 | Required decisions                                                                         | Rendered verification                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -41,9 +56,11 @@ then adapt its tokens and composition to the installed Design DNA.
 3. Complete interaction, writing, states, accessibility, and recovery.
 4. Add only purposeful motion and mobile adaptations.
 5. Stress the implementation with adverse data and viewports.
-6. Review the complete screen and primary flow holistically using the
-   `better-interface` method, then run the installed Checklist Design review.
-7. Record recurring, validated corrections with the `learn-taste` method.
+6. Review the complete screen and primary flow with
+   [the embedded holistic method](holistic-review.md), then run the installed
+   Checklist Design review.
+7. Process recurring, validated corrections with
+   [the embedded taste-learning method](taste-learning.md).
 
 Do not polish a structurally wrong screen. Do not declare the screen complete
 after isolated domain fixes if the whole still feels fragmented, weightless,

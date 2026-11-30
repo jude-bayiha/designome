@@ -1,10 +1,19 @@
 # Rendered evidence
 
 Every applicable quality-domain decision must be checked against the rendered
-interface. Prefer the integrated browser when it provides the clearest visual,
-DOM, and accessibility inspection. Use Playwright for reproducible interaction,
-viewport, style, keyboard, focus, screenshot, and regression evidence. They are
-complementary rather than interchangeable.
+interface. This workflow is host-neutral and never requires T3 Code or another
+named agent product. Choose, in order, an authorized built-in browser or DOM
+facility when it offers the strongest inspection, the target project's existing
+Playwright setup, or another equivalent browser-automation facility. Use the
+available repeatable path for interaction, viewport, style, keyboard, focus,
+screenshot, and regression evidence. Record the chosen facility and why. Do not
+install browser dependencies or download a browser without authorization.
+
+When both a built-in browser and Playwright are available, use their strengths
+together: direct visual, DOM, accessibility, and console inspection in the
+built-in browser; repeatable scenarios and assertions in Playwright. When
+neither is available, mark rendered checks incomplete rather than substituting
+source inspection or guaranteeing a score.
 
 ## Evidence row
 
@@ -13,7 +22,7 @@ Record the following for each applicable domain and affected screen:
 - route or entry point;
 - task and state;
 - viewport and relevant theme or motion preference;
-- browser or Playwright method;
+- rendered-inspection and automation method;
 - observation or measurement;
 - defect and impact, when present;
 - correction made;

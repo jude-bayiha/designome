@@ -117,11 +117,13 @@ Installation also exports the project-local `designome-audit` skill to both `.ag
 
 Installation also exports `designome-ui` to `.agents/skills/designome-ui` and
 `.claude/skills/designome-ui`. This project-local skill makes the task-first
-component decision, quality-domain passes, integrated-browser or Playwright
-inspection, stress states, responsive checks, final Checklist Design review,
-and evidence-based quality gate mandatory for every affected screen and primary
-flow. It carries attributed component-selection references and records rejected
-alternatives instead of selecting primitives from resemblance alone. A
+component decision, self-contained quality-domain passes, host-neutral rendered
+inspection, repeatable browser automation when available, stress states,
+responsive checks, final Checklist Design review, and evidence-based quality
+gate mandatory for every affected screen and primary flow. It never requires T3
+Code or another named agent product. It carries attributed component-selection
+references and records rejected alternatives instead of selecting primitives
+from resemblance alone. A
 recognized standalone `designome-ui` distribution remains owned by the skill
 manager and is not overwritten. Once exported, each copy is checksum-managed by
 the DNA installation; only the Codex copy includes `agents/openai.yaml`.

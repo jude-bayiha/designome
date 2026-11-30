@@ -222,6 +222,12 @@ The repair plan includes observed finding IDs, excludes proposed calibration can
 
 Provider resolution never silently installs dependencies. `auto` selects an existing target-project Playwright setup when one is detected, otherwise it produces a static-only plan. `in-app-browser` records that the host agent owns browser execution. `managed-playwright` remains `provider-unavailable` unless a separately implemented provider exists; `--browser-install-authorized` only records a reviewed setup proposal and the audit command still performs no dependency mutation.
 
+Both `designome run` and `designome audit` default to `auto`. No workflow
+requires T3 Code, an integrated browser, or another named agent product. When
+the project has no usable Playwright setup and no provider is selected
+explicitly, Designome completes with the rendered layers unavailable and keeps
+the quality gate unresolved instead of inventing browser evidence.
+
 Provider reports use the validated states `not-requested`, `provider-unavailable`, `awaiting-evidence`, `evidence-received`, `running`, `passed`, `failed`, and `incomplete`. Installation, mechanical, perceptual, and usage layers are reported separately.
 
 Audit Contract 2.0 evidence adds `checkRef` to each perceptual observation and accepts planned `recordFidelityMeasurement` records. The runtime recalculates coverage from recorded captures and flows, verifies target hashes and native image dimensions, keeps CSS viewport context separate from file dimensions, and evaluates accepted constraints per capture. Ratios never combine desktop and mobile measurements. Missing or incompatible evidence is `incomplete`; a failed established check is `failed`. `unknown` or `proposed` perceptual claims cannot be reported as a verdict.

@@ -53,8 +53,9 @@ DNA installation also exports `designome-ui` from
 `skill-sources/designome-ui`. It is the mandatory implementation and rendered
 review workflow for UI generated or revised from installed Design DNA. It
 contains task-first component-selection guidance, attributed original sources,
-quality-domain passes, browser and Playwright evidence requirements, stress and
-responsive scenarios, and an honest final quality gate. The project-local copy
+portable quality-domain procedures, host-neutral rendered-inspection and browser
+automation requirements, stress and responsive scenarios, and an honest final
+quality gate. The project-local copy
 keeps implementation guidance close to the accepted DNA without turning target
 code or rendered output into extraction evidence.
 

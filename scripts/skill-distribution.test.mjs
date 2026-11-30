@@ -99,7 +99,11 @@ test('generated skills are current and contain no nested discoverable skills or 
       .get('scripts/runtime/skill-sources/designome-ui/skill.md')
       .toString();
     assert.match(projectUiTemplate, /Apply every domain/u);
-    assert.match(projectUiTemplate, /Use Playwright for repeatable/u);
+    assert.match(projectUiTemplate, /Never require T3 Code/u);
+    assert.match(
+      projectUiTemplate,
+      /Use Playwright or the equivalent available tool/u,
+    );
     assert.match(projectUiTemplate, /Target a 9\/10 or better interface/u);
     assert.match(
       files
@@ -108,6 +112,19 @@ test('generated skills are current and contain no nested discoverable skills or 
         )
         .toString(),
       /`better-layout`/u,
+    );
+    assert.match(
+      files
+        .get(
+          'scripts/runtime/skill-sources/designome-ui/references/rendered-evidence.md',
+        )
+        .toString(),
+      /never requires T3 Code/u,
+    );
+    assert.ok(
+      files.has(
+        'scripts/runtime/skill-sources/designome-ui/references/visual-quality.md',
+      ),
     );
   }
 });

@@ -332,7 +332,7 @@ async function main() {
         projectPath: option(parsed, 'project', { required: true }),
         workspacePath: option(parsed, 'workspace', { fallback: process.cwd() }),
         motionMode: option(parsed, 'motion', { fallback: 'off' }),
-        provider: option(parsed, 'provider', { fallback: 'in-app-browser' }),
+        provider: option(parsed, 'provider', { fallback: 'auto' }),
         cssEntry: option(parsed, 'css-entry', { fallback: null }),
         requestContractPath: option(parsed, 'request', { fallback: null }),
         contextMode: option(parsed, 'context-mode', { fallback: 'full' }),

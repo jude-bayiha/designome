@@ -17,9 +17,11 @@ component counts, copy, or assets.
 2. Read [component selection](references/component-selection.md) before choosing
    a component whose interaction family is not already established.
 3. Read [quality domains](references/quality-domains.md) before the first rendered
-   implementation pass.
-4. Read [rendered evidence](references/rendered-evidence.md) before browser
-   verification.
+   implementation pass. It routes to the self-contained visual, interaction,
+   responsive, implementation, review, and taste procedures shipped with this
+   skill; no globally installed UI skill is required.
+4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
+   browser verification path.
 
 ## Define the screen before composing it
 
@@ -55,7 +57,7 @@ dialog is appropriate only when progress genuinely waits for a focused decision.
 Apply every domain in [quality domains](references/quality-domains.md) to every
 affected screen. A domain may be `not applicable`, but it may not be silently
 skipped. Inspect implementation context as needed, then verify the result in the
-browser. Source review alone cannot complete a rendered domain.
+rendered application. Source review alone cannot complete a rendered domain.
 
 Use framework and component-library guidance when it matches the target. For
 React, keep derived data out of redundant state, preserve stable list identity,
@@ -67,12 +69,16 @@ can reach them.
 
 As soon as an affected screen is testable:
 
-1. Open it in the integrated browser when available and inspect the visible
-   result, accessibility tree, and DOM structure.
-2. Use Playwright for repeatable viewport, computed-style, keyboard, focus,
-   interaction, overflow, contrast-input, motion-preference, and screenshot
-   evidence. If another browser facility provides stronger evidence for a
-   particular check, use it and record why.
+1. Choose an authorized rendered-inspection path already available in the host:
+   a built-in browser and DOM facility, the target project's Playwright setup,
+   or another equivalent browser-automation facility. Never require T3 Code, a
+   named proprietary browser plugin, or a particular agent product.
+2. Prefer the built-in browser when it provides the strongest visual, DOM, and
+   accessibility inspection. Use Playwright or the equivalent available tool
+   for repeatable viewport, computed-style, keyboard, focus, interaction,
+   overflow, contrast-input, motion-preference, and screenshot evidence. Record
+   the selected path and why; do not install a browser dependency without
+   authorization.
 3. Link every domain decision to a route, state, viewport, observation or
    measurement, correction, and post-correction result.
 4. Fix observed defects and recapture the affected evidence. Continue until the
@@ -80,7 +86,8 @@ As soon as an affected screen is testable:
 
 Several domain checks may share one browser session. Merely listing a skill,
 reading source, producing a screenshot, or passing functional tests is not
-evidence that its UI guidance was applied.
+evidence that its UI guidance was applied. When no authorized rendered path is
+available, mark the rendered domains incomplete and do not claim a 9/10 result.
 
 ## Final quality gate
 

@@ -199,7 +199,7 @@ export async function initializeWorkflow({
   projectPath,
   workspacePath = process.cwd(),
   motionMode = 'off',
-  provider = 'in-app-browser',
+  provider = 'auto',
   cssEntry = null,
   requestContractPath = null,
   contextMode = 'full',
@@ -586,6 +586,44 @@ export async function resumeWorkflow({
         provider: state.provider,
         overwrite: true,
       });
+      if (
+        ['not-requested', 'provider-unavailable'].includes(
+          initializedAudit.status,
+        )
+      ) {
+        activeStep = 'capture-browser-evidence';
+        startStep(state, activeStep);
+        completeStep(state, activeStep, []);
+        activeStep = 'evaluate-audit';
+        startStep(state, activeStep);
+        completeStep(state, activeStep, [
+          path.join(auditOutputAbsolute, 'report.json'),
+          path.join(auditOutputAbsolute, 'report.md'),
+          path.join(auditOutputAbsolute, 'findings.json'),
+        ]);
+        activeStep = 'finalize';
+        startStep(state, activeStep);
+        state.finalResult = {
+          status: initializedAudit.overallStatus,
+          providerStatus: initializedAudit.status,
+          layers: initializedAudit.layers,
+          findingCount: initializedAudit.findingCount,
+          calibrationCandidateCount: initializedAudit.calibrationCandidateCount,
+          auditOutputDirectory: initializedAudit.outputDirectory,
+          hostInterventionStillRequired: true,
+        };
+        completeStep(state, activeStep, [
+          path.join(auditOutputAbsolute, 'report.json'),
+        ]);
+        state.status = 'completed';
+        state.currentStep = 'finalize';
+        state.handoff = null;
+        await persistState(state);
+        return publicResult(state, {
+          audit: initializedAudit,
+          finalResult: state.finalResult,
+        });
+      }
       awaitStep(state, 'capture-browser-evidence', {
         owner: 'host-agent',
         type: 'capture-browser-evidence',

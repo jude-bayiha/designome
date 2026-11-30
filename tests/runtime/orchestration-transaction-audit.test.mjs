@@ -858,6 +858,15 @@ test('orchestrated run persists failure and resumes installation deterministical
   assert.equal(initialized.currentStep, 'extract-design-dna');
   assert.equal(initialized.handoff.skill, 'designome');
   assert.equal(initialized.handoff.operation, 'extract');
+  assert.equal(
+    JSON.parse(
+      await fs.readFile(
+        path.join(initialized.runDirectory, 'workflow-state.json'),
+        'utf8',
+      ),
+    ).provider,
+    'auto',
+  );
   await fs.writeFile(
     path.join(initialized.runDirectory, 'design-dna.json'),
     `${JSON.stringify(await referenceDna('draft'), null, 2)}\n`,
@@ -899,6 +908,16 @@ test('orchestrated run persists failure and resumes installation deterministical
   );
   assert.equal(
     (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    true,
+  );
+  const unavailableAudit = await resumeWorkflow({
+    workspacePath,
+    hostEvent: 'implementation-complete',
+  });
+  assert.equal(unavailableAudit.status, 'completed');
+  assert.equal(unavailableAudit.finalResult.providerStatus, 'not-requested');
+  assert.equal(
+    unavailableAudit.finalResult.hostInterventionStillRequired,
     true,
   );
 });
@@ -978,6 +997,7 @@ test('orchestrated legacy evidence requests a fresh capture without repeating ac
     projectPath: fixture.projectRoot,
     workspacePath,
     cssEntry: 'src/styles/globals.css',
+    provider: 'in-app-browser',
   });
   await fs.writeFile(
     path.join(initialized.runDirectory, 'design-dna.json'),

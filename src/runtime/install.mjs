@@ -264,7 +264,7 @@ function renderGuidanceBlock({
     `Repository rule precedence is \`${integrationPolicy.rulePrecedence}\`; declared existing UI rules: ${existingRules}.`,
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
-    'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, quality-domain passes, browser inspection, Playwright evidence, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
+    'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, self-contained quality-domain procedures, host-neutral rendered inspection, repeatable browser-automation evidence when available, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
     `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
@@ -2424,6 +2424,7 @@ export async function planInstallation({
     'skill-sources',
     'designome-ui',
   );
+  const projectUiReferences = path.join(projectUiSource, 'references');
   const uiSkill = new Map([
     [
       'SKILL.md',
@@ -2436,23 +2437,14 @@ export async function planInstallation({
         'utf8',
       ),
     ],
-    ...[
-      'component-selection.md',
-      'quality-domains.md',
-      'rendered-evidence.md',
-    ].map((filename) => [`references/${filename}`, null]),
   ]);
-  for (const filename of [
-    'component-selection.md',
-    'quality-domains.md',
-    'rendered-evidence.md',
-  ]) {
+  const projectUiReferenceFiles = (await fs.readdir(projectUiReferences))
+    .filter((filename) => filename.endsWith('.md'))
+    .sort();
+  for (const filename of projectUiReferenceFiles) {
     uiSkill.set(
       `references/${filename}`,
-      await fs.readFile(
-        path.join(projectUiSource, 'references', filename),
-        'utf8',
-      ),
+      await fs.readFile(path.join(projectUiReferences, filename), 'utf8'),
     );
   }
   const instructionFiles = await discoverInstructionFiles(
