@@ -283,6 +283,25 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
 
+test('UI review evidence contract requires every method on every scoped screen', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.screens.push('detail');
+  ledger.evidence.push({
+    ...structuredClone(ledger.evidence[0]),
+    id: 'evidence.detail.ready',
+    screen: 'detail',
+    route: '/register/run-1',
+  });
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('methods[0].evidenceRefs does not cover screen detail'),
+    ),
+  );
+});
+
 test('UI review evidence contract rejects a partially read selected method', async (t) => {
   const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
   ledger.methods.find(

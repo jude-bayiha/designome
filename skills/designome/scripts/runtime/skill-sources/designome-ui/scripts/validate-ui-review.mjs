@@ -764,6 +764,7 @@ async function validateLedger(
   if (evidence.length === 0)
     errors.push('ui-review-ledger.evidence must not be empty');
   const evidenceIds = new Set();
+  const evidenceById = new Map();
   const coveredScreens = new Set();
   const coveredFlows = new Set();
   const coveredStates = new Set();
@@ -775,7 +776,10 @@ async function validateLedger(
       continue;
     }
     if (evidenceIds.has(row.id)) errors.push(`${location}.id is duplicated`);
-    evidenceIds.add(row.id);
+    else {
+      evidenceIds.add(row.id);
+      evidenceById.set(row.id, row);
+    }
     if (!nonEmpty(row.screen)) errors.push(`${location}.screen is required`);
     else coveredScreens.add(row.screen);
     const flowRefs = stringArray(row.flowRefs, `${location}.flowRefs`, errors, {
@@ -959,9 +963,18 @@ async function validateLedger(
         errors,
         { nonEmptyArray: true },
       );
-      for (const ref of methodEvidenceRefs)
-        if (!evidenceIds.has(ref))
+      const methodScreens = new Set();
+      for (const ref of methodEvidenceRefs) {
+        const row = evidenceById.get(ref);
+        if (!row)
           errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+        else if (nonEmpty(row.screen)) methodScreens.add(row.screen);
+      }
+      for (const screen of scope.screens)
+        if (!methodScreens.has(screen))
+          errors.push(
+            `${location}.evidenceRefs does not cover screen ${screen}`,
+          );
     } else if (!nonEmpty(method.reason)) {
       errors.push(`${location}.reason must explain non-applicability`);
     }

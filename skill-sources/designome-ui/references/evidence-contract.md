@@ -100,8 +100,10 @@ method records, and evidence rows.
 ```
 
 List every method below exactly once. An applicable method needs a complete
-source read and rendered evidence. A method may be `not-applicable` only with a
-specific scope reason; omitting it is never equivalent to not applicable.
+source read and must reference rendered evidence for every screen declared in
+the review scope. Ledger-wide screen coverage is not enough when an individual
+method skipped a screen. A method may be `not-applicable` only with a specific
+scope reason; omitting it is never equivalent to not applicable.
 
 - `better-layout`
 - `better-typography`
