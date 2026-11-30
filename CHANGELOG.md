@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.4.0](https://github.com/jude-bayiha/designome/compare/v2.3.0...v2.4.0) (2026-11-30)
+
+
+### Features
+
+* default unknown typography to Rethink Sans ([6862f9c](https://github.com/jude-bayiha/designome/commit/6862f9cbae739c209e909baaa8f3c305780fa4e0))
+* **prompts:** default unknown typography to Rethink Sans ([9aa86d3](https://github.com/jude-bayiha/designome/commit/9aa86d3bf4fe882f52b06c3cce81f069bbd5c55d))
+* **review:** enforce applied UI evidence ([4327e5d](https://github.com/jude-bayiha/designome/commit/4327e5dc44e6b3085ac4417ccb744ade28ee6c2b))
+* **review:** enforce applied UI evidence and adaptive density ([1493835](https://github.com/jude-bayiha/designome/commit/14938350c481f811efee3ebb4ef8936b56640ed9))
+* **ui:** define task-led collection scaling ([67e29b6](https://github.com/jude-bayiha/designome/commit/67e29b67d39d0a10c115256adcdf933a68cb4dac))
+* **ui:** enforce adaptive collection evidence ([6477518](https://github.com/jude-bayiha/designome/commit/6477518cfb53323f869d810cfb8834939a9e87c3))
+* **ui:** enforce evidence-backed generation ([dfba787](https://github.com/jude-bayiha/designome/commit/dfba7872ae86f7091bf3fb434bb7c314ee8833a6))
+* **ui:** enforce full method provenance ([4d901c2](https://github.com/jude-bayiha/designome/commit/4d901c2b3ccbc69b9712a2a7563d580800bc6457))
+
+
+### Bug Fixes
+
+* **review:** keep challenger repairs in the active run ([fee207e](https://github.com/jude-bayiha/designome/commit/fee207eea19077fb6e46e3873b863099c6f9745c))
+* **ui:** canonicalize review evidence paths ([01f16b5](https://github.com/jude-bayiha/designome/commit/01f16b521b56c7c044bd3e376074f35e469f9747))
+* **ui:** harden review evidence validation ([86d6059](https://github.com/jude-bayiha/designome/commit/86d60595a78349fced24df29c8733d4000d47d27))
+* **ui:** require per-method screen evidence ([5430494](https://github.com/jude-bayiha/designome/commit/54304946626dd24cee754c4797ee8766aa7c571c))
+
 ## [2.3.0](https://github.com/jude-bayiha/designome/compare/v2.2.0...v2.3.0) (2026-11-30)
 
 
