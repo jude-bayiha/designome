@@ -996,16 +996,21 @@ test('orchestrated unavailable provider remains resumable and recovers after Pla
       {
         name: '@playwright/test',
         version: '1.58.0',
-        type: 'module',
-        exports: './index.js',
+        exports: './index.cjs',
       },
       null,
       2,
     )}\n`,
   );
-  await fs.writeFile(
-    path.join(moduleRoot, 'index.js'),
-    `export const chromium = { executablePath: () => ${JSON.stringify(browserPath)} };\n`,
+  await fs.copyFile(
+    path.join(
+      repositoryRoot,
+      'tests',
+      'fixtures',
+      'fake-playwright',
+      'index.cjs',
+    ),
+    path.join(moduleRoot, 'index.cjs'),
   );
   await fs.writeFile(browserPath, 'fixture browser\n');
 
