@@ -36,11 +36,28 @@ For every affected screen, write one sentence each for:
 - the evidence or action that answers it;
 - the states and viewports in scope.
 
+For every dynamic collection on those screens, also declare the comparison or
+scanning task, the presentation chosen for that task, the expected growth
+strategy, and the empty, single, few, typical, many, and extreme cardinalities
+that will be rendered. Read [responsive and adverse-data testing](references/responsive-stress.md)
+before implementing a collection. The current fixture count never decides the
+component family by itself: a comparison task may still require a table when it
+contains three records today, and a master-detail composition is justified only
+when keeping a selected record beside its collection serves the task at every
+expected scale.
+
 Choose content and components from that task. Preserve evidenced relationships,
 density, hierarchy, finish, and component morphology from the Design DNA.
 Do not reproduce source-only features, widgets, column counts, card counts,
 charts, chat panels, or navigation groups merely because they appear in a
 reference.
+
+Treat the application identity with the same discipline. A product lockup is
+single-line by default. Add a secondary line only when it identifies a real
+workspace, organization, environment, or account in the destination product;
+never add a generic category label, slogan, or product description merely to
+fill space under the name. Record the decision and rendered evidence in the UI
+review ledger.
 
 ## Choose components deliberately
 
@@ -76,7 +93,9 @@ Use framework and component-library guidance when it matches the target. For
 React, keep derived data out of redundant state, preserve stable list identity,
 and avoid work that blocks interaction. Include realistic empty, loading, error,
 long-content, zero, extreme-number, and localized-text states when the product
-can reach them.
+can reach them. A dynamic collection must additionally pass the cardinality
+matrix recorded in the ledger; ordinary and adverse cases use the same data
+boundary and component architecture.
 
 ## Run the rendered-evidence loop
 

@@ -10,6 +10,12 @@ Inspect the complete scope in every domain. If the scope cannot be reviewed
 credibly, narrow it to one complete primary flow and state exactly what remains
 unreviewed.
 
+For a product shell, verify that brand text has a functional role rather than
+decorating empty space. For every dynamic collection, verify all six declared
+cardinalities and confirm that the component family still follows the task as
+the count changes. Sparse data is not a defect by itself; filler content and a
+layout that fails when the backend grows are defects.
+
 The owning procedures are:
 
 1. accessibility;
@@ -54,6 +60,13 @@ When several fixes work, prefer in order:
 Produce one ranked table containing the visible problem, user impact, evidence,
 affected locations, correction, and replay result. Then run the installed
 Checklist Design review against the affected screen families and flows.
+
+Before a 9/10 claim, inspect every supported theme on every affected screen,
+the continuity from collection to detail and back, overlay origin and focus,
+loading and failure recovery, the six collection cardinalities, and a real
+screen-reader path when available. Mark unavailable assistive-technology or
+physical-device checks incomplete instead of inferring them from markup or
+emulation.
 
 Approve a 9/10-or-better claim only when every scoped domain has rendered
 evidence, all high-impact findings are resolved, ordinary and adverse states

@@ -22,12 +22,29 @@ Use realistic examples for all applicable cases:
   translated names and labels;
 - long emails, URLs, identifiers, file names, and unbreakable compounds;
 - zero, one, negative, extreme, null, invalid, and live-changing numbers;
-- empty, one-item, page-boundary, large, duplicated, and partially populated
-  collections;
+- the complete cardinality matrix for every dynamic collection: `empty` (0),
+  `single` (1), `few` (normally 3), `typical` (normally 20 or the product's
+  ordinary page size), `many` (normally 500 or enough to cross pagination or
+  virtualization boundaries), and `extreme` (the highest realistic backend or
+  schema bound); use product-specific counts when known and record why;
 - loading, error, permission-limited, every-status-at-once, stale, and retry
   states;
 - missing, broken, panoramic, tall, transparent, and slow media;
 - now, distant, future, timezone-boundary, and zero timestamps.
+
+The six collection cases must use the same public data boundary, semantics, and
+component family as production. Do not hand-edit markup to imitate a count. The
+counts must be ordered from `empty` through `extreme`; `empty` is exactly zero
+and `single` is exactly one. Render and inspect every case. Record one browser
+evidence row per case so the validator can bind the declared count to the
+screen, collection, screenshot, DOM observation, and regression result.
+
+Cardinality testing validates resilience; it does not redesign the product for
+the fixture. Sparse data may leave intentional whitespace. Do not invent charts,
+metrics, filler cards, or descriptions to make a three-row dataset look full.
+Likewise, do not preserve an unbounded DOM merely because the ordinary fixture
+is small: document pagination, incremental loading, or virtualization where the
+expected large case requires it.
 
 Format locale-sensitive values with platform internationalization APIs. Preserve
 full comparison values. Decide wrap, end truncation, middle truncation, clamp,
