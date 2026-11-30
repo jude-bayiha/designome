@@ -23,13 +23,13 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.3.0`. Declare the implementation scope, browser facility,
+Use schema version `1.4.0`. Declare the implementation scope, browser facility,
 brand-lockup decision, collection-cardinality review, method records, and
 evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "browser": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -288,11 +288,30 @@ When an accepted earlier interface exists, use
 `qualityComparison.mode: champion-challenger`. Keep the generator blind to the
 champion when the benchmark requires it, then use an independent review pass to
 compare composition, product intelligence, visual finish, usability, and
-robustness. Each dimension needs a finding and rendered evidence. The champion
-is a floor, never a ceiling: `surpasses` requires at least one evidenced
-improvement and no regression or incomplete dimension. Any other verdict blocks
-completion and triggers another bounded correction pass. Use `standalone` only
-when no accepted baseline exists, with a concrete reason.
+robustness. Each dimension needs a finding, a basis and rendered evidence.
+`rendered-quality` may ground perceptual and interaction craft. `shared-task` or
+`target-requirement` must cite an exact project-relative brief path, line range
+and quote. Product-intelligence judgments always use one of those task-bound
+bases. A capability present only in the champion cannot make the challenger
+`worse` unless the target brief or shared task independently requires it; record
+it as a proposed opportunity instead. This prevents a quality comparison from
+turning into feature copying. The champion is a floor, never a ceiling.
+`surpasses` requires at least one evidenced improvement and no regression or
+incomplete dimension. A `worse` or `incomplete` dimension also needs a
+`remediation` object with `kind` (`local-repair`, `structural-rework`, or
+`verification-gap`), `action`, `status` (`pending` or
+`unresolved-after-attempt`), and `attempts`. An unresolved attempt also records
+the concrete `blocker`; a generic quality judgment is not a blocker.
+
+Use top-level `repair-required` while an actionable issue is pending. The
+validator returns a valid contract with `workflowStatus: repair-required` and
+exit code 3. This is a continuation signal: keep the current project and agent,
+apply the correction, rerender the affected scope, replay the focused tests,
+and compare again. Do not treat it as a failed run or regenerate from zero.
+Reserve terminal `does-not-surpass` for findings still unresolved after at
+least one documented attempt or for a concrete blocker outside the authorized
+scope. Use `standalone` only when no accepted baseline exists, with a concrete
+reason.
 
 ## Validate before delivery
 
@@ -303,6 +322,7 @@ node .agents/skills/designome-ui/scripts/validate-ui-review.mjs --project .
 ```
 
 Use `.claude/skills/designome-ui/scripts/validate-ui-review.mjs` when that is the
-active installed copy. A failure blocks a completion claim. Missing browser
-authorization or tooling remains an explicit incomplete result; it is never
-converted to static proof or a 9/10 score.
+active installed copy. Exit code 3 means the evidence contract is valid but the
+same run must continue through a corrective pass. Other failures block a
+completion claim. Missing browser authorization or tooling remains an explicit
+incomplete result; it is never converted to static proof or a 9/10 score.

@@ -85,6 +85,19 @@ evidenced result; it never substitutes for findings or guarantees perfection.
 When a champion exists, finish with an independent champion–challenger review.
 Technical robustness cannot compensate for worse composition, product
 intelligence, or visual finish. A challenger that does not surpass the champion
-is not the final result: run another bounded correction pass, rerender the
-affected scope, and compare again. The best accepted interface is a moving
-floor, never a ceiling on ambition.
+is not the final result. First separate fixable local defects from structural
+rework and verification gaps. Keep the existing implementation and route local
+defects back to its agent for a focused correction, rerender, and replay.
+Missing sorting, small targets, contrast flashes, clipped text, focus loss, and
+similar localized findings do not justify restarting the project. Record
+`repair-required`, continue the same run, and compare again. Use terminal
+`does-not-surpass` only after a documented attempt remains unresolved or a
+concrete blocker prevents further in-scope work. The best accepted interface is
+a moving floor, never a ceiling on ambition.
+
+Compare quality within the target product's own tasks. Do not penalize a
+challenger for lacking a champion-only feature that the target brief does not
+require. Product-intelligence findings must cite the exact target requirement or
+shared task they improve or violate. Keep useful champion-only capabilities as
+proposals; never convert the comparison into feature parity or source-product
+copying.

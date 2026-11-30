@@ -145,8 +145,20 @@ generator may remain blind when the benchmark requires it, but an independent
 reviewer must compare the challenger afterward on composition, product
 intelligence, visual finish, usability, and robustness. The champion is the
 minimum acceptable result, not the target ceiling. A regression or incomplete
-dimension rejects the challenger even when technical checks pass; repair and
-rerender within scope before delivery.
+dimension blocks delivery even when technical checks pass, but it does not
+discard the implementation. Classify each finding as a local repair,
+structural rework, or verification gap. Local repairs such as a missing sort,
+undersized target, contrast defect, theme flash, or clipped label must return
+to the current implementation agent and worktree for correction, rerendering,
+and focused replay. Do not restart the application or end the run for a
+fixable local defect.
+
+Record `repair-required` while any corrective action is pending. The validator
+uses exit code 3 for that state: continue the same run, apply the correction,
+update the evidence, and compare again. Reserve terminal `does-not-surpass` for
+an unresolved result after at least one documented correction attempt or a
+concrete blocker outside the authorized scope. A comparison failure is never,
+by itself, permission to regenerate from zero.
 
 Target a 9/10 or better interface. Never manufacture that score. A 9/10 claim
 requires all scoped screens and primary states to have rendered evidence, no

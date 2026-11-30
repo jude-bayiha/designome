@@ -174,6 +174,10 @@ async function fixture(t) {
     path.join(projectRoot, 'DESIGN.md'),
     '# Project taste\n\n- Restore focus after contextual actions close.\n',
   );
+  await fs.writeFile(
+    path.join(projectRoot, 'benchmark-brief.md'),
+    '# Benchmark brief\n\nOperators compare records and return to the same row.\n',
+  );
   await fs.writeFile(path.join(projectRoot, 'components.json'), '{}\n');
   const cardinalityCases = [
     ['empty', 0],
@@ -225,7 +229,7 @@ async function fixture(t) {
     }),
   );
   const ledger = {
-    schemaVersion: '1.3.0',
+    schemaVersion: '1.4.0',
     browser: {
       facility: 'playwright',
       reason: 'The project supplies repeatable browser automation.',
@@ -642,6 +646,22 @@ test('champion comparison requires an independent evidenced improvement without 
       id,
       verdict: 'equal',
       finding: `The challenger matches the champion on ${id}.`,
+      basis:
+        id === 'product-intelligence'
+          ? {
+              kind: 'target-requirement',
+              statement: 'Operators must compare records and resume in place.',
+              sourceRef: {
+                path: 'benchmark-brief.md',
+                lineStart: 3,
+                lineEnd: 3,
+                quote: 'Operators compare records and return to the same row.',
+              },
+            }
+          : {
+              kind: 'rendered-quality',
+              statement: `Rendered comparison for ${id}.`,
+            },
       evidenceRefs: ['evidence.register.ready'],
     })),
     verdict: 'surpasses',
@@ -659,6 +679,122 @@ test('champion comparison requires an independent evidenced improvement without 
   await write();
   result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.qualityGatePassed, true);
+  assert.equal(result.workflowStatus, 'complete');
+});
+
+test('champion comparison rejects product intelligence based on feature parity', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const baseline = await fs.readFile(
+    path.join(projectRoot, 'review/before.png'),
+  );
+  ledger.qualityComparison = {
+    mode: 'champion-challenger',
+    reviewer: { independent: true, name: 'independent review pass' },
+    baseline: {
+      name: 'accepted champion',
+      artifacts: [{ path: 'review/before.png', sha256: digest(baseline) }],
+    },
+    dimensions: [
+      'composition',
+      'product-intelligence',
+      'visual-finish',
+      'usability',
+      'robustness',
+    ].map((id) => ({
+      id,
+      verdict: id === 'composition' ? 'better' : 'equal',
+      finding: `Comparison finding for ${id}.`,
+      basis: {
+        kind: 'rendered-quality',
+        statement: `Rendered comparison for ${id}.`,
+      },
+      evidenceRefs: ['evidence.register.ready'],
+    })),
+    verdict: 'surpasses',
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('bind product-intelligence to the target task'),
+    ),
+  );
+});
+
+test('repairable comparison findings continue the same workflow', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const baseline = await fs.readFile(
+    path.join(projectRoot, 'review/before.png'),
+  );
+  ledger.qualityComparison = {
+    mode: 'champion-challenger',
+    reviewer: { independent: true, name: 'independent review pass' },
+    baseline: {
+      name: 'accepted champion',
+      artifacts: [{ path: 'review/before.png', sha256: digest(baseline) }],
+    },
+    dimensions: [
+      'composition',
+      'product-intelligence',
+      'visual-finish',
+      'usability',
+      'robustness',
+    ].map((id) => ({
+      id,
+      verdict: id === 'usability' ? 'worse' : 'equal',
+      finding:
+        id === 'usability'
+          ? 'The amount column lacks sorting.'
+          : `The challenger matches the champion on ${id}.`,
+      basis:
+        id === 'product-intelligence'
+          ? {
+              kind: 'shared-task',
+              statement: 'Operators compare the same records.',
+              sourceRef: {
+                path: 'benchmark-brief.md',
+                lineStart: 3,
+                lineEnd: 3,
+                quote: 'Operators compare records',
+              },
+            }
+          : {
+              kind: 'rendered-quality',
+              statement: `Rendered comparison for ${id}.`,
+            },
+      ...(id === 'usability'
+        ? {
+            remediation: {
+              kind: 'local-repair',
+              action: 'Add amount sorting and replay the register checks.',
+              status: 'pending',
+              attempts: 0,
+            },
+          }
+        : {}),
+      evidenceRefs: ['evidence.register.ready'],
+    })),
+    verdict: 'repair-required',
+  };
+  await write();
+  let result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.qualityGatePassed, false);
+  assert.equal(result.workflowStatus, 'repair-required');
+
+  ledger.qualityComparison.verdict = 'does-not-surpass';
+  await write();
+  result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'cannot terminate while a corrective repair remains pending',
+      ),
+    ),
+  );
 });
 
 test('UI review evidence contract rejects undocumented custom components', async (t) => {

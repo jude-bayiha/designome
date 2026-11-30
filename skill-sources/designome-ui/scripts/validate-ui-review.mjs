@@ -60,6 +60,14 @@ const comparisonDimensions = [
   'robustness',
 ];
 
+const remediationKinds = new Set([
+  'local-repair',
+  'structural-rework',
+  'verification-gap',
+]);
+
+const remediationStatuses = new Set(['pending', 'unresolved-after-attempt']);
+
 const allowedFacilities = new Set([
   'built-in-browser',
   'playwright',
@@ -984,7 +992,7 @@ async function validateQualityComparison(
 ) {
   if (!isRecord(comparison)) {
     errors.push('ui-review-ledger.qualityComparison must be an object');
-    return;
+    return 'incomplete';
   }
   if (!['standalone', 'champion-challenger'].includes(comparison.mode))
     errors.push('ui-review-ledger.qualityComparison.mode is invalid');
@@ -995,7 +1003,7 @@ async function validateQualityComparison(
       errors.push(
         'ui-review-ledger.qualityComparison.verdict must equal not-compared in standalone mode',
       );
-    return;
+    return 'complete';
   }
 
   if (
@@ -1038,6 +1046,75 @@ async function validateQualityComparison(
       errors.push(`${location}.verdict is invalid`);
     if (!nonEmpty(dimension.finding))
       errors.push(`${location}.finding is required`);
+    const basis = dimension.basis;
+    if (
+      !isRecord(basis) ||
+      !['rendered-quality', 'shared-task', 'target-requirement'].includes(
+        basis.kind,
+      ) ||
+      !nonEmpty(basis.statement)
+    ) {
+      errors.push(
+        `${location}.basis must name rendered-quality, shared-task, or target-requirement with a statement`,
+      );
+    } else {
+      if (
+        dimension.id === 'product-intelligence' &&
+        !['shared-task', 'target-requirement'].includes(basis.kind)
+      )
+        errors.push(
+          `${location}.basis must bind product-intelligence to the target task rather than champion feature parity`,
+        );
+      if (['shared-task', 'target-requirement'].includes(basis.kind)) {
+        const sourceRef = basis.sourceRef;
+        if (
+          !isRecord(sourceRef) ||
+          !nonEmpty(sourceRef.path) ||
+          !Number.isInteger(sourceRef.lineStart) ||
+          !Number.isInteger(sourceRef.lineEnd) ||
+          sourceRef.lineStart < 1 ||
+          sourceRef.lineEnd < sourceRef.lineStart ||
+          !nonEmpty(sourceRef.quote)
+        ) {
+          errors.push(
+            `${location}.basis.sourceRef requires a project-relative target requirement, positive line range, and exact quote`,
+          );
+        } else {
+          const absolute = safeProjectPath(
+            projectRoot,
+            sourceRef.path,
+            `${location}.basis.sourceRef.path`,
+            errors,
+          );
+          let text = null;
+          try {
+            text = absolute ? await fs.readFile(absolute, 'utf8') : null;
+          } catch (error) {
+            errors.push(
+              `${location}.basis.sourceRef.path could not be read: ${error.message}`,
+            );
+          }
+          if (text !== null) {
+            const lines = text.split(/\r?\n/u);
+            if (sourceRef.lineEnd > lineCount(text))
+              errors.push(
+                `${location}.basis.sourceRef.lineEnd exceeds the source line count`,
+              );
+            else {
+              const cited = lines
+                .slice(sourceRef.lineStart - 1, sourceRef.lineEnd)
+                .join('\n');
+              if (
+                !normalizedText(cited).includes(normalizedText(sourceRef.quote))
+              )
+                errors.push(
+                  `${location}.basis.sourceRef.quote is not present in the cited target requirement`,
+                );
+            }
+          }
+        }
+      }
+    }
     const refs = stringArray(
       dimension.evidenceRefs,
       `${location}.evidenceRefs`,
@@ -1047,6 +1124,41 @@ async function validateQualityComparison(
     for (const ref of refs)
       if (!evidenceById.has(ref))
         errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+
+    if (['worse', 'incomplete'].includes(dimension.verdict)) {
+      const remediation = dimension.remediation;
+      if (
+        !isRecord(remediation) ||
+        !remediationKinds.has(remediation.kind) ||
+        !remediationStatuses.has(remediation.status) ||
+        !nonEmpty(remediation.action) ||
+        !Number.isInteger(remediation.attempts) ||
+        remediation.attempts < 0
+      ) {
+        errors.push(
+          `${location}.remediation must classify the issue, name the corrective action, track pending or unresolved-after-attempt status, and count attempts`,
+        );
+      } else {
+        if (
+          remediation.status === 'unresolved-after-attempt' &&
+          remediation.attempts < 1
+        )
+          errors.push(
+            `${location}.remediation cannot be unresolved-after-attempt before a corrective attempt`,
+          );
+        if (
+          remediation.status === 'unresolved-after-attempt' &&
+          !nonEmpty(remediation.blocker)
+        )
+          errors.push(
+            `${location}.remediation.blocker is required after an unresolved corrective attempt`,
+          );
+      }
+    } else if (dimension.remediation !== undefined) {
+      errors.push(
+        `${location}.remediation is allowed only for worse or incomplete dimensions`,
+      );
+    }
   }
   for (const dimension of comparisonDimensions)
     if (!byId.has(dimension))
@@ -1054,12 +1166,21 @@ async function validateQualityComparison(
         `ui-review-ledger.qualityComparison.dimensions is missing ${dimension}`,
       );
   if (
-    !['surpasses', 'does-not-surpass', 'incomplete'].includes(
-      comparison.verdict,
-    )
+    ![
+      'surpasses',
+      'repair-required',
+      'does-not-surpass',
+      'incomplete',
+    ].includes(comparison.verdict)
   )
     errors.push('ui-review-ledger.qualityComparison.verdict is invalid');
   const verdicts = [...byId.values()].map((dimension) => dimension.verdict);
+  const unresolved = [...byId.values()].filter((dimension) =>
+    ['worse', 'incomplete'].includes(dimension.verdict),
+  );
+  const pendingRepairs = unresolved.filter(
+    (dimension) => dimension.remediation?.status === 'pending',
+  );
   if (
     comparison.verdict === 'surpasses' &&
     (verdicts.includes('worse') ||
@@ -1069,10 +1190,29 @@ async function validateQualityComparison(
     errors.push(
       'ui-review-ledger.qualityComparison cannot claim surpasses without an evidenced improvement and no regression',
     );
-  if (comparison.verdict !== 'surpasses')
+  if (
+    comparison.verdict === 'repair-required' &&
+    (unresolved.length === 0 || pendingRepairs.length === 0)
+  )
     errors.push(
-      'ui-review-ledger.qualityComparison blocks completion until the challenger surpasses the champion',
+      'ui-review-ledger.qualityComparison repair-required needs at least one pending worse or incomplete dimension',
     );
+  if (comparison.verdict === 'does-not-surpass' && pendingRepairs.length > 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison cannot terminate while a corrective repair remains pending',
+    );
+  if (comparison.verdict === 'does-not-surpass' && unresolved.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison does-not-surpass requires an evidenced unresolved dimension',
+    );
+  if (comparison.verdict === 'incomplete' && unresolved.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison incomplete needs an incomplete dimension',
+    );
+
+  if (comparison.verdict === 'surpasses') return 'complete';
+  if (comparison.verdict === 'repair-required') return 'repair-required';
+  return 'incomplete';
 }
 
 function validateScope(scope, errors) {
@@ -1313,10 +1453,14 @@ async function validateLedger(
 ) {
   if (!isRecord(ledger)) {
     errors.push('ui-review-ledger must be an object');
-    return { evidenceIds: new Set(), scope: {} };
+    return {
+      evidenceIds: new Set(),
+      scope: {},
+      workflowStatus: 'incomplete',
+    };
   }
-  if (ledger.schemaVersion !== '1.3.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.3.0');
+  if (ledger.schemaVersion !== '1.4.0')
+    errors.push('ui-review-ledger.schemaVersion must equal 1.4.0');
   if (
     !isRecord(ledger.browser) ||
     !allowedFacilities.has(ledger.browser.facility) ||
@@ -1609,13 +1753,13 @@ async function validateLedger(
         );
     }
   }
-  await validateQualityComparison(
+  const workflowStatus = await validateQualityComparison(
     projectRoot,
     ledger.qualityComparison,
     evidenceById,
     errors,
   );
-  return { evidenceIds, scope };
+  return { evidenceIds, scope, workflowStatus };
 }
 
 async function validateComponents(
@@ -1784,6 +1928,7 @@ export async function validateUiReview({
   const resolvedProject = path.resolve(projectRoot ?? process.cwd());
   const resolvedProcedureRoot = path.resolve(procedureRoot);
   const errors = [];
+  let workflowStatus = 'incomplete';
   const ledgerAbsolute = safeProjectPath(
     resolvedProject,
     ledgerPath,
@@ -1816,13 +1961,15 @@ export async function validateUiReview({
       procedureRoot: resolvedProcedureRoot,
     });
     errors.push(...inventoryResult.errors);
-    const { evidenceIds, scope } = await validateLedger(
+    const ledgerResult = await validateLedger(
       resolvedProject,
       resolvedProcedureRoot,
       inventoryResult.valid ? inventoryResult.byId : new Map(),
       ledger,
       errors,
     );
+    const { evidenceIds, scope } = ledgerResult;
+    workflowStatus = ledgerResult.workflowStatus;
     await validateTasteLedger(
       resolvedProject,
       taste,
@@ -1840,9 +1987,12 @@ export async function validateUiReview({
   } catch (error) {
     errors.push(`validation could not continue safely: ${error.message}`);
   }
+  const valid = errors.length === 0;
   return {
-    valid: errors.length === 0,
-    schemaVersion: '1.3.0',
+    valid,
+    qualityGatePassed: valid && workflowStatus === 'complete',
+    workflowStatus,
+    schemaVersion: '1.4.0',
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,
@@ -1892,6 +2042,8 @@ async function main() {
   const result = await validateUiReview(options);
   console.log(JSON.stringify(result, null, 2));
   if (!result.valid) process.exitCode = 1;
+  else if (result.workflowStatus === 'repair-required') process.exitCode = 3;
+  else if (!result.qualityGatePassed) process.exitCode = 1;
 }
 
 if (
