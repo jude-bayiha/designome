@@ -584,10 +584,29 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   assert.match(generatedDocumentation, /Policy: `existing-first`/u);
   assert.match(generatedDocumentation, /`docs\/ui\/core.md`/u);
   assert.deepEqual(
-    await listFiles(path.join(projectRoot, 'docs', 'ui', 'generated')),
+    (await listFiles(path.join(projectRoot, 'docs', 'ui', 'generated'))).filter(
+      (name) =>
+        name !== 'checklist-review.md' &&
+        !name.startsWith('vendor/checklist-design/'),
+    ),
     expectedDocumentationPaths,
   );
   assert.equal(expectedDocumentationPaths.length, 52);
+  const checklistFiles = path.join(projectRoot, 'docs/ui/generated');
+  assert.match(
+    await fs.readFile(path.join(checklistFiles, 'checklist-review.md'), 'utf8'),
+    /After every UI generation/u,
+  );
+  assert.match(
+    await fs.readFile(
+      path.join(
+        checklistFiles,
+        'vendor/checklist-design/references/checklists/web-app-dashboard.md',
+      ),
+      'utf8',
+    ),
+    /Key metrics/u,
+  );
   for (const documentationPath of expectedDocumentationPaths) {
     const content = await fs.readFile(
       path.join(projectRoot, 'docs', 'ui', 'generated', documentationPath),

@@ -252,6 +252,7 @@ function renderGuidanceBlock({
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
+    `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
       ? [
           `Frontend: \`${styling.projectContext.frontend.path}\`. Read \`${documentationDirectory}/governance/integration.md\` for resolved shared UI sources, aliases and reuse paths before choosing components.`,
@@ -2318,6 +2319,26 @@ export async function planInstallation({
   });
   for (const [filename, bytes] of visualFragments)
     documentation.set(filename, bytes);
+  documentation.set(
+    'checklist-review.md',
+    await fs.readFile(
+      path.join(pluginRoot, 'docs/checklist-review.md'),
+      'utf8',
+    ),
+  );
+  const checklistPath = 'vendor/checklist-design';
+  const checklistRoot = path.join(pluginRoot, 'docs', checklistPath);
+  for (const entry of await fs.readdir(checklistRoot, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) continue;
+    const absolutePath = path.join(entry.parentPath, entry.name);
+    const filename = toPosixPath(
+      path.join(checklistPath, path.relative(checklistRoot, absolutePath)),
+    );
+    documentation.set(filename, await fs.readFile(absolutePath));
+  }
   // The project-local audit skill shares the audit workflow of the unified
   // designome skill, so both always carry the same instructions.
   const projectAuditSource = path.join(

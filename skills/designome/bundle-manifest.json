@@ -1,7 +1,7 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:00db456eb06d182b862ee212be1c94355af8a018fdfbb916d5041a9544cd5485",
+  "contentFingerprint": "sha256:73e84e08277261473ea638a5c66f298af399ec615754b373f6f4f5ec2501d342",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "65b2ba2b7324149f40628e6bcb3f8c56e7ef9c750f6632234c367d12999b2690",
@@ -12,7 +12,7 @@
     "scripts/runtime/docs/audit-contract.md": "4604426583418186089a146f6a525139a72e90b377368b4aa6075e0295787514",
     "scripts/runtime/docs/browser-evidence-adapter.md": "f3423d6ee280dad4b2a037b44b7673e8a0d9ee5477d0a2083f71144c0495e6db",
     "scripts/runtime/docs/browser-evidence.md": "09df9685c4570ab5b6644d41d5d7b9c7f1798aa53a1e88644371e22510c87443",
-    "scripts/runtime/docs/checklist-review.md": "57440a7dcb45ae27f95f5ebe16a2cc60d15232ce7ae405ee33aef4bc499beadb",
+    "scripts/runtime/docs/checklist-review.md": "40c2402489f68ae2afb9f917c6e0d6fa453052167e6113a033a053c94901ac4d",
     "scripts/runtime/docs/concept-matrix.md": "fc32bf85e378643340e204d8e1673a1b6d2b93cde033aa80afc33fc5dda623e9",
     "scripts/runtime/docs/context-non-regression.md": "0922ac5cc92439ceaa1ae96eee73f4ae3fea9e7c242fc2ffa704aebd82eeb43f",
     "scripts/runtime/docs/conversational-request-contract.md": "dbcd09aed4016fecf79f51ab797952d408b234ebd7ea69956b349a555fc226a4",
@@ -20,7 +20,7 @@
     "scripts/runtime/docs/fidelity-benchmark.md": "5a678666a6a281d1c93cbc6d1bd048af80457796a0363a876dd738144503cb6c",
     "scripts/runtime/docs/fidelity-contract.md": "2c64fffa6eb99edf8f53369c8d9851fa4fbe472058ee6a524e1a966af4877c54",
     "scripts/runtime/docs/fidelity-evaluation.md": "985bbf2332524253004569902ad9bd771f05df90121bfdbfcd05a86c3ba64a78",
-    "scripts/runtime/docs/installation-contract.md": "39e780046fd990c2ec82ebbdfdf8b8508b30cbc7ea89ff92297116a7f047a5b8",
+    "scripts/runtime/docs/installation-contract.md": "04eb3d6c9e6b1865ca4fe7c6916216ffb973357e595b6aaceac8cdfbd927a91a",
     "scripts/runtime/docs/integration-and-calibration-matrix.md": "554c9ff428315d23f724152b0c2361345ef4d14a4934428039ff26393e3bebe3",
     "scripts/runtime/docs/lossless-context.md": "08ca2e8ab6adfe0fcf5c799f8b1a341c64c3579425ba2b950de5627c93506462",
     "scripts/runtime/docs/next-shadcn-evaluation.md": "99f20e87b1cc092de6c73a99f53a5588d3ddb5e29a540bee833eb7a7313a5993",
@@ -230,7 +230,7 @@
     "scripts/runtime/skill-sources/designome/agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "scripts/runtime/skill-sources/designome/contract.json": "65b2ba2b7324149f40628e6bcb3f8c56e7ef9c750f6632234c367d12999b2690",
     "scripts/runtime/skill-sources/designome/instructions.md": "358459e88da000d5dc8b55c8feb12f2ec471ecf0b0df845ccbecb7097e89d095",
-    "scripts/runtime/skill-sources/designome/workflows/audit.md": "e649cd07a6ecb38528e132fbf11b3b90fd2b19fe387a8c799d69664ad5ee1135",
+    "scripts/runtime/skill-sources/designome/workflows/audit.md": "f4b04c80f299cfe38d7fda18e76182f42f7bb6c8e83c5c6ee00e0991b62b7187",
     "scripts/runtime/skill-sources/designome/workflows/extract.md": "f5220f58640b01fa78507ec683df89e95c99966ff2c9aa3c6279f8b92d16a163",
     "scripts/runtime/skill-sources/designome/workflows/install.md": "e0c4b4da1d0ae891aec6a4d7443e3fb06a89d45785de006c8083b6783dc3b91e",
     "scripts/runtime/skill-sources/project-audit/agents/openai.yaml": "e04d01b5fbdf80c26cefad0afeadff9d75a27a0f8bd6b6ebd9ba8a4a0696c36d",
@@ -255,7 +255,7 @@
     "scripts/runtime/src/runtime/fidelity.mjs": "9938e8cc8ceaf77aa2d3d91d74c615d6d12a71b8fbd2f0f20841d7825c0f371f",
     "scripts/runtime/src/runtime/files.mjs": "c6fbbc480e3c7cf24ea4c24a8c660e0e46915e78e174d0e8c4460ae7e1f38d66",
     "scripts/runtime/src/runtime/images.mjs": "c1887598f1f10d86926097d5402889bb66abaa980d975afae4f3c5c4bf9e80f1",
-    "scripts/runtime/src/runtime/install.mjs": "7d239fbd55721bc98d8918c57fa591e140e922c604f6a30d4bc3ec483ce1325b",
+    "scripts/runtime/src/runtime/install.mjs": "ed2162bc4674b91cc446d934932b169b0a7d9b3b5e10427668a1f0e8398ab935",
     "scripts/runtime/src/runtime/markers.mjs": "a149b86974d30b633e6f2ffbf212420491803c40c119ecfdf3ba08b2e099c28e",
     "scripts/runtime/src/runtime/matrix-brief.mjs": "fc9315348173ab744b08be1065075469b60bca9f5438c0b337d6cb79ce61d0f2",
     "scripts/runtime/src/runtime/migrations.mjs": "37f0b2fc66ca41e5b62a865e181c24c3ad49773da1e78a0865775e04e5efc13b",
@@ -312,7 +312,7 @@
     "scripts/runtime/vendor/tesseract.js-core/tesseract-core-lstm.js": "48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2",
     "scripts/runtime/vendor/tesseract.js-core/tesseract-core-lstm.wasm": "220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b",
     "SKILL.md": "fc906fd41da9b235470297bfb4336b99e8b556c58328532d40e6cc977b9529f0",
-    "workflows/audit.md": "712e60ad8908c3bdb1b0a70c40af4cd3615e262601d0c71f4f6a2d36f5d4bdf1",
+    "workflows/audit.md": "f2d9db769752c900b1bace7e07d1ec66f94b99377a4bae24b4c8b0cba5a3297e",
     "workflows/extract.md": "da8327915317b1b15707ca6bd969e75776cb833bd0919a031aa208001121838b",
     "workflows/install.md": "1c330920dddbfd4d5cdf0e4e5a43c0935cd4fd318a88600f39d854c51a5e9454"
   }
