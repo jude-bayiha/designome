@@ -15,6 +15,11 @@ built-in browser; repeatable scenarios and assertions in Playwright. When
 neither is available, mark rendered checks incomplete rather than substituting
 source inspection or guaranteeing a score.
 
+Create `.designome/ui-review-ledger.json` and
+`.designome/component-provenance.json` before the first rendered pass. Follow
+[the evidence contract](evidence-contract.md). Keep the records synchronized
+with the work instead of writing a retrospective claim after implementation.
+
 ## Evidence row
 
 Record the following for each applicable domain and affected screen:
@@ -62,6 +67,11 @@ a screenshot, or uses the requested component library. It passes only when:
 - responsive and stress-data checks do not break the information hierarchy;
 - corrections were replayed in the browser;
 - limitations are reported honestly.
+
+Before delivery, run the installed `scripts/validate-ui-review.mjs` against the
+project. It verifies complete method reads, source hashes, evidence links,
+rendered before/after artifacts, replay results, and component provenance. A
+failed validator is a failed quality gate.
 
 A requested 9/10, 9.5/10, or 10/10 is a quality target, never a guaranteed
 output. Do not assign the score when evidence is incomplete. When a lower score

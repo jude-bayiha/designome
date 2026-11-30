@@ -5,15 +5,20 @@ applicable` only with a concrete reason. Reading a guide or inspecting source
 code is preparation, not completion; each applicable domain needs rendered
 evidence.
 
-This one workflow embeds the required methods normally routed through
+This one workflow embeds pinned, licensed copies of the required methods routed
+through
 `better-layout`, `better-typography`, `better-colors`, `better-ui`,
 `better-writing`, `better-accessibility`, `emil-design-eng`, `better-motion`,
 `review-animations`, `mobile-native`, `break-ui`,
 `frontend-testing-debugging`, `shadcn`, `react-best-practices`,
-`better-interface`, and `learn-taste`. Their procedures are available through
-the references below after Design DNA installation; external or global copies
-are not required. Read the linked procedure before its pass. A method name or
+`better-interface`, and `learn-taste`. Open
+[the method inventory](method-inventory.json), then read every required file for
+an applicable method before its pass. Read and record any routed file selected
+for the task. External or global copies are not required. A method name or
 source review never counts as completion: rendered evidence is still required.
+Every method below appears exactly once in the UI review ledger with either a
+complete-read source and rendered evidence or a concrete not-applicable reason.
+The project-local validator rejects silent omissions and partial reads.
 
 - [Visual and content quality](visual-quality.md): layout, typography, color,
   surface and icon polish, writing, and accessibility.
@@ -27,8 +32,10 @@ source review never counts as completion: rendered evidence is still required.
   evidence threshold for a 9/10 claim.
 - [Learning validated project taste](taste-learning.md): durable corrections
   that require user confirmation.
-- [Method provenance](source-provenance.md): the method families consolidated in
-  this portable skill.
+- [Method provenance](source-provenance.md): the pinned full sources, reading
+  policy, attribution, and portable fallback rules.
+- [UI review evidence contract](evidence-contract.md): deterministic ledgers,
+  component provenance, and the portable validation command.
 
 | Domain                 | Required decisions                                                                         | Rendered verification                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |

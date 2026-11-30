@@ -19,6 +19,15 @@ system, and installed component library remain authoritative.
 6. Keep third-party updates reviewable. Preview diffs and preserve intentional
    local changes; never overwrite modified components without authorization.
 
+For every material component need, write a decision to
+`.designome/component-provenance.json`. The order is mandatory and independent
+of the chosen library: suitable local component, configured library or registry
+search, official component installation when authorized, composition from
+official primitives, then a custom exception. A custom exception records the
+completed search, rejected candidates, reason, final import, DOM evidence, and
+rendered evidence. Do not claim library reuse merely because a dependency or
+generated source file exists.
+
 ## shadcn projects
 
 When `components.json` exists or shadcn is explicitly required:
@@ -75,3 +84,7 @@ actually present. Check console errors, hydration warnings, duplicate event
 listeners, loading behavior, interaction latency, bundle impact when material,
 and the rendered states required by the component. Record provenance for every
 new primitive and icon family.
+
+Run the UI evidence validator after the final rendered pass. Missing component
+decisions, undocumented custom substitutes, or evidence references that do not
+resolve block completion.

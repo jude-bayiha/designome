@@ -24,6 +24,7 @@ The owning procedures are:
 
 A domain is `Clear`, `Finding`, `Not applicable`, or `Not reviewed`. It can be
 `Clear` only when the rendered evidence ledger identifies what was inspected.
+The review is incomplete until the project-local ledger validator passes.
 
 ## Severity
 

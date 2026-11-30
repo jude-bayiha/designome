@@ -265,6 +265,7 @@ function renderGuidanceBlock({
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
     'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, self-contained quality-domain procedures, host-neutral rendered inspection, repeatable browser-automation evidence when available, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
+    'Maintain `.designome/ui-review-ledger.json` and `.designome/component-provenance.json` during UI work. Before delivery, run the validator shipped in the active project-local `designome-ui` skill. It rejects partial method reads, unsupported quality claims, missing before/after browser evidence, unreplayed corrections, silent domain omissions, and undocumented custom components.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
     `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
@@ -998,7 +999,7 @@ function renderUnknownsDocument(dna) {
   return [
     '# Unknowns and exceptions',
     '',
-    'Unknowns are unresolved questions. Exceptions preserve the stated limits of accepted claims.',
+    'Unknowns are unresolved questions. They are not the same as facet coverage: a facet is `partial` as soon as any visible or otherwise supported part is documented, while its remaining questions may still appear below. Exceptions preserve the stated limits of accepted claims.',
     '',
     renderRelevantUnknowns(dna.unknowns),
     '',
@@ -1022,10 +1023,26 @@ function renderUnknownsDocument(dna) {
 
 function renderCoverageDocument(dna, matrix) {
   const coverage = summarizeFacetCoverage(dna);
+  const facetValidation = (dna.coverage?.axes ?? []).flatMap((axis) =>
+    axis.facets.map((facet) => facet.validation?.status ?? 'pending'),
+  );
+  const validationCounts = Object.fromEntries(
+    ['pending', 'passed', 'failed', 'not-applicable'].map((status) => [
+      status,
+      facetValidation.filter((item) => item === status).length,
+    ]),
+  );
   return [
     '# Grammar coverage',
     '',
     'Coverage is explicit for every axis facet and every routable UI domain. A missing or unobserved area remains `unknown` or `not-applicable`; it is never silently treated as complete.',
+    '',
+    '## Status meanings',
+    '',
+    '- `partial`: at least one part is supported by evidence or a canonical artifact, and the remaining gaps are listed.',
+    '- `unknown`: no usable evidence or canonical artifact answers any part of the facet. Visible supported details must never be hidden under this status.',
+    '- `not-applicable`: the facet is outside the admitted source or destination scope, with a concrete reason.',
+    '- Destination validation is reported separately. Pending validation does not erase source evidence or turn a partial facet into unknown.',
     '',
     ...(coverage.total
       ? [
@@ -1037,6 +1054,11 @@ function renderCoverageDocument(dna, matrix) {
           '',
         ]
       : []),
+    '## Destination validation summary',
+    '',
+    `Of ${facetValidation.length} facet validations, ${validationCounts.passed} passed, ${validationCounts.failed} failed, ${validationCounts.pending} remain pending, and ${validationCounts['not-applicable']} are not applicable.`,
+    'These statuses describe forward validation on the destination product; they do not change what the source screenshots visibly established.',
+    '',
     '## Axis and facet coverage',
     '',
     ...matrix.axes.flatMap((axis) => {
@@ -2425,6 +2447,7 @@ export async function planInstallation({
     'designome-ui',
   );
   const projectUiReferences = path.join(projectUiSource, 'references');
+  const projectUiScripts = path.join(projectUiSource, 'scripts');
   const uiSkill = new Map([
     [
       'SKILL.md',
@@ -2438,13 +2461,28 @@ export async function planInstallation({
       ),
     ],
   ]);
-  const projectUiReferenceFiles = (await fs.readdir(projectUiReferences))
-    .filter((filename) => filename.endsWith('.md'))
+  const projectUiReferenceFiles = (
+    await fs.readdir(projectUiReferences, {
+      recursive: true,
+      withFileTypes: true,
+    })
+  )
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
     .sort();
-  for (const filename of projectUiReferenceFiles) {
+  for (const absolutePath of projectUiReferenceFiles) {
+    const filename = toPosixPath(
+      path.relative(projectUiReferences, absolutePath),
+    );
+    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
+  }
+  const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
+    .filter((filename) => filename.endsWith('.mjs'))
+    .sort();
+  for (const filename of projectUiScriptFiles) {
     uiSkill.set(
-      `references/${filename}`,
-      await fs.readFile(path.join(projectUiReferences, filename), 'utf8'),
+      `scripts/${filename}`,
+      await fs.readFile(path.join(projectUiScripts, filename), 'utf8'),
     );
   }
   const instructionFiles = await discoverInstructionFiles(

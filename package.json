@@ -34,8 +34,10 @@
     "lint": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" && node scripts/validate-repository.mjs",
     "test": "node --test scripts/*.test.mjs tests/**/*.test.mjs",
     "validate": "node scripts/validate-repository.mjs",
-    "check": "pnpm check:skills && pnpm format:check && pnpm lint && pnpm test",
-    "build:skills": "node scripts/build-skills.mjs",
+    "check": "pnpm check:ui-methods && pnpm check:skills && pnpm format:check && pnpm lint && pnpm test",
+    "build:ui-methods": "node scripts/build-ui-method-inventory.mjs",
+    "check:ui-methods": "node scripts/build-ui-method-inventory.mjs --check",
+    "build:skills": "pnpm build:ui-methods && node scripts/build-skills.mjs",
     "check:skills": "node scripts/build-skills.mjs --check",
     "test:browser": "node --test tests/browser/*.test.mjs"
   },

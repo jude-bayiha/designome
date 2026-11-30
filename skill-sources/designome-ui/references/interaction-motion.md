@@ -7,6 +7,33 @@ orientation without slowing routine work.
 Read [component selection](component-selection.md) first whenever the carrier of
 an action or detail is not already established.
 
+## Deep design-engineering pass
+
+Treat this pass as required for any interactive screen. Before changing it,
+read this complete reference and record the source hash and line count in the UI
+review ledger. Capture the rendered starting state, then inspect the real DOM,
+computed styles, and interactions. Source code or a screenshot alone cannot
+complete this pass.
+
+Exercise every in-scope hover, pressed, focus, selected, pending, disabled,
+success, error, and recovery state. For overlays, inspect trigger anchoring,
+transform origin, focus entry, escape or close, focus restoration, rapid reopen,
+and interruption. For tooltips, inspect delay, dismissal, keyboard and touch
+access. For reversible state changes, reverse them rapidly and verify that
+feedback never waits for animation to finish.
+
+Record a before/after row for each correction. A row with no correction still
+needs a concrete rendered observation, DOM or style check, interaction result,
+and rerendered final evidence. When motion exists, run the animation review
+after this pass and test reduced motion. Motion not established by the source
+remains a proposed destination decision; never relabel it as observed Design
+DNA.
+
+Present review findings as one Markdown table with `Before`, `After`, and `Why`
+columns. Include exact properties, states, timings, origins, or interaction
+behavior rather than vague polish language. Keep the machine-readable evidence
+row linked to the same correction.
+
 ## Interaction pass
 
 1. Exercise the task from entry to completion, cancellation, failure, retry,
@@ -78,6 +105,11 @@ For every changed animation:
   interaction blocked until the animation ends;
 - test touch gestures on real hardware when they matter, or mark them not
   verified.
+
+Record the replay and its non-regression command in
+`.designome/ui-review-ledger.json`. The ledger validator rejects a selected
+design-engineering method without a complete read, DOM evidence, interaction
+evidence, before and after artifacts, and a passing replay.
 
 Block release for unjustified high-frequency motion, missing reduced-motion
 handling, a trigger-anchored overlay moving from the wrong origin, inaccessible

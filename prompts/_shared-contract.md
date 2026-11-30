@@ -101,6 +101,7 @@ Allowed stage statuses are `complete`, `partial`, and `blocked`. Allowed validat
 - Record contradictions; do not silently average them.
 - Keep unknowns explicit and actionable.
 - Every axis stage returns exactly one coverage record for every facet declared by its matrix slice. A facet may be `complete`, `partial`, `unknown`, or `not-applicable`; document presence alone never means complete.
+- Classify coverage from inspected evidence, not from whether a preselected crop or artifact exists. Use `partial` when any sub-question has supported visible or canonical content and list every unresolved part as a gap. Use `unknown` only when no usable evidence or canonical artifact answers any part. Use `not-applicable` only with a concrete scope reason. Keep destination forward-validation status separate: pending validation does not erase source evidence or turn `partial` into `unknown`.
 - Every claim identifies applicable UI domains. Use an empty UI-domain list only for genuinely system-wide guidance.
 - A detected UI domain is an evidence-routing classification, not a claim that every pattern in that domain exists.
 - Richness means answering every admissible facet with precise relationships, exceptions, and verification needs. It never means manufacturing exact values, states, behaviors, product strategy, or unseen screens.

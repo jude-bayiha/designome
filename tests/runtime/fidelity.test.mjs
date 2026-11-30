@@ -52,6 +52,30 @@ test('complete coverage requires routed artifacts and no unresolved gaps in sche
   assert.equal(schema(dna), false);
 });
 
+test('coverage distinguishes supported partial facets from true unknowns', async () => {
+  const dna = await reference();
+  const unknownFacet = dna.coverage.axes
+    .flatMap((axis) => axis.facets)
+    .find((facet) => facet.coverageStatus === 'unknown');
+  assert.ok(unknownFacet);
+  unknownFacet.evidenceRefs = [dna.evidence[0].id];
+  assert.equal(schema(dna), false);
+  assert.match(
+    (await validateDesignDna(dna)).join('\n'),
+    /classify visible supported content as partial/,
+  );
+
+  unknownFacet.coverageStatus = 'partial';
+  unknownFacet.epistemicStatus = 'observed';
+  unknownFacet.evidenceRefs = [];
+  unknownFacet.artifactRefs = [];
+  assert.equal(schema(dna), false);
+  assert.match(
+    (await validateDesignDna(dna)).join('\n'),
+    /partial coverage requires supported content/,
+  );
+});
+
 test('new extractions require independent assertions without promoting legacy behavior', async () => {
   const dna = await reference();
   const state = dna.componentPatterns[0].states[0];
