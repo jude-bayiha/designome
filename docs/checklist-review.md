@@ -1,8 +1,10 @@
 # Checklist Design review
 
-Designome ships Checklist Design 3.2.6 from [Checklist-Design/skills at bfae71e](https://github.com/Checklist-Design/skills/tree/bfae71e507b1b7c03c12e0756402b60eb80f5d14). The upstream entry point is shipped as `vendor/checklist-design/guide.md` to keep one discoverable skill. Its paths resolve relative to that guide. The two mode guides, index, all five catalogue families and MIT license are bundled with it. Updating Designome updates the pinned snapshot. The DNA installer ships project guidance separately.
+Designome ships Checklist Design 3.2.6 from [Checklist-Design/skills at bfae71e](https://github.com/Checklist-Design/skills/tree/bfae71e507b1b7c03c12e0756402b60eb80f5d14). The upstream entry point is shipped as `vendor/checklist-design/guide.md` to keep one discoverable skill. Its paths resolve relative to that guide. The two mode guides, index, all five catalogue families and MIT license are bundled with it. Updating Designome updates the pinned snapshot. The DNA installer includes this guide and its catalogue in the project documentation.
 
 ## Review and repair
+
+After every UI generation, complete this review on affected rendered screens and their primary flows before delivery. For each affected screen, state the main user question or action and assess whether the visible hierarchy and controls answer it. Record an incomplete review when the evidence needed to judge a screen or flow is unavailable.
 
 1. Identify the platform, the user's task and what changed. Honor the requested mode. For quick feedback on a rendered view, use critique. For an itemized review, choose a matching checklist from the bundled index. Follow the upstream guide when the match or mode is unclear.
    - Start with the checklist that best answers the review question. Use Web app, Mobile app or Website for the corresponding surface, and Flows for a task that moves through states or screens. A narrow viewport alone does not establish a native mobile interaction.

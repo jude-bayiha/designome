@@ -154,6 +154,8 @@ Current target artifacts are:
 docs/designome/ (or the configured documentation directory)
 .agents/skills/designome-audit/ (unless a standalone designome skill is installed there)
 .claude/skills/designome-audit/ (same condition)
+.agents/skills/designome-ui/ (unless a standalone designome-ui skill is installed there)
+.claude/skills/designome-ui/ (same condition)
 <css-directory>/designome.generated.css
 <css-directory>/designome.overrides.css
 <css-entry> managed import block
@@ -188,7 +190,7 @@ node bin/designome.mjs audit \
 
 node bin/designome.mjs audit \
   --project <target-project> \
-  --provider in-app-browser
+  --provider external-browser
 ```
 
 The user-owned audit config declares the base URL, routes, viewports, scenarios, directions, flows, requested layers, and output directory. The command verifies the managed installation, validates the accepted Design DNA, resolves a browser provider, and initializes `plan.json`, `findings.json`, canonical `report.json`, and `report.md`. It does not create final evidence before a provider actually supplies observations.
@@ -218,7 +220,21 @@ node bin/designome.mjs audit \
 
 The repair plan includes observed finding IDs, excludes proposed calibration candidates, caps the loop at three passes, and forbids accepted Design DNA mutation. It guides the agent; the deterministic helper does not edit implementation source files itself.
 
-Provider resolution never silently installs dependencies. `auto` selects an existing target-project Playwright setup when one is detected, otherwise it produces a static-only plan. `in-app-browser` records that the host agent owns browser execution. `managed-playwright` remains `provider-unavailable` unless a separately implemented provider exists; `--browser-install-authorized` only records a reviewed setup proposal and the audit command still performs no dependency mutation.
+Provider resolution never silently installs dependencies. `auto` selects an
+existing target-project Playwright setup when one is detected; otherwise it
+selects the product-neutral `external-browser` provider and waits for evidence
+from any authorized browser facility available to the host or project.
+`in-app-browser` remains an explicit backward-compatible provider. `static`
+must be selected explicitly. `managed-playwright` remains
+`provider-unavailable` unless a separately implemented provider exists;
+`--browser-install-authorized` only records a reviewed setup proposal and the
+audit command still performs no dependency mutation. An unavailable provider
+keeps the workflow resumable.
+
+Both `designome run` and `designome audit` default to `auto`. No workflow
+requires T3 Code, an integrated browser, or another named agent product. When
+the project has no usable Playwright setup, Designome waits for external browser
+evidence instead of completing the rendered layers or inventing evidence.
 
 Provider reports use the validated states `not-requested`, `provider-unavailable`, `awaiting-evidence`, `evidence-received`, `running`, `passed`, `failed`, and `incomplete`. Installation, mechanical, perceptual, and usage layers are reported separately.
 
@@ -237,6 +253,14 @@ Legacy schema `0.1.0` and Audit Contract `1.0.0` artifacts remain readable for h
 Commands emit machine-readable JSON. Errors are emitted as JSON on standard error with a stable code, message, and details array.
 
 ## Inspect contours and text
+
+Preview a visual fragment during DNA review with the still-image decoder.
+
+```bash
+node bin/designome.mjs crop-source --image dashboard.webp --region 420,180,600,85 --out fragment.png
+```
+
+The output is a lossless PNG of the decoded pixels. The report records the source hash, original bounds and fragment hash. The output path must be new.
 
 From the bundled runtime directory, run the engine needed for the current extraction question. Use `both` to inspect the same crop with both engines.
 

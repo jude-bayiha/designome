@@ -41,7 +41,7 @@ function qualitiesSection(dna) {
 // What the screenshots show, in the extractor's words: the concrete look that a
 // statement alone loses. Names, copy and data stay out of claims, so these
 // summaries describe regions, not content to reuse.
-function evidenceSection(dna) {
+function evidenceSection(dna, fragmentPaths) {
   const evidence = dna.evidence ?? [];
   if (evidence.length === 0) return [];
   const sources = new Map(
@@ -57,6 +57,14 @@ function evidenceSection(dna) {
     '',
     'The regions the entries below were read from. Use them to see how a rule looks on screen, then apply the rule to your own content: names, copy, data, logos and pictures in the sources are replaceable. Presentation material around a screenshot, such as a backdrop, padding, frame or drop shadow, is not part of the design.',
     '',
+    ...(fragmentPaths.size
+      ? [
+          'Open the linked fragment when applying a rule that cites its evidence ID. Start with a group crop for rhythm and alignment, then use detail crops for visible states and finishes. Carry over the visual relationships with product-owned labels, data and assets.',
+          '',
+          'With Node 24+, run `node <designome-skill>/scripts/runtime/bin/designome.mjs` with one of these subcommands: `inspect-vision --image <fragment.png> --mode contours` for geometry, `--mode ocr` for text ink bounds, or `--mode both` when both matter. Use `measure-source --image <fragment.png>` for color and edge samples. Coordinates are local to the fragment. Confirm candidate boxes against the image and compare with the corresponding region in your render.',
+          '',
+        ]
+      : []),
     ...[...bySource].flatMap(([sourceRef, entries]) => {
       const limits = joined(sources.get(sourceRef)?.limitations);
       return [
@@ -65,7 +73,11 @@ function evidenceSection(dna) {
         ...(limits ? [`Limits: ${limits}.`, ''] : []),
         ...entries.map((entry) => {
           const entryLimits = joined(entry.limitations);
-          return `- \`${entry.id}\` ${sentence(entry.region)}: ${sentence(entry.visibleSummary)}${entryLimits ? ` Limits: ${entryLimits}.` : ''}`;
+          const fragment = fragmentPaths.get(entry.id);
+          const link = fragment
+            ? ` [Open fragment](./${fragment}) (source pixels: ${entry.crop}).`
+            : '';
+          return `- \`${entry.id}\` ${sentence(entry.region)}: ${sentence(entry.visibleSummary)}${entryLimits ? ` Limits: ${entryLimits}.` : ''}${link}`;
         }),
         '',
       ];
@@ -240,6 +252,8 @@ function guardrailsSection() {
     '2. Entries of this brief: `observed` and `inferred` ones were measured on the screenshots.',
     '3. The Designome defaults below, only where neither speaks.',
     '',
+    'Choose roles and counts from target tasks and data. For matching roles preserve measured hierarchy, density, icon size, stroke and contrast. Source counts are valid when useful.',
+    '',
     'For signed-in dashboards, group profile and sign-out in a keyboard-accessible account menu. Link notifications to actionable events. Show connectivity only when real state changes a user decision. Where appropriate, offer a persistent theme switch and verify charts, text and overlays in both palettes. Unseen themes and behaviors are proposed.',
     '',
     '### Quality guardrails',
@@ -248,7 +262,7 @@ function guardrailsSection() {
     '',
     '- **One recipe per repeated component.** A component that repeats across screens, such as a KPI tile, list row, card, chip or badge, keeps the same parts, order and proportions everywhere. Add a second variant only when this brief records one with its selection condition.',
     '- **One recipe per chart family.** Sibling charts of one family, such as columns, bars, progress or segmented indicators, share mark thickness relative to their pitch, gap ratio, corners, gridlines and tone assignment on every screen.',
-    '- **Prioritize by task.** For each screen, identify who uses it and what they need to find, decide or do. Lead with the content and controls needed for that task. Keep supporting context nearby. Move unrelated summaries to their own destination or omit them. Preserve the shared shell and repeat section order among screens serving the same task.',
+    '- **Prioritize by task.** Identify the user and their key question. Lead with the data and controls that answer it, then provide supporting context. For unseen views, choose a presentation suited to the available records and actions. Apply related visual rules and mark the arrangement as proposed. Omit unrelated summaries. Keep the shared shell and section order across screens serving the same task.',
     '- **Content stays in its container.** Text, chips, badges and marks never overflow the cell, card, row or control that holds them, and no bar or overlay covers content. Past the available width, first drop the optional part the slot rule names, then truncate with an ellipsis or collapse the excess into a "+N" count, never below the minimum visible characters the rule records.',
     '- **Proportions hold at every width.** Apply ratios and minimums at each viewport. When space shrinks, stack or wrap regions in their recorded order instead of squeezing components below their measured proportions, and never scroll the page sideways.',
     '- **A measured ratio is never capped away.** Do not add a maximum, minimum or clamp that changes a ratio this brief records, such as mark thickness to pitch or a height to the body text, at the viewport you build for. When a ratio cannot hold, change the layout around it and keep the ratio.',
@@ -263,7 +277,7 @@ function guardrailsSection() {
     '',
     '### Budget defaults',
     '',
-    'Use the count, order or share that the rules below measured. These defaults apply only when this brief records none for a budget, and they carry the status `proposed`.',
+    'Apply measured visual bounds to applicable roles. Limits are ceilings. These defaults apply only when this brief records none for a budget, and they carry the status `proposed`.',
     '',
     '- **Status colors:** at most 4 saturated status hues, in a fixed order such as neutral, in progress, attention, done. Further statuses reuse one of them or stay neutral; no per-category hue families.',
     '- **Chart series:** data series use one neutral tone; the accent marks at most one highlighted series or mark per chart.',
@@ -300,19 +314,23 @@ function referenceSection(matrix) {
   ];
 }
 
-export function renderDesignBrief(dna, matrix, { fidelityStatus }) {
+export function renderDesignBrief(
+  dna,
+  matrix,
+  { fidelityStatus, fragmentPaths = new Map() },
+) {
   return [
     `# Design brief: ${dna.name}`,
     '',
     `Design DNA \`${dna.documentId}\`, revision ${dna.revision.number}, status \`${dna.status}\`. Documentation layout \`${matrix.documentationLayoutVersion}\`. Fidelity readiness \`${fidelityStatus}\`; this projection does not establish visual fidelity.`,
     '',
-    'Read this file completely before generating UI. It lists every token, rule, component and reproduction bound of the Design DNA with the screenshot regions they come from. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
+    'Read this complete brief before generating UI. Entries cite their source regions. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
     '',
     'These files are checksum-managed by Designome. Put manual additions in repository-owned documentation or Designome override files.',
     '',
     ...guardrailsSection(),
     ...qualitiesSection(dna),
-    ...evidenceSection(dna),
+    ...evidenceSection(dna, fragmentPaths),
     ...tokensSection(dna),
     ...rulesSection(dna),
     ...componentsSection(dna),

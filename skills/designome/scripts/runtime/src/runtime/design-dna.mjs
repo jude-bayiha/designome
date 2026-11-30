@@ -849,6 +849,31 @@ async function validateV03DesignDna(
       );
     }
     requireString(item.region, location + '.region', errors);
+    if (item.crop !== undefined) {
+      const source = sources.find((source) => source?.id === item.sourceRef);
+      const dimensions = source?.dimensions;
+      const pattern = /^\d+,\d+,[1-9]\d*,[1-9]\d*$/u;
+      if (typeof item.crop !== 'string' || !pattern.test(item.crop)) {
+        errors.push(
+          location + '.crop must be x,y,width,height in source pixels',
+        );
+      } else {
+        const [x, y, width, height] = item.crop.split(',').map(Number);
+        if (
+          source?.kind !== 'screenshot' ||
+          !contentHashPattern.test(source.contentHash ?? '') ||
+          !dimensions ||
+          x + width > dimensions.width ||
+          y + height > dimensions.height ||
+          (width === dimensions.width && height === dimensions.height)
+        ) {
+          errors.push(
+            location +
+              '.crop must identify a proper subregion of a hash-bound screenshot',
+          );
+        }
+      }
+    }
     requireString(item.visibleSummary, location + '.visibleSummary', errors);
     validateReferences(
       item.conceptRefs,
@@ -1453,4 +1478,32 @@ export async function assertValidDesignDna(dna, options = {}) {
       details: errors,
     });
   }
+}
+
+export function summarizeFacetCoverage(dna) {
+  const fragments = new Set(
+    (dna.evidence ?? []).filter((item) => item.crop).map((item) => item.id),
+  );
+  const summary = {
+    total: 0,
+    complete: 0,
+    partial: 0,
+    unknown: 0,
+    'not-applicable': 0,
+    documentedWithFragment: 0,
+    documentedWithoutFragment: 0,
+  };
+  for (const axis of dna.coverage?.axes ?? []) {
+    for (const facet of axis.facets) {
+      summary.total += 1;
+      summary[facet.coverageStatus] += 1;
+      if (['complete', 'partial'].includes(facet.coverageStatus)) {
+        const linked = facet.evidenceRefs.some((id) => fragments.has(id));
+        summary[
+          linked ? 'documentedWithFragment' : 'documentedWithoutFragment'
+        ] += 1;
+      }
+    }
+  }
+  return summary;
 }

@@ -10,7 +10,7 @@ The runtime writes `audit/plan.json`. The host agent uses its actual browser con
 import { createCaptureSession } from 'designome/audit';
 
 const session = createCaptureSession(plan, {
-  provider: 'in-app-browser',
+  provider: 'external-browser',
   outputPath: 'audit/external-evidence.json',
 });
 

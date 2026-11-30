@@ -5,6 +5,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import png from '#png-codec';
+
+import { sha256 } from '../../src/runtime/files.mjs';
 import { runAudit } from '../../src/runtime/audit.mjs';
 import { planAudit } from '../../src/runtime/audit.mjs';
 import { createCaptureSession } from '../../src/runtime/capture-session.mjs';
@@ -100,6 +103,72 @@ async function installFixture(fixture) {
     instructionsReviewed: true,
   });
 }
+
+test('accepted screenshot fragments are verified and installed as managed PNGs', async (t) => {
+  const fixture = await makeProject(t, 'visual-fragments');
+  const dna = await referenceDna('draft');
+  dna.status = 'accepted';
+  const source = dna.sources.find(({ id }) => id === dna.evidence[0].sourceRef);
+  const { width, height } = source.dimensions;
+  const pixels = Buffer.alloc(width * height * 4, 255);
+  pixels[(width + 1) * 4] = 23;
+  const screenshot = png.write({ width, height, data: pixels });
+  source.path = 'source.png';
+  source.contentHash = 'sha256:' + sha256(screenshot);
+  const screenshotPath = path.join(fixture.root, source.path);
+  await fs.writeFile(screenshotPath, screenshot);
+
+  const evidence = dna.evidence[0];
+  evidence.crop = '1,1,3,2';
+  const saveDna = () => fs.writeFile(fixture.dnaPath, JSON.stringify(dna));
+  await saveDna();
+
+  const relativeFragment = 'visual-evidence/' + evidence.id + '.png';
+  const docsPath = path.join(fixture.projectRoot, 'docs/designome');
+  const fragmentPath = path.join(docsPath, relativeFragment);
+  await installFixture(fixture);
+  const fragmentBytes = await fs.readFile(fragmentPath);
+  const fragment = png.read(fragmentBytes);
+  assert.equal(fragment.width, 3);
+  assert.equal(fragment.height, 2);
+  assert.equal(fragment.data[0], 23);
+  const brief = await fs.readFile(path.join(docsPath, 'README.md'), 'utf8');
+  assert.ok(brief.includes(relativeFragment));
+  assert.ok(brief.includes('inspect-vision'));
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    true,
+  );
+  const secondInstall = await installFixture(fixture);
+  assert.equal(secondInstall.transaction.appliedArtifactCount, 0);
+
+  await fs.appendFile(fragmentPath, Buffer.from([255]));
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    false,
+  );
+  assert.equal((await installFixture(fixture)).status, 'conflict');
+  await fs.writeFile(fragmentPath, fragmentBytes);
+
+  pixels[0] = 42;
+  await fs.writeFile(
+    screenshotPath,
+    png.write({ width, height, data: pixels }),
+  );
+  await assert.rejects(installFixture(fixture), {
+    code: 'VISUAL_EVIDENCE_SOURCE_MISMATCH',
+  });
+  await fs.writeFile(screenshotPath, screenshot);
+
+  delete evidence.crop;
+  await saveDna();
+  await installFixture(fixture);
+  await assert.rejects(fs.access(fragmentPath), { code: 'ENOENT' });
+  assert.equal(
+    (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
+    true,
+  );
+});
 
 test('audit focus survives planning and capture binding without pruning accepted rules', async (t) => {
   const fixture = await makeProject(t, 'audit-focus');
@@ -656,7 +725,7 @@ test('published browser adapter example records only supplied evidence and stays
   await configureSingleRouteAudit(fixture.projectRoot, { perceptual: true });
   await runAudit({
     projectPath: fixture.projectRoot,
-    provider: 'in-app-browser',
+    provider: 'external-browser',
   });
   const plan = JSON.parse(
     await fs.readFile(
@@ -694,7 +763,7 @@ test('published browser adapter example records only supplied evidence and stays
   });
   const result = await runAudit({
     projectPath: fixture.projectRoot,
-    provider: 'in-app-browser',
+    provider: 'external-browser',
     evidencePath: 'audit/example-evidence.json',
     overwrite: true,
   });
@@ -789,6 +858,15 @@ test('orchestrated run persists failure and resumes installation deterministical
   assert.equal(initialized.currentStep, 'extract-design-dna');
   assert.equal(initialized.handoff.skill, 'designome');
   assert.equal(initialized.handoff.operation, 'extract');
+  assert.equal(
+    JSON.parse(
+      await fs.readFile(
+        path.join(initialized.runDirectory, 'workflow-state.json'),
+        'utf8',
+      ),
+    ).provider,
+    'auto',
+  );
   await fs.writeFile(
     path.join(initialized.runDirectory, 'design-dna.json'),
     `${JSON.stringify(await referenceDna('draft'), null, 2)}\n`,
@@ -832,6 +910,116 @@ test('orchestrated run persists failure and resumes installation deterministical
     (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
     true,
   );
+  const captureHandoff = await resumeWorkflow({
+    workspacePath,
+    hostEvent: 'implementation-complete',
+  });
+  assert.equal(captureHandoff.status, 'awaiting-host');
+  assert.equal(captureHandoff.currentStep, 'capture-browser-evidence');
+  assert.equal(captureHandoff.handoff.provider.selected, 'external-browser');
+  assert.equal(captureHandoff.handoff.provider.status, 'awaiting-evidence');
+  assert.equal(captureHandoff.handoff.adapter.provider, 'external-browser');
+  assert.match(
+    captureHandoff.handoff.responsibility,
+    /T3 Code and an integrated browser are not required/u,
+  );
+});
+
+test('orchestrated unavailable provider remains resumable and recovers after Playwright appears', async (t) => {
+  const fixture = await makeProject(t, 'orchestrator-provider-recovery');
+  await fs.writeFile(
+    path.join(fixture.projectRoot, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: 'orchestrator-provider-recovery',
+        private: true,
+        devDependencies: { '@playwright/test': '^1.58.0' },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await fs.writeFile(
+    path.join(fixture.projectRoot, 'playwright.config.ts'),
+    'export default {};\n',
+  );
+  const workspacePath = path.join(fixture.root, 'workspace');
+  await fs.mkdir(workspacePath);
+  const sourcePath = path.join(fixture.root, 'source.png');
+  await fs.writeFile(
+    sourcePath,
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  );
+  const initialized = await initializeWorkflow({
+    sourcePaths: [sourcePath],
+    projectPath: fixture.projectRoot,
+    workspacePath,
+    cssEntry: 'src/styles/globals.css',
+  });
+  await fs.writeFile(
+    path.join(initialized.runDirectory, 'design-dna.json'),
+    `${JSON.stringify(await referenceDna('draft'), null, 2)}\n`,
+  );
+  await resumeWorkflow({ workspacePath });
+  await resumeWorkflow({ workspacePath, acceptDesignDna: true });
+
+  const unavailable = await resumeWorkflow({
+    workspacePath,
+    hostEvent: 'implementation-complete',
+  });
+  assert.equal(unavailable.status, 'awaiting-host');
+  assert.equal(unavailable.currentStep, 'capture-browser-evidence');
+  assert.equal(unavailable.handoff.provider.selected, 'existing-playwright');
+  assert.equal(unavailable.handoff.provider.status, 'provider-unavailable');
+  assert.equal(unavailable.handoff.completionEvent, 'designome run --resume');
+  const stillUnavailable = await resumeWorkflow({ workspacePath });
+  assert.equal(stillUnavailable.status, 'awaiting-host');
+  assert.equal(
+    stillUnavailable.handoff.provider.status,
+    'provider-unavailable',
+  );
+
+  const moduleRoot = path.join(
+    fixture.projectRoot,
+    'node_modules',
+    '@playwright',
+    'test',
+  );
+  const browserPath = path.join(moduleRoot, 'chromium');
+  await fs.mkdir(moduleRoot, { recursive: true });
+  await fs.writeFile(
+    path.join(moduleRoot, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: '@playwright/test',
+        version: '1.58.0',
+        exports: './index.cjs',
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await fs.copyFile(
+    path.join(
+      repositoryRoot,
+      'tests',
+      'fixtures',
+      'fake-playwright',
+      'index.cjs',
+    ),
+    path.join(moduleRoot, 'index.cjs'),
+  );
+  await fs.writeFile(browserPath, 'fixture browser\n');
+
+  const recovered = await resumeWorkflow({ workspacePath });
+  assert.equal(recovered.status, 'awaiting-host');
+  assert.equal(recovered.handoff.provider.selected, 'existing-playwright');
+  assert.equal(recovered.handoff.provider.status, 'awaiting-evidence');
+  assert.equal(recovered.handoff.adapter.provider, 'existing-playwright');
+  assert.match(recovered.handoff.completionEvent, /evidence-complete/u);
 });
 
 test('experimental workflow refuses acceptance without validated specialist envelopes', async (t) => {
@@ -909,6 +1097,7 @@ test('orchestrated legacy evidence requests a fresh capture without repeating ac
     projectPath: fixture.projectRoot,
     workspacePath,
     cssEntry: 'src/styles/globals.css',
+    provider: 'in-app-browser',
   });
   await fs.writeFile(
     path.join(initialized.runDirectory, 'design-dna.json'),

@@ -17,7 +17,7 @@ Stop if neither context can be resolved. Never guess which Design DNA or project
 
 ## Review feedback
 
-When reviewing a rendered UI, use the Checklist Design review in the full Designome skill. Follow `scripts/runtime/docs/checklist-review.md` and `scripts/runtime/docs/vendor/checklist-design/guide.md` from that installation. The lightweight project-local export can use a separately installed full skill. If unavailable, report checklist review as unavailable and continue the DNA audit. Record supplemental findings separately and use the authorized project repair workflow to verify corrections.
+After every UI generation, review the affected rendered screens and primary flows with Checklist Design before delivery. In plugin mode, use `scripts/runtime/docs/checklist-review.md`; in project-local mode, use `checklist-review.md` in the installed documentation directory from the manifest. The matching catalogue is relative to that procedure. Record the selected checklist, route, state, viewport and outcome. When required evidence is unavailable, report the review as incomplete. Keep checklist findings separate from DNA compliance and replay authorized corrections.
 
 ## Replay composition measurements
 
@@ -49,7 +49,7 @@ When an accepted rule cites a composition relation, replay the private extractio
    node <designome-plugin-root>/bin/designome.mjs audit \
      --project <target-project> \
      --request <request-contract.json> \
-     --provider <auto|in-app-browser|existing-playwright|managed-playwright|static> \
+     --provider <auto|external-browser|in-app-browser|existing-playwright|managed-playwright|static> \
      --dry-run
    ```
 

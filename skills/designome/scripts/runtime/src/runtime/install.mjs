@@ -3,7 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { assertValidDesignDna, validateDesignDna } from './design-dna.mjs';
+import {
+  assertValidDesignDna,
+  summarizeFacetCoverage,
+  validateDesignDna,
+} from './design-dna.mjs';
 import {
   claimDetails,
   renderTokenContract,
@@ -17,6 +21,11 @@ import {
 } from './documentation.mjs';
 import { fidelityReadiness } from './fidelity.mjs';
 import { renderDesignBrief } from './design-brief.mjs';
+import {
+  decodeMeasurementImage,
+  encodeSourceCrop,
+  parseRegion,
+} from './source-measurement.mjs';
 import { DesignomeError } from './errors.mjs';
 import { discoverProject, requireFrontend } from './project-context.mjs';
 import {
@@ -57,6 +66,19 @@ const auditSkillTargets = [
   },
 ];
 const standaloneAuditSkills = ['designome', 'designome-audit'];
+const uiSkillTargets = [
+  {
+    skillsDirectory: '.agents/skills',
+    directory: '.agents/skills/designome-ui',
+    excludedFiles: new Set(),
+  },
+  {
+    skillsDirectory: '.claude/skills',
+    directory: '.claude/skills/designome-ui',
+    excludedFiles: new Set(['agents/openai.yaml']),
+  },
+];
+const standaloneUiSkills = ['designome-ui'];
 const claudeInstructionsRelativePath = 'CLAUDE.md';
 const agentsImportPattern = /^[ \t]*@(?:\.\/)?AGENTS\.md[ \t]*$/mu;
 const transactionRelativePath = '.designome/install-transaction.json';
@@ -242,7 +264,9 @@ function renderGuidanceBlock({
     `Repository rule precedence is \`${integrationPolicy.rulePrecedence}\`; declared existing UI rules: ${existingRules}.`,
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
+    'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, self-contained quality-domain procedures, host-neutral rendered inspection, repeatable browser-automation evidence when available, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
+    `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
       ? [
           `Frontend: \`${styling.projectContext.frontend.path}\`. Read \`${documentationDirectory}/governance/integration.md\` for resolved shared UI sources, aliases and reuse paths before choosing components.`,
@@ -357,7 +381,7 @@ function renderComponentMappingDocument(dna, styling) {
     '## Functional icons',
     '',
     'Read [Iconography and assets](../foundations/iconography-and-assets.md) for the accepted visual rules. Compare outline and fill by role, stroke against adjacent text, caps and corners, glyph size, state variants, and the set of functional glyphs needed for the target UI.',
-    'Check the configured shadcn/ui icon library and actual project imports first. If the existing set is missing or a poor fit, look up representative icons in official catalogs such as [Lucide](https://lucide.dev/icons/), [Phosphor](https://phosphoricons.com/), or [Tabler](https://tabler.io/icons). Check the package and named exports for the target framework, required glyph coverage, and license.',
+    'Render functional icons from the selected set. A text character used as a stand-in does not reproduce a pictogram. Inspect the rendered mark beside its label at desktop and compact widths, including inactive items. Check the configured shadcn/ui icon library and actual project imports first. If the existing set is missing or a poor fit, look up representative icons in official catalogs such as [Lucide](https://lucide.dev/icons/), [Phosphor](https://phosphoricons.com/), or [Tabler](https://tabler.io/icons). Check the package and named exports for the target framework, required glyph coverage, and license.',
     'Record the selected library, package and representative glyphs with the reason for the choice as a proposed implementation decision. A visual match does not identify the library used in the reference screenshot.',
     'Reuse the best compatible set, or install only the selected package through the target workspace package manager when authorized. Keep one coherent family per surface and use named imports. Keep library-generated controls consistent with that family and check stroke, legibility, optical alignment, and active states at the actual rendered sizes.',
     '',
@@ -997,11 +1021,22 @@ function renderUnknownsDocument(dna) {
 }
 
 function renderCoverageDocument(dna, matrix) {
+  const coverage = summarizeFacetCoverage(dna);
   return [
     '# Grammar coverage',
     '',
     'Coverage is explicit for every axis facet and every routable UI domain. A missing or unobserved area remains `unknown` or `not-applicable`; it is never silently treated as complete.',
     '',
+    ...(coverage.total
+      ? [
+          '## Coverage summary',
+          '',
+          `Of ${coverage.total} facets, ${coverage.complete} are complete, ${coverage.partial} partial, ${coverage.unknown} unknown, and ${coverage['not-applicable']} not applicable.`,
+          `Of the documented facets, ${coverage.documentedWithFragment} link to a declared fragment and ${coverage.documentedWithoutFragment} have no fragment link.`,
+          'A fragment link identifies evidence to inspect. It does not establish that every detail of the facet has been verified.',
+          '',
+        ]
+      : []),
     '## Axis and facet coverage',
     '',
     ...matrix.axes.flatMap((axis) => {
@@ -1238,6 +1273,7 @@ export function renderDocumentation({
   integrationPolicy,
   documentationDirectory = defaultDocumentationDirectory,
   matrix,
+  fragmentPaths = new Map(),
 }) {
   const homes = artifactHomes(dna, matrix);
   const documents = new Map([
@@ -1245,6 +1281,7 @@ export function renderDocumentation({
       'README.md',
       renderDesignBrief(dna, matrix, {
         fidelityStatus: fidelityReadiness(dna).status,
+        fragmentPaths,
       }),
     ],
   ]);
@@ -1558,6 +1595,63 @@ async function discoverInstructionFiles(projectRoot, cssEntryPath) {
   );
 }
 
+async function readBytesIfExists(filePath) {
+  try {
+    return await fs.readFile(filePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+async function collectVisualFragments(dna, dnaDirectory) {
+  const files = new Map();
+  const fragmentPaths = new Map();
+  if (dna.schemaVersion !== '0.3.0') return { files, fragmentPaths };
+  for (const source of dna.sources) {
+    const regions = dna.evidence.filter(
+      (entry) => entry.sourceRef === source.id && entry.crop !== undefined,
+    );
+    if (!regions.length) continue;
+    const decoded = await decodeMeasurementImage(
+      path.resolve(dnaDirectory, source.path),
+    );
+    if (
+      decoded.source.contentHash !== source.contentHash ||
+      decoded.source.width !== source.dimensions.width ||
+      decoded.source.height !== source.dimensions.height
+    ) {
+      throw new DesignomeError(
+        'Screenshot no longer matches accepted evidence: ' + source.id,
+        {
+          code: 'VISUAL_EVIDENCE_SOURCE_MISMATCH',
+        },
+      );
+    }
+    const byBounds = new Map();
+    for (const entry of regions) {
+      const region = parseRegion(
+        entry.crop,
+        decoded.source.width,
+        decoded.source.height,
+      );
+      const bounds = [region.x, region.y, region.width, region.height].join(
+        ',',
+      );
+      if (!byBounds.has(bounds)) {
+        const filename = 'visual-evidence/' + entry.id + '.png';
+        files.set(
+          filename,
+          await encodeSourceCrop(decoded.pixels, decoded.source.width, region),
+        );
+        byBounds.set(bounds, filename);
+      }
+      fragmentPaths.set(entry.id, byBounds.get(bounds));
+    }
+  }
+  return { files, fragmentPaths };
+}
+
 function manifestArtifact(manifest, relativePath, kind) {
   return manifest?.managedArtifacts?.find(
     (artifact) => artifact.path === relativePath && artifact.kind === kind,
@@ -1571,8 +1665,10 @@ async function inspectOwnedFile(
   previousManifest,
 ) {
   const absolutePath = path.join(projectRoot, relativePath);
-  const current = await readTextIfExists(absolutePath);
+  const current = await readBytesIfExists(absolutePath);
   const previous = manifestArtifact(previousManifest, relativePath, 'file');
+  const desiredChecksum = sha256(desiredContent);
+  const observedChecksum = current === null ? null : sha256(current);
   if (!previous && current !== null) {
     return {
       path: relativePath,
@@ -1581,7 +1677,7 @@ async function inspectOwnedFile(
       reason: 'Existing file is not owned by the manifest.',
       expectedOwner: 'designome',
       recordedChecksum: null,
-      observedChecksum: sha256(current),
+      observedChecksum,
       nature: 'unmanaged-file-collision',
       refusedOperations: ['overwrite'],
       safeResolutions: [
@@ -1607,7 +1703,7 @@ async function inspectOwnedFile(
       ],
     };
   }
-  if (previous && sha256(current) !== previous.sha256) {
+  if (previous && observedChecksum !== previous.sha256) {
     return {
       path: relativePath,
       kind: 'file',
@@ -1615,7 +1711,7 @@ async function inspectOwnedFile(
       reason: 'Managed file was modified outside Designome.',
       expectedOwner: 'designome',
       recordedChecksum: previous.sha256,
-      observedChecksum: sha256(current),
+      observedChecksum,
       nature: 'managed-file-modified',
       refusedOperations: ['overwrite', 'delete'],
       safeResolutions: [
@@ -1630,17 +1726,21 @@ async function inspectOwnedFile(
     action:
       current === null
         ? 'create'
-        : current === desiredContent
+        : observedChecksum === desiredChecksum
           ? 'unchanged'
           : 'update',
     content: desiredContent,
-    sha256: sha256(desiredContent),
-    observedChecksum: current === null ? null : sha256(current),
+    sha256: desiredChecksum,
+    observedChecksum,
   };
 }
 
-async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
-  for (const skill of standaloneAuditSkills) {
+async function hasStandaloneSkill(
+  projectRoot,
+  skillsDirectory,
+  standaloneSkills,
+) {
+  for (const skill of standaloneSkills) {
     const bundleManifestPath = path.join(
       projectRoot,
       skillsDirectory,
@@ -1656,6 +1756,18 @@ async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
       return true;
   }
   return false;
+}
+
+async function hasStandaloneAuditSkill(projectRoot, skillsDirectory) {
+  return hasStandaloneSkill(
+    projectRoot,
+    skillsDirectory,
+    standaloneAuditSkills,
+  );
+}
+
+async function hasStandaloneUiSkill(projectRoot, skillsDirectory) {
+  return hasStandaloneSkill(projectRoot, skillsDirectory, standaloneUiSkills);
 }
 
 async function inspectObsoleteDocumentationFiles({
@@ -1681,7 +1793,7 @@ async function inspectObsoleteDocumentationFiles({
       artifact.path,
       'obsolete documentation path',
     );
-    const current = await readTextIfExists(absolutePath);
+    const current = await readBytesIfExists(absolutePath);
     if (current === null) {
       actions.push({
         path: artifact.path,
@@ -1890,7 +2002,11 @@ async function rollbackTransaction(projectRoot, journal) {
         await fs.rm(absolutePath, { force: true });
         await removeEmptyParents(projectRoot, absolutePath);
       } else {
-        await atomicWrite(absolutePath, backup.content);
+        const content =
+          backup.encoding === 'base64'
+            ? Buffer.from(backup.content, 'base64')
+            : backup.content;
+        await atomicWrite(absolutePath, content);
       }
     } catch (error) {
       rollbackErrors.push(`${backup.path}: ${error.message}`);
@@ -1961,8 +2077,8 @@ async function prepareInstallation(plan, writeActions, transactionId) {
       }
       const stagedPath = path.join(stagingDirectory, String(index));
       await atomicWrite(stagedPath, action.content);
-      const stagedContent = await fs.readFile(stagedPath, 'utf8');
-      if (stagedContent !== action.content) {
+      const stagedContent = await fs.readFile(stagedPath);
+      if (sha256(stagedContent) !== sha256(action.content)) {
         throw new DesignomeError(
           'Prepared installation artifact failed validation',
           {
@@ -1982,7 +2098,7 @@ async function prepareInstallation(plan, writeActions, transactionId) {
 
 async function assertPlanStillCurrent(projectRoot, action) {
   const absolutePath = path.join(projectRoot, action.path);
-  const current = await readTextIfExists(absolutePath);
+  const current = await readBytesIfExists(absolutePath);
   const observed = current === null ? null : sha256(current);
   if (observed !== (action.observedChecksum ?? null)) {
     throw new DesignomeError('Target changed after installation planning', {
@@ -2002,10 +2118,10 @@ async function verifyAppliedActions(projectRoot, actions) {
   const errors = [];
   for (const action of actions) {
     const absolutePath = path.join(projectRoot, action.path);
-    const current = await readTextIfExists(absolutePath);
+    const current = await readBytesIfExists(absolutePath);
     if (action.action === 'delete') {
       if (current !== null) errors.push(`${action.path} was not deleted`);
-    } else if (current !== action.content) {
+    } else if (current === null || sha256(current) !== sha256(action.content)) {
       errors.push(`${action.path} does not match its prepared content`);
     }
   }
@@ -2221,13 +2337,38 @@ export async function planInstallation({
     integrationPolicy,
     styling,
   });
+  const { files: visualFragments, fragmentPaths } =
+    await collectVisualFragments(dna, path.dirname(resolvedDnaPath));
   const documentation = renderDocumentation({
     dna,
+    fragmentPaths,
     styling,
     integrationPolicy,
     documentationDirectory: documentationRelative,
     matrix: conceptMatrix,
   });
+  for (const [filename, bytes] of visualFragments)
+    documentation.set(filename, bytes);
+  documentation.set(
+    'checklist-review.md',
+    await fs.readFile(
+      path.join(pluginRoot, 'docs/checklist-review.md'),
+      'utf8',
+    ),
+  );
+  const checklistPath = 'vendor/checklist-design';
+  const checklistRoot = path.join(pluginRoot, 'docs', checklistPath);
+  for (const entry of await fs.readdir(checklistRoot, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) continue;
+    const absolutePath = path.join(entry.parentPath, entry.name);
+    const filename = toPosixPath(
+      path.join(checklistPath, path.relative(checklistRoot, absolutePath)),
+    );
+    documentation.set(filename, await fs.readFile(absolutePath));
+  }
   // The project-local audit skill shares the audit workflow of the unified
   // designome skill, so both always carry the same instructions.
   const projectAuditSource = path.join(
@@ -2278,6 +2419,34 @@ export async function planInstallation({
       ),
     ],
   ]);
+  const projectUiSource = path.join(
+    pluginRoot,
+    'skill-sources',
+    'designome-ui',
+  );
+  const projectUiReferences = path.join(projectUiSource, 'references');
+  const uiSkill = new Map([
+    [
+      'SKILL.md',
+      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
+    ],
+    [
+      'agents/openai.yaml',
+      await fs.readFile(
+        path.join(projectUiSource, 'agents', 'openai.yaml'),
+        'utf8',
+      ),
+    ],
+  ]);
+  const projectUiReferenceFiles = (await fs.readdir(projectUiReferences))
+    .filter((filename) => filename.endsWith('.md'))
+    .sort();
+  for (const filename of projectUiReferenceFiles) {
+    uiSkill.set(
+      `references/${filename}`,
+      await fs.readFile(path.join(projectUiReferences, filename), 'utf8'),
+    );
+  }
   const instructionFiles = await discoverInstructionFiles(
     projectRoot,
     resolvedCssEntry,
@@ -2356,6 +2525,30 @@ export async function planInstallation({
     )
       continue;
     for (const [filename, content] of auditSkill) {
+      if (target.excludedFiles.has(filename)) continue;
+      actions.push(
+        await inspectOwnedFile(
+          projectRoot,
+          toPosixPath(path.join(target.directory, filename)),
+          content,
+          previousManifest,
+        ),
+      );
+    }
+  }
+  for (const target of uiSkillTargets) {
+    // Preserve a standalone designome-ui distribution owned by the user's
+    // skill installer. Once exported by Designome, keep managing the local
+    // copy so reinstall and verification remain deterministic.
+    const previouslyExported = previousManifest?.managedArtifacts?.some(
+      (artifact) => artifact.path === `${target.directory}/SKILL.md`,
+    );
+    if (
+      !previouslyExported &&
+      (await hasStandaloneUiSkill(projectRoot, target.skillsDirectory))
+    )
+      continue;
+    for (const [filename, content] of uiSkill) {
       if (target.excludedFiles.has(filename)) continue;
       actions.push(
         await inspectOwnedFile(
@@ -2622,9 +2815,11 @@ export async function installDesignDna(options) {
       }
       await assertPlanStillCurrent(plan.projectRoot, action);
       journal.currentAction = action.path;
+      const previousBytes = await readBytesIfExists(absolutePath);
       journal.backups.push({
         path: action.path,
-        content: await readTextIfExists(absolutePath),
+        content: previousBytes?.toString('base64') ?? null,
+        encoding: 'base64',
       });
       await writeTransactionJournal(plan.projectRoot, journal);
       if (options.failureInjection === 'apply' && index === 1) {
@@ -2633,10 +2828,7 @@ export async function installDesignDna(options) {
       if (action.action === 'delete') {
         await fs.rm(absolutePath, { force: true });
       } else {
-        await atomicWrite(
-          absolutePath,
-          await fs.readFile(action.stagedPath, 'utf8'),
-        );
+        await atomicWrite(absolutePath, await fs.readFile(action.stagedPath));
       }
       if (action.kind !== 'manifest') appliedBeforeManifest.push(action);
     }
@@ -2749,7 +2941,7 @@ export async function verifyInstallation({ projectPath }) {
       errors.push(`Unsafe managed artifact path: ${String(artifact.path)}`);
       continue;
     }
-    const content = await readTextIfExists(absolutePath);
+    const content = await readBytesIfExists(absolutePath);
     if (content === null) {
       errors.push(`Managed artifact is missing: ${artifact.path}`);
       continue;
@@ -2761,7 +2953,7 @@ export async function verifyInstallation({ projectPath }) {
     }
     if (artifact.kind === 'block') {
       const block = inspectManagedBlock(
-        content,
+        content.toString('utf8'),
         artifact.startMarker,
         artifact.endMarker,
       );

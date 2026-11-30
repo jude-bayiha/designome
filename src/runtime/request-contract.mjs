@@ -74,6 +74,7 @@ const uiKitPreferences = new Set(['auto', 'none', 'shadcn']);
 const auditModes = new Set(['report', 'repair']);
 const auditProviders = new Set([
   'auto',
+  'external-browser',
   'in-app-browser',
   'existing-playwright',
   'managed-playwright',

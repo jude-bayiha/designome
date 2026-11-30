@@ -36,6 +36,10 @@ The current helper exposes the plan as JSON on standard output. The invoking ski
 
 ## Project-local design documentation
 
+The installer also ships the Checklist Design procedure and offline catalogue under the generated documentation directory. They are checksum-managed alongside the projected DNA documents and support the required post-generation review.
+
+An accepted v0.3 evidence entry can include an optional `crop` in `x,y,width,height` source pixels. The installer verifies the source screenshot hash and dimensions, extracts the checked region, and stages the PNG under `visual-evidence/` inside the documentation directory. The design brief links each evidence ID to its fragment and explains how to inspect it. Identical bounds from the same source share one file. Fragments participate in checksum verification, conflict detection, rollback, and obsolete-document cleanup. The source screenshot must be accessible at install time. A DNA without crop markers installs the textual dossier by itself.
+
 Installation writes human-readable documentation inside the target repository. The default directory is `docs/designome`; repository instructions may select another visible project-relative directory with `--docs-dir`. The v0.3 concept matrix owns a versioned, mandatory projection. The installer always writes a compact design brief as `README.md` plus all 51 projected documents (52 files total). The brief is the entry point: it lists every signature quality, token, rule, component, calibration bound and unknown with its epistemic status, scope, exceptions and evidence references, and a "What the screenshots show" section with every evidence region and its visible summary. It also carries token relationships, rule rationale and dependencies, component part constraints and variant conditions, so it is the only file a generator must read in full. On a real three-region extraction it weighed 88 KB. Confidence, routing, coverage and validation details stay in the topic files, where each token, rule, component and fidelity contract is rendered in full once, in its home file, and every other file that routes it carries one line with its value or statement and a link to that home. The same extraction's dossier fell from 2.4 MB to 0.84 MB with no field lost:
 
 ```text
@@ -111,7 +115,20 @@ Precedence never authorizes deletion or silent rewriting of existing documentati
 
 Installation also exports the project-local `designome-audit` skill to both `.agents/skills/designome-audit` and `.claude/skills/designome-audit`. Codex and Claude Code sessions started inside the target repository can therefore discover the audit workflow without relying on global plugin discovery. Its instructions are the audit workflow of the `designome` skill. Both copies have the same instructions, contract, and references; only the Codex copy carries the Codex-specific `agents/openai.yaml` metadata. Each copy is a checksum-managed artifact. A host directory that already holds a standalone `designome` skill receives no copy, because that skill already provides the audit operation; see [the distribution contract](skill-distribution.md). The exported skill resolves the accepted Design DNA and generated documentation from the project; it never treats implementation code as screenshot evidence.
 
-An independently installed [standalone audit distribution](skill-distribution.md) remains owned by the skill manager and is preserved when its bundle marker is present and its entry point is not already DNA-managed. DNA installation does not downgrade it to the lightweight export or claim its files in the DNA manifest. Existing DNA-managed skill conflicts still require resolution.
+Installation also exports `designome-ui` to `.agents/skills/designome-ui` and
+`.claude/skills/designome-ui`. This project-local skill makes the task-first
+component decision, self-contained quality-domain passes, host-neutral rendered
+inspection, repeatable browser automation when available, stress states,
+responsive checks, final Checklist Design review, and evidence-based quality
+gate mandatory for every affected screen and primary flow. It never requires T3
+Code or another named agent product. It carries attributed component-selection
+references and records rejected alternatives instead of selecting primitives
+from resemblance alone. A
+recognized standalone `designome-ui` distribution remains owned by the skill
+manager and is not overwritten. Once exported, each copy is checksum-managed by
+the DNA installation; only the Codex copy includes `agents/openai.yaml`.
+
+An independently installed [standalone audit or UI distribution](skill-distribution.md) remains owned by the skill manager and is preserved when its bundle marker is present and its entry point is not already DNA-managed. DNA installation does not downgrade it to the lightweight export or claim its files in the DNA manifest. Existing DNA-managed skill conflicts still require resolution.
 
 The installer creates `.designome/audit.config.json` once as a project-owned starting point. Projects may change the URL, routes, viewports, scenarios, LTR or RTL directions, flows, requested audit layers, and output directory without triggering a managed-file conflict. Verification requires the file to remain present but never rewrites its contents.
 

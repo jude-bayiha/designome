@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Designome UI'
+  short_description: 'Build and verify UI from installed Design DNA'
+  default_prompt: 'Use $designome-ui to build and verify this interface from its installed Design DNA.'
