@@ -126,6 +126,22 @@ test('generated skills are current and contain no nested discoverable skills or 
         'scripts/runtime/skill-sources/designome-ui/references/visual-quality.md',
       ),
     );
+    assert.match(
+      files
+        .get(
+          'scripts/runtime/skill-sources/designome-ui/references/visual-quality.md',
+        )
+        .toString(),
+      /Rethink Sans Variable/u,
+    );
+    assert.match(
+      files
+        .get(
+          'scripts/runtime/skill-sources/designome-ui/references/visual-quality.md',
+        )
+        .toString(),
+      /0\.9375rem.*15 CSS pixels/u,
+    );
   }
 });
 
