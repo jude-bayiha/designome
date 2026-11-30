@@ -36,6 +36,16 @@ or unreachable action.
 
 ## Typography
 
+The person's request and the installed Design DNA remain authoritative. When
+both leave the font family and application base size unknown, use locally loaded
+Rethink Sans Variable as the proposed product fallback and set the application
+UI base to `0.9375rem` (15 CSS pixels at the standard browser root). Install the
+face through the project's package manager or approved font pipeline rather
+than assuming a remote CDN is available. Do not apply this fallback to a serif,
+monospace, or other character evidenced by the DNA. Verify the computed family
+and size in the rendered browser. Keep mobile form controls at 16 CSS pixels or
+an equivalent accessible treatment so iOS does not zoom the page.
+
 1. Use a compact semantic type scale. Each role owns size, line height, weight,
    case, and measure; do not style isolated tags until the hierarchy emerges.
 2. Load the faces and weights the interface actually uses. Check the computed

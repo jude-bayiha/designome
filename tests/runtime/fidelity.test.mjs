@@ -299,6 +299,9 @@ test('the dossier README is a compact brief that names every accepted artifact',
     /backdrop, padding, frame or drop shadow, is not part of the design/u,
   );
   assert.ok(brief.includes('The typeface follows the observed character.'));
+  assert.ok(brief.includes('locally loaded Rethink Sans Variable'));
+  assert.ok(brief.includes('`0.9375rem` (15 CSS pixels'));
+  assert.ok(brief.includes('Keep mobile form controls at 16 CSS pixels'));
   for (const guardrail of [
     'A measured ratio is never capped away.',
     'Faint cues are built, not dropped.',
