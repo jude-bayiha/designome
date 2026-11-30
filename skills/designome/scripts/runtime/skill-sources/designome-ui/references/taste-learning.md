@@ -3,6 +3,16 @@
 Durable taste rules come from user corrections and confirmed decisions, not
 from the agent's preferences or one benchmark screenshot.
 
+Run this pass after every generated or materially revised interface. It is
+never silently not applicable. First review the complete available conversation
+for user corrections and confirmations. Then create
+`.designome/taste-ledger.json` with one of two honest outcomes:
+
+- confirmed corrections were found, preserved, classified, and processed; or
+- no confirmed correction was found after review.
+
+The second outcome is valid evidence. Omitting the pass is not.
+
 ## Collect and classify
 
 For each correction, preserve the user's words or exact diff, the implementation
@@ -38,3 +48,7 @@ mechanically detectable, while retaining a short human-readable reason.
 Implementation fixes and taste-rule persistence are separate actions. A UI task
 may apply an authorized correction immediately, but it does not silently create
 a universal rule from that correction.
+
+Keep agent-originated improvement ideas separate with `status: proposed`. They
+cannot be used to claim that the user's taste was learned, and they cannot be
+persisted as user taste without confirmation.

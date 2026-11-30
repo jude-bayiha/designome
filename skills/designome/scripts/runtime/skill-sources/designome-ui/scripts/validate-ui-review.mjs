@@ -42,13 +42,58 @@ const alwaysApplicable = new Set([
   'break-ui',
   'frontend-testing-debugging',
   'better-interface',
+  'learn-taste',
   'checklist-design',
 ]);
+
+const applicationDispositions = new Set([
+  'changed',
+  'verified-no-change',
+  'not-applicable',
+]);
+
+const comparisonDimensions = [
+  'composition',
+  'product-intelligence',
+  'visual-finish',
+  'usability',
+  'robustness',
+];
+
+const remediationKinds = new Set([
+  'local-repair',
+  'structural-rework',
+  'verification-gap',
+]);
+
+const remediationStatuses = new Set(['pending', 'unresolved-after-attempt']);
 
 const allowedFacilities = new Set([
   'built-in-browser',
   'playwright',
   'equivalent-browser',
+]);
+
+const cardinalityRegimes = [
+  'empty',
+  'single',
+  'few',
+  'typical',
+  'many',
+  'extreme',
+];
+
+const brandLockupStatuses = new Set([
+  'single-line',
+  'functional-secondary-line',
+  'not-applicable',
+]);
+
+const functionalIdentityRoles = new Set([
+  'workspace',
+  'organization',
+  'environment',
+  'account',
 ]);
 
 const inventoryRelativePath = 'references/method-inventory.json';
@@ -463,7 +508,6 @@ function methodShouldApply(id, scope) {
     return ['react', 'next', 'next.js'].includes(
       String(scope.framework ?? '').toLowerCase(),
     );
-  if (id === 'learn-taste') return scope.userCorrectionsPresent === true;
   return false;
 }
 
@@ -652,6 +696,525 @@ async function validateSource(
   }
 }
 
+const normalizedText = (value) =>
+  String(value ?? '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+
+function methodSourcePaths(source) {
+  if (!isRecord(source)) return [];
+  if (source.kind === 'bundled-full')
+    return [...arrayValue(source.files), ...arrayValue(source.selectedFiles)]
+      .map((file) => file?.path)
+      .filter(nonEmpty);
+  return nonEmpty(source.path) ? [source.path] : [];
+}
+
+async function validateMethodApplications({
+  projectRoot,
+  method,
+  scope,
+  evidenceById,
+  location,
+  errors,
+}) {
+  const applications = Array.isArray(method.applications)
+    ? method.applications
+    : [];
+  if (!Array.isArray(method.applications) || applications.length === 0) {
+    errors.push(`${location}.applications must be a non-empty array`);
+    return;
+  }
+  const sourcePaths = [...new Set(methodSourcePaths(method.source))];
+  const allowedPaths = new Set(sourcePaths);
+  const covered = new Set();
+  const sourceCache = new Map();
+
+  for (const [index, application] of applications.entries()) {
+    const applicationLocation = `${location}.applications[${index}]`;
+    if (!isRecord(application)) {
+      errors.push(`${applicationLocation} must be an object`);
+      continue;
+    }
+    if (!scope.screens.includes(application.screen))
+      errors.push(`${applicationLocation}.screen must name a scoped screen`);
+    if (!applicationDispositions.has(application.disposition))
+      errors.push(`${applicationLocation}.disposition is invalid`);
+    if (!nonEmpty(application.decision))
+      errors.push(`${applicationLocation}.decision is required`);
+
+    const sourceRef = application.sourceRef;
+    if (
+      !isRecord(sourceRef) ||
+      !nonEmpty(sourceRef.path) ||
+      !Number.isInteger(sourceRef.lineStart) ||
+      !Number.isInteger(sourceRef.lineEnd) ||
+      sourceRef.lineStart < 1 ||
+      sourceRef.lineEnd < sourceRef.lineStart ||
+      !nonEmpty(sourceRef.quote)
+    ) {
+      errors.push(
+        `${applicationLocation}.sourceRef requires an inventoried path, positive line range, and exact quote`,
+      );
+    } else if (!allowedPaths.has(sourceRef.path)) {
+      errors.push(
+        `${applicationLocation}.sourceRef.path must reference a source file read for this method`,
+      );
+    } else {
+      let sourceText = sourceCache.get(sourceRef.path);
+      if (sourceText === undefined) {
+        const absolute = safeProjectPath(
+          projectRoot,
+          sourceRef.path,
+          `${applicationLocation}.sourceRef.path`,
+          errors,
+        );
+        try {
+          sourceText = absolute ? await fs.readFile(absolute, 'utf8') : null;
+        } catch (error) {
+          errors.push(
+            `${applicationLocation}.sourceRef.path could not be read: ${error.message}`,
+          );
+          sourceText = null;
+        }
+        sourceCache.set(sourceRef.path, sourceText);
+      }
+      if (sourceText !== null) {
+        const lines = sourceText.split(/\r?\n/u);
+        if (sourceRef.lineEnd > lineCount(sourceText))
+          errors.push(
+            `${applicationLocation}.sourceRef.lineEnd exceeds the source line count`,
+          );
+        else {
+          const cited = lines
+            .slice(sourceRef.lineStart - 1, sourceRef.lineEnd)
+            .join('\n');
+          if (!normalizedText(cited).includes(normalizedText(sourceRef.quote)))
+            errors.push(
+              `${applicationLocation}.sourceRef.quote is not present in the cited line range`,
+            );
+        }
+      }
+      covered.add(`${application.screen}\0${sourceRef.path}`);
+    }
+
+    if (application.disposition === 'not-applicable') {
+      if (
+        !nonEmpty(application.reason) ||
+        normalizedText(application.reason).length < 20 ||
+        /^(?:n\/?a|none|not applicable)$/iu.test(
+          normalizedText(application.reason),
+        )
+      )
+        errors.push(
+          `${applicationLocation}.reason must explain concrete screen-level non-applicability`,
+        );
+    } else {
+      const refs = stringArray(
+        application.evidenceRefs,
+        `${applicationLocation}.evidenceRefs`,
+        errors,
+        { nonEmptyArray: true },
+      );
+      for (const ref of refs) {
+        const evidence = evidenceById.get(ref);
+        if (!evidence)
+          errors.push(
+            `${applicationLocation}.evidenceRefs contains unknown ${ref}`,
+          );
+        else if (evidence.screen !== application.screen)
+          errors.push(
+            `${applicationLocation}.evidenceRefs must cover ${application.screen}`,
+          );
+      }
+    }
+
+    const implementationRefs = stringArray(
+      application.implementationRefs ?? [],
+      `${applicationLocation}.implementationRefs`,
+      errors,
+      { nonEmptyArray: application.disposition === 'changed' },
+    );
+    for (const [refIndex, ref] of implementationRefs.entries()) {
+      const absolute = safeProjectPath(
+        projectRoot,
+        ref,
+        `${applicationLocation}.implementationRefs[${refIndex}]`,
+        errors,
+      );
+      if (!absolute) continue;
+      try {
+        await fs.access(absolute);
+      } catch (error) {
+        errors.push(
+          `${applicationLocation}.implementationRefs[${refIndex}] could not be read: ${error.message}`,
+        );
+      }
+    }
+  }
+
+  for (const screen of scope.screens)
+    for (const sourcePath of sourcePaths)
+      if (!covered.has(`${screen}\0${sourcePath}`))
+        errors.push(
+          `${location}.applications does not apply source ${sourcePath} to screen ${screen}`,
+        );
+}
+
+async function validateTasteLedger(
+  projectRoot,
+  taste,
+  evidenceIds,
+  scope,
+  errors,
+) {
+  if (!isRecord(taste)) {
+    errors.push('taste-ledger must be an object');
+    return;
+  }
+  if (taste.schemaVersion !== '1.0.0')
+    errors.push('taste-ledger.schemaVersion must equal 1.0.0');
+  const review = taste.conversationReview;
+  if (
+    !isRecord(review) ||
+    review.status !== 'complete' ||
+    typeof review.confirmedCorrectionsPresent !== 'boolean' ||
+    !nonEmpty(review.summary)
+  )
+    errors.push(
+      'taste-ledger.conversationReview requires complete status, a correction boolean, and summary',
+    );
+  const corrections = Array.isArray(taste.corrections) ? taste.corrections : [];
+  if (!Array.isArray(taste.corrections))
+    errors.push('taste-ledger.corrections must be an array');
+  if (review?.confirmedCorrectionsPresent === true && corrections.length === 0)
+    errors.push(
+      'taste-ledger.corrections must record every confirmed correction',
+    );
+  if (review?.confirmedCorrectionsPresent === false && corrections.length > 0)
+    errors.push(
+      'taste-ledger.corrections must be empty when no correction was confirmed',
+    );
+  if (
+    typeof scope.userCorrectionsPresent === 'boolean' &&
+    typeof review?.confirmedCorrectionsPresent === 'boolean' &&
+    scope.userCorrectionsPresent !== review.confirmedCorrectionsPresent
+  )
+    errors.push(
+      'taste-ledger confirmation status must match ui-review-ledger.scope.userCorrectionsPresent',
+    );
+
+  const correctionIds = new Set();
+  for (const [index, correction] of corrections.entries()) {
+    const location = `taste-ledger.corrections[${index}]`;
+    if (!isRecord(correction) || !nonEmpty(correction.id)) {
+      errors.push(`${location}.id is required`);
+      continue;
+    }
+    if (correctionIds.has(correction.id))
+      errors.push(`${location}.id is duplicated`);
+    correctionIds.add(correction.id);
+    if (
+      !isRecord(correction.source) ||
+      !['user-quote', 'user-edit', 'user-confirmation'].includes(
+        correction.source.kind,
+      ) ||
+      !nonEmpty(correction.source.text) ||
+      !nonEmpty(correction.source.reference)
+    )
+      errors.push(`${location}.source must preserve confirmed user evidence`);
+    for (const field of [
+      'rejected',
+      'accepted',
+      'reason',
+      'rule',
+      'destination',
+    ])
+      if (!nonEmpty(correction[field]))
+        errors.push(`${location}.${field} is required`);
+    if (
+      !['user-provided', 'inferred-confirmed'].includes(correction.reasonStatus)
+    )
+      errors.push(`${location}.reasonStatus is invalid`);
+    if (!['component-class', 'project'].includes(correction.scope))
+      errors.push(`${location}.scope is invalid`);
+    if (
+      !['persisted', 'check-added', 'conflict', 'skipped'].includes(
+        correction.disposition,
+      )
+    )
+      errors.push(`${location}.disposition is invalid`);
+    const refs = stringArray(
+      correction.evidenceRefs,
+      `${location}.evidenceRefs`,
+      errors,
+      { nonEmptyArray: true },
+    );
+    for (const ref of refs)
+      if (!evidenceIds.has(ref))
+        errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+    if (
+      correction.disposition === 'persisted' ||
+      correction.disposition === 'check-added'
+    ) {
+      const destination = safeProjectPath(
+        projectRoot,
+        correction.destination.split('#')[0],
+        `${location}.destination`,
+        errors,
+      );
+      if (destination) {
+        try {
+          await fs.access(destination);
+        } catch (error) {
+          errors.push(
+            `${location}.destination could not be read: ${error.message}`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const [index, suggestion] of arrayValue(
+    taste.agentSuggestions,
+  ).entries())
+    if (!isRecord(suggestion) || suggestion.status !== 'proposed')
+      errors.push(
+        `taste-ledger.agentSuggestions[${index}] must remain proposed until user confirmation`,
+      );
+}
+
+async function validateQualityComparison(
+  projectRoot,
+  comparison,
+  evidenceById,
+  errors,
+) {
+  if (!isRecord(comparison)) {
+    errors.push('ui-review-ledger.qualityComparison must be an object');
+    return 'incomplete';
+  }
+  if (!['standalone', 'champion-challenger'].includes(comparison.mode))
+    errors.push('ui-review-ledger.qualityComparison.mode is invalid');
+  if (comparison.mode === 'standalone') {
+    if (!nonEmpty(comparison.reason))
+      errors.push('ui-review-ledger.qualityComparison.reason is required');
+    if (comparison.verdict !== 'not-compared')
+      errors.push(
+        'ui-review-ledger.qualityComparison.verdict must equal not-compared in standalone mode',
+      );
+    return 'complete';
+  }
+
+  if (
+    !isRecord(comparison.reviewer) ||
+    comparison.reviewer.independent !== true
+  )
+    errors.push(
+      'ui-review-ledger.qualityComparison.reviewer must be independent from generation',
+    );
+  const baseline = comparison.baseline;
+  if (!isRecord(baseline) || !nonEmpty(baseline.name))
+    errors.push('ui-review-ledger.qualityComparison.baseline.name is required');
+  const artifacts = arrayValue(baseline?.artifacts);
+  if (artifacts.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison.baseline.artifacts must not be empty',
+    );
+  for (const [index, artifact] of artifacts.entries())
+    await verifyArtifact(
+      projectRoot,
+      artifact,
+      `ui-review-ledger.qualityComparison.baseline.artifacts[${index}]`,
+      errors,
+      { requireImage: true },
+    );
+
+  const dimensions = Array.isArray(comparison.dimensions)
+    ? comparison.dimensions
+    : [];
+  const byId = new Map();
+  for (const [index, dimension] of dimensions.entries()) {
+    const location = `ui-review-ledger.qualityComparison.dimensions[${index}]`;
+    if (!isRecord(dimension) || !comparisonDimensions.includes(dimension.id)) {
+      errors.push(`${location}.id is invalid`);
+      continue;
+    }
+    if (byId.has(dimension.id)) errors.push(`${location}.id is duplicated`);
+    byId.set(dimension.id, dimension);
+    if (!['better', 'equal', 'worse', 'incomplete'].includes(dimension.verdict))
+      errors.push(`${location}.verdict is invalid`);
+    if (!nonEmpty(dimension.finding))
+      errors.push(`${location}.finding is required`);
+    const basis = dimension.basis;
+    if (
+      !isRecord(basis) ||
+      !['rendered-quality', 'shared-task', 'target-requirement'].includes(
+        basis.kind,
+      ) ||
+      !nonEmpty(basis.statement)
+    ) {
+      errors.push(
+        `${location}.basis must name rendered-quality, shared-task, or target-requirement with a statement`,
+      );
+    } else {
+      if (
+        dimension.id === 'product-intelligence' &&
+        !['shared-task', 'target-requirement'].includes(basis.kind)
+      )
+        errors.push(
+          `${location}.basis must bind product-intelligence to the target task rather than champion feature parity`,
+        );
+      if (['shared-task', 'target-requirement'].includes(basis.kind)) {
+        const sourceRef = basis.sourceRef;
+        if (
+          !isRecord(sourceRef) ||
+          !nonEmpty(sourceRef.path) ||
+          !Number.isInteger(sourceRef.lineStart) ||
+          !Number.isInteger(sourceRef.lineEnd) ||
+          sourceRef.lineStart < 1 ||
+          sourceRef.lineEnd < sourceRef.lineStart ||
+          !nonEmpty(sourceRef.quote)
+        ) {
+          errors.push(
+            `${location}.basis.sourceRef requires a project-relative target requirement, positive line range, and exact quote`,
+          );
+        } else {
+          const absolute = safeProjectPath(
+            projectRoot,
+            sourceRef.path,
+            `${location}.basis.sourceRef.path`,
+            errors,
+          );
+          let text = null;
+          try {
+            text = absolute ? await fs.readFile(absolute, 'utf8') : null;
+          } catch (error) {
+            errors.push(
+              `${location}.basis.sourceRef.path could not be read: ${error.message}`,
+            );
+          }
+          if (text !== null) {
+            const lines = text.split(/\r?\n/u);
+            if (sourceRef.lineEnd > lineCount(text))
+              errors.push(
+                `${location}.basis.sourceRef.lineEnd exceeds the source line count`,
+              );
+            else {
+              const cited = lines
+                .slice(sourceRef.lineStart - 1, sourceRef.lineEnd)
+                .join('\n');
+              if (
+                !normalizedText(cited).includes(normalizedText(sourceRef.quote))
+              )
+                errors.push(
+                  `${location}.basis.sourceRef.quote is not present in the cited target requirement`,
+                );
+            }
+          }
+        }
+      }
+    }
+    const refs = stringArray(
+      dimension.evidenceRefs,
+      `${location}.evidenceRefs`,
+      errors,
+      { nonEmptyArray: true },
+    );
+    for (const ref of refs)
+      if (!evidenceById.has(ref))
+        errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+
+    if (['worse', 'incomplete'].includes(dimension.verdict)) {
+      const remediation = dimension.remediation;
+      if (
+        !isRecord(remediation) ||
+        !remediationKinds.has(remediation.kind) ||
+        !remediationStatuses.has(remediation.status) ||
+        !nonEmpty(remediation.action) ||
+        !Number.isInteger(remediation.attempts) ||
+        remediation.attempts < 0
+      ) {
+        errors.push(
+          `${location}.remediation must classify the issue, name the corrective action, track pending or unresolved-after-attempt status, and count attempts`,
+        );
+      } else {
+        if (
+          remediation.status === 'unresolved-after-attempt' &&
+          remediation.attempts < 1
+        )
+          errors.push(
+            `${location}.remediation cannot be unresolved-after-attempt before a corrective attempt`,
+          );
+        if (
+          remediation.status === 'unresolved-after-attempt' &&
+          !nonEmpty(remediation.blocker)
+        )
+          errors.push(
+            `${location}.remediation.blocker is required after an unresolved corrective attempt`,
+          );
+      }
+    } else if (dimension.remediation !== undefined) {
+      errors.push(
+        `${location}.remediation is allowed only for worse or incomplete dimensions`,
+      );
+    }
+  }
+  for (const dimension of comparisonDimensions)
+    if (!byId.has(dimension))
+      errors.push(
+        `ui-review-ledger.qualityComparison.dimensions is missing ${dimension}`,
+      );
+  if (
+    ![
+      'surpasses',
+      'repair-required',
+      'does-not-surpass',
+      'incomplete',
+    ].includes(comparison.verdict)
+  )
+    errors.push('ui-review-ledger.qualityComparison.verdict is invalid');
+  const verdicts = [...byId.values()].map((dimension) => dimension.verdict);
+  const unresolved = [...byId.values()].filter((dimension) =>
+    ['worse', 'incomplete'].includes(dimension.verdict),
+  );
+  const pendingRepairs = unresolved.filter(
+    (dimension) => dimension.remediation?.status === 'pending',
+  );
+  if (
+    comparison.verdict === 'surpasses' &&
+    (verdicts.includes('worse') ||
+      verdicts.includes('incomplete') ||
+      !verdicts.includes('better'))
+  )
+    errors.push(
+      'ui-review-ledger.qualityComparison cannot claim surpasses without an evidenced improvement and no regression',
+    );
+  if (
+    comparison.verdict === 'repair-required' &&
+    (unresolved.length === 0 || pendingRepairs.length === 0)
+  )
+    errors.push(
+      'ui-review-ledger.qualityComparison repair-required needs at least one pending worse or incomplete dimension',
+    );
+  if (comparison.verdict === 'does-not-surpass' && pendingRepairs.length > 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison cannot terminate while a corrective repair remains pending',
+    );
+  if (comparison.verdict === 'does-not-surpass' && unresolved.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison does-not-surpass requires an evidenced unresolved dimension',
+    );
+  if (comparison.verdict === 'incomplete' && unresolved.length === 0)
+    errors.push(
+      'ui-review-ledger.qualityComparison incomplete needs an incomplete dimension',
+    );
+
+  if (comparison.verdict === 'surpasses') return 'complete';
+  if (comparison.verdict === 'repair-required') return 'repair-required';
+  return 'incomplete';
+}
+
 function validateScope(scope, errors) {
   if (!isRecord(scope)) {
     errors.push('ui-review-ledger.scope must be an object');
@@ -707,7 +1270,178 @@ function validateScope(scope, errors) {
       );
     } else validViewports.push(viewport);
   }
-  return { ...scope, screens, flows, states, viewports: validViewports };
+
+  const brandLockup = scope.brandLockup;
+  if (!isRecord(brandLockup)) {
+    errors.push('ui-review-ledger.scope.brandLockup must be an object');
+  } else {
+    if (!brandLockupStatuses.has(brandLockup.status))
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.status must be single-line, functional-secondary-line, or not-applicable',
+      );
+    if (!nonEmpty(brandLockup.reason))
+      errors.push('ui-review-ledger.scope.brandLockup.reason is required');
+    if (
+      brandLockup.status !== 'not-applicable' &&
+      !nonEmpty(brandLockup.evidenceRef)
+    )
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.evidenceRef is required for a rendered lockup',
+      );
+    if (
+      brandLockup.status === 'functional-secondary-line' &&
+      !functionalIdentityRoles.has(brandLockup.functionalRole)
+    )
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.functionalRole must be workspace, organization, environment, or account',
+      );
+  }
+
+  const collectionReview = scope.collectionReview;
+  const validCollections = [];
+  if (!isRecord(collectionReview)) {
+    errors.push('ui-review-ledger.scope.collectionReview must be an object');
+  } else {
+    if (
+      !['applicable', 'not-applicable'].includes(collectionReview.applicability)
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.applicability must be applicable or not-applicable',
+      );
+    if (!nonEmpty(collectionReview.reason))
+      errors.push('ui-review-ledger.scope.collectionReview.reason is required');
+    const collections = Array.isArray(collectionReview.collections)
+      ? collectionReview.collections
+      : [];
+    if (!Array.isArray(collectionReview.collections))
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must be an array',
+      );
+    if (
+      collectionReview.applicability === 'applicable' &&
+      collections.length === 0
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must not be empty when applicable',
+      );
+    if (
+      collectionReview.applicability === 'not-applicable' &&
+      collections.length > 0
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must be empty when not applicable',
+      );
+    const ids = new Set();
+    for (const [index, collection] of collections.entries()) {
+      const location = `ui-review-ledger.scope.collectionReview.collections[${index}]`;
+      if (!isRecord(collection) || !nonEmpty(collection.id)) {
+        errors.push(`${location}.id is required`);
+        continue;
+      }
+      if (ids.has(collection.id)) errors.push(`${location}.id is duplicated`);
+      ids.add(collection.id);
+      for (const field of ['screen', 'task', 'presentation', 'growthStrategy'])
+        if (!nonEmpty(collection[field]))
+          errors.push(`${location}.${field} is required`);
+      const cases = Array.isArray(collection.cases) ? collection.cases : [];
+      if (!Array.isArray(collection.cases))
+        errors.push(`${location}.cases must be an array`);
+      const byRegime = new Map();
+      for (const [caseIndex, item] of cases.entries()) {
+        const caseLocation = `${location}.cases[${caseIndex}]`;
+        if (!isRecord(item) || !cardinalityRegimes.includes(item.regime)) {
+          errors.push(`${caseLocation}.regime is invalid`);
+          continue;
+        }
+        if (byRegime.has(item.regime))
+          errors.push(`${caseLocation}.regime is duplicated`);
+        byRegime.set(item.regime, item);
+        if (!Number.isInteger(item.count) || item.count < 0)
+          errors.push(`${caseLocation}.count must be a non-negative integer`);
+        if (!nonEmpty(item.evidenceRef))
+          errors.push(`${caseLocation}.evidenceRef is required`);
+      }
+      for (const regime of cardinalityRegimes)
+        if (!byRegime.has(regime))
+          errors.push(`${location}.cases is missing ${regime}`);
+      const counts = cardinalityRegimes.map(
+        (regime) => byRegime.get(regime)?.count,
+      );
+      if (counts[0] !== undefined && counts[0] !== 0)
+        errors.push(`${location}.cases empty count must equal 0`);
+      if (counts[1] !== undefined && counts[1] !== 1)
+        errors.push(`${location}.cases single count must equal 1`);
+      for (let countIndex = 2; countIndex < counts.length; countIndex += 1)
+        if (
+          Number.isInteger(counts[countIndex - 1]) &&
+          Number.isInteger(counts[countIndex]) &&
+          counts[countIndex] <= counts[countIndex - 1]
+        )
+          errors.push(
+            `${location}.cases counts must increase from few through extreme`,
+          );
+      validCollections.push({ ...collection, cases });
+    }
+  }
+  return {
+    ...scope,
+    screens,
+    flows,
+    states,
+    viewports: validViewports,
+    brandLockup,
+    collectionReview: isRecord(collectionReview)
+      ? { ...collectionReview, collections: validCollections }
+      : collectionReview,
+  };
+}
+
+function validateScopeEvidence(scope, evidenceById, errors) {
+  const brandLockup = scope.brandLockup;
+  if (
+    isRecord(brandLockup) &&
+    brandLockup.status !== 'not-applicable' &&
+    nonEmpty(brandLockup.evidenceRef) &&
+    !evidenceById.has(brandLockup.evidenceRef)
+  )
+    errors.push(
+      `ui-review-ledger.scope.brandLockup.evidenceRef contains unknown ${brandLockup.evidenceRef}`,
+    );
+
+  for (const [collectionIndex, collection] of arrayValue(
+    scope.collectionReview?.collections,
+  ).entries()) {
+    const location = `ui-review-ledger.scope.collectionReview.collections[${collectionIndex}]`;
+    if (!scope.screens.includes(collection.screen))
+      errors.push(`${location}.screen must name a scoped screen`);
+    for (const [caseIndex, item] of arrayValue(collection.cases).entries()) {
+      const caseLocation = `${location}.cases[${caseIndex}]`;
+      if (!nonEmpty(item.evidenceRef)) continue;
+      const row = evidenceById.get(item.evidenceRef);
+      if (!row) {
+        errors.push(
+          `${caseLocation}.evidenceRef contains unknown ${item.evidenceRef}`,
+        );
+        continue;
+      }
+      if (row.screen !== collection.screen)
+        errors.push(
+          `${caseLocation}.evidenceRef must cover ${collection.screen}`,
+        );
+      if (row.collectionRef !== collection.id)
+        errors.push(
+          `${caseLocation}.evidenceRef must bind collectionRef ${collection.id}`,
+        );
+      if (
+        !isRecord(row.cardinality) ||
+        row.cardinality.regime !== item.regime ||
+        row.cardinality.count !== item.count
+      )
+        errors.push(
+          `${caseLocation}.evidenceRef must bind cardinality ${item.regime} at count ${item.count}`,
+        );
+    }
+  }
 }
 
 async function validateLedger(
@@ -719,10 +1453,14 @@ async function validateLedger(
 ) {
   if (!isRecord(ledger)) {
     errors.push('ui-review-ledger must be an object');
-    return { evidenceIds: new Set(), scope: {} };
+    return {
+      evidenceIds: new Set(),
+      scope: {},
+      workflowStatus: 'incomplete',
+    };
   }
-  if (ledger.schemaVersion !== '1.1.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.1.0');
+  if (ledger.schemaVersion !== '1.4.0')
+    errors.push('ui-review-ledger.schemaVersion must equal 1.4.0');
   if (
     !isRecord(ledger.browser) ||
     !allowedFacilities.has(ledger.browser.facility) ||
@@ -789,6 +1527,19 @@ async function validateLedger(
     if (!nonEmpty(row.route)) errors.push(`${location}.route is required`);
     if (!nonEmpty(row.state)) errors.push(`${location}.state is required`);
     else coveredStates.add(row.state);
+    if (row.collectionRef !== undefined || row.cardinality !== undefined) {
+      if (!nonEmpty(row.collectionRef))
+        errors.push(`${location}.collectionRef must be a non-empty string`);
+      if (
+        !isRecord(row.cardinality) ||
+        !cardinalityRegimes.includes(row.cardinality.regime) ||
+        !Number.isInteger(row.cardinality.count) ||
+        row.cardinality.count < 0
+      )
+        errors.push(
+          `${location}.cardinality must contain a supported regime and non-negative integer count`,
+        );
+    }
     if (
       !isRecord(row.viewport) ||
       !Number.isInteger(row.viewport.width) ||
@@ -907,6 +1658,7 @@ async function validateLedger(
     }
     stringArray(row.limitations, `${location}.limitations`, errors);
   }
+  validateScopeEvidence(scope, evidenceById, errors);
   for (const screen of scope.screens)
     if (!coveredScreens.has(screen))
       errors.push(`ui-review-ledger.evidence does not cover screen ${screen}`);
@@ -975,6 +1727,14 @@ async function validateLedger(
           errors.push(
             `${location}.evidenceRefs does not cover screen ${screen}`,
           );
+      await validateMethodApplications({
+        projectRoot,
+        method,
+        scope,
+        evidenceById,
+        location,
+        errors,
+      });
     } else if (!nonEmpty(method.reason)) {
       errors.push(`${location}.reason must explain non-applicability`);
     }
@@ -993,7 +1753,13 @@ async function validateLedger(
         );
     }
   }
-  return { evidenceIds, scope };
+  const workflowStatus = await validateQualityComparison(
+    projectRoot,
+    ledger.qualityComparison,
+    evidenceById,
+    errors,
+  );
+  return { evidenceIds, scope, workflowStatus };
 }
 
 async function validateComponents(
@@ -1157,10 +1923,12 @@ export async function validateUiReview({
   procedureRoot = defaultProcedureRoot,
   ledgerPath = '.designome/ui-review-ledger.json',
   componentsPath = '.designome/component-provenance.json',
+  tastePath = '.designome/taste-ledger.json',
 }) {
   const resolvedProject = path.resolve(projectRoot ?? process.cwd());
   const resolvedProcedureRoot = path.resolve(procedureRoot);
   const errors = [];
+  let workflowStatus = 'incomplete';
   const ledgerAbsolute = safeProjectPath(
     resolvedProject,
     ledgerPath,
@@ -1173,22 +1941,40 @@ export async function validateUiReview({
     'components path',
     errors,
   );
+  const tasteAbsolute = safeProjectPath(
+    resolvedProject,
+    tastePath,
+    'taste path',
+    errors,
+  );
   const ledger = ledgerAbsolute
     ? await readJson(ledgerAbsolute, 'ui-review-ledger', errors)
     : null;
   const provenance = componentsAbsolute
     ? await readJson(componentsAbsolute, 'component-provenance', errors)
     : null;
+  const taste = tasteAbsolute
+    ? await readJson(tasteAbsolute, 'taste-ledger', errors)
+    : null;
   try {
     const inventoryResult = await validateMethodInventory({
       procedureRoot: resolvedProcedureRoot,
     });
     errors.push(...inventoryResult.errors);
-    const { evidenceIds, scope } = await validateLedger(
+    const ledgerResult = await validateLedger(
       resolvedProject,
       resolvedProcedureRoot,
       inventoryResult.valid ? inventoryResult.byId : new Map(),
       ledger,
+      errors,
+    );
+    const { evidenceIds, scope } = ledgerResult;
+    workflowStatus = ledgerResult.workflowStatus;
+    await validateTasteLedger(
+      resolvedProject,
+      taste,
+      evidenceIds,
+      scope,
       errors,
     );
     await validateComponents(
@@ -1201,13 +1987,17 @@ export async function validateUiReview({
   } catch (error) {
     errors.push(`validation could not continue safely: ${error.message}`);
   }
+  const valid = errors.length === 0;
   return {
-    valid: errors.length === 0,
-    schemaVersion: '1.1.0',
+    valid,
+    qualityGatePassed: valid && workflowStatus === 'complete',
+    workflowStatus,
+    schemaVersion: '1.4.0',
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,
     componentsPath,
+    tastePath,
     errors,
   };
 }
@@ -1217,6 +2007,7 @@ function parseArguments(argv) {
     projectRoot: process.cwd(),
     ledgerPath: '.designome/ui-review-ledger.json',
     componentsPath: '.designome/component-provenance.json',
+    tastePath: '.designome/taste-ledger.json',
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -1226,6 +2017,7 @@ function parseArguments(argv) {
     if (argument === '--project') options.projectRoot = value;
     else if (argument === '--ledger') options.ledgerPath = value;
     else if (argument === '--components') options.componentsPath = value;
+    else if (argument === '--taste') options.tastePath = value;
     else throw new Error(`Unknown option ${argument}`);
     index += 1;
   }
@@ -1243,13 +2035,15 @@ async function main() {
   }
   if (options.help) {
     console.log(
-      'Usage: validate-ui-review.mjs [--project <path>] [--ledger <relative-path>] [--components <relative-path>]',
+      'Usage: validate-ui-review.mjs [--project <path>] [--ledger <relative-path>] [--components <relative-path>] [--taste <relative-path>]',
     );
     return;
   }
   const result = await validateUiReview(options);
   console.log(JSON.stringify(result, null, 2));
   if (!result.valid) process.exitCode = 1;
+  else if (result.workflowStatus === 'repair-required') process.exitCode = 3;
+  else if (!result.qualityGatePassed) process.exitCode = 1;
 }
 
 if (

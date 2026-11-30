@@ -23,7 +23,7 @@ component counts, copy, or assets.
 4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
    browser verification path.
 5. Read [the UI review evidence contract](references/evidence-contract.md)
-   before the first implementation pass. Create its two ledgers immediately and
+   before the first implementation pass. Create its three ledgers immediately and
    update them during the work; reconstructing evidence from memory at the end
    is not acceptable.
 
@@ -36,11 +36,28 @@ For every affected screen, write one sentence each for:
 - the evidence or action that answers it;
 - the states and viewports in scope.
 
+For every dynamic collection on those screens, also declare the comparison or
+scanning task, the presentation chosen for that task, the expected growth
+strategy, and the empty, single, few, typical, many, and extreme cardinalities
+that will be rendered. Read [responsive and adverse-data testing](references/responsive-stress.md)
+before implementing a collection. The current fixture count never decides the
+component family by itself: a comparison task may still require a table when it
+contains three records today, and a master-detail composition is justified only
+when keeping a selected record beside its collection serves the task at every
+expected scale.
+
 Choose content and components from that task. Preserve evidenced relationships,
 density, hierarchy, finish, and component morphology from the Design DNA.
 Do not reproduce source-only features, widgets, column counts, card counts,
 charts, chat panels, or navigation groups merely because they appear in a
 reference.
+
+Treat the application identity with the same discipline. A product lockup is
+single-line by default. Add a secondary line only when it identifies a real
+workspace, organization, environment, or account in the destination product;
+never add a generic category label, slogan, or product description merely to
+fill space under the name. Record the decision and rendered evidence in the UI
+review ledger.
 
 ## Choose components deliberately
 
@@ -71,12 +88,17 @@ selected for the task and record why it was selected. Partial reading blocks
 completion. The portable Designome summaries route the workflow and provide a
 minimum legal fallback; they never impersonate a bundled full source. Every
 method still needs its own applicability decision and evidence references.
+For every required or selected source file, cite at least one exact requirement
+and record its application to every scoped screen. A complete read without these
+screen-level application records is an unproven read and blocks completion.
 
 Use framework and component-library guidance when it matches the target. For
 React, keep derived data out of redundant state, preserve stable list identity,
 and avoid work that blocks interaction. Include realistic empty, loading, error,
 long-content, zero, extreme-number, and localized-text states when the product
-can reach them.
+can reach them. A dynamic collection must additionally pass the cardinality
+matrix recorded in the ledger; ordinary and adverse cases use the same data
+boundary and component architecture.
 
 ## Run the rendered-evidence loop
 
@@ -99,8 +121,11 @@ As soon as an affected screen is testable:
 
 Record every pass in `.designome/ui-review-ledger.json`. Record every material
 component choice in `.designome/component-provenance.json`, including the actual
-configured-library search before a custom exception. Validate both records with
-the installed `scripts/validate-ui-review.mjs` before delivery. A missing or
+configured-library search before a custom exception. Validate all three records with
+the installed `scripts/validate-ui-review.mjs` before delivery. Review the
+conversation with `learn-taste` after every generated or materially revised UI
+and record the result in `.designome/taste-ledger.json`, including an explicit
+no-confirmed-corrections result when appropriate. A missing or
 failing record blocks a completion or 9/10 claim.
 
 Several domain checks may share one browser session. Merely listing a skill,
@@ -115,6 +140,26 @@ the installed Checklist Design procedure. Keep Design DNA compliance, product
 usability, and Checklist findings separate. Apply authorized corrections and
 replay the relevant browser checks.
 
+When an accepted earlier interface exists, keep it as the champion. The
+generator may remain blind when the benchmark requires it, but an independent
+reviewer must compare the challenger afterward on composition, product
+intelligence, visual finish, usability, and robustness. The champion is the
+minimum acceptable result, not the target ceiling. A regression or incomplete
+dimension blocks delivery even when technical checks pass, but it does not
+discard the implementation. Classify each finding as a local repair,
+structural rework, or verification gap. Local repairs such as a missing sort,
+undersized target, contrast defect, theme flash, or clipped label must return
+to the current implementation agent and worktree for correction, rerendering,
+and focused replay. Do not restart the application or end the run for a
+fixable local defect.
+
+Record `repair-required` while any corrective action is pending. The validator
+uses exit code 3 for that state: continue the same run, apply the correction,
+update the evidence, and compare again. Reserve terminal `does-not-surpass` for
+an unresolved result after at least one documented correction attempt or a
+concrete blocker outside the authorized scope. A comparison failure is never,
+by itself, permission to regenerate from zero.
+
 Target a 9/10 or better interface. Never manufacture that score. A 9/10 claim
 requires all scoped screens and primary states to have rendered evidence, no
 unresolved high-impact finding, no known task-blocking or misleading behavior,
@@ -122,9 +167,11 @@ and documented limitations. A lower result triggers another correction pass
 when the remaining work is in scope. A numerical score never replaces findings
 or evidence.
 
-Record recurring, validated design corrections and their reason in the
-project's established taste or design guidance. Keep one-off preferences and
-unverified hypotheses out of durable rules.
+Run the taste-learning pass by default. Record recurring, validated design
+corrections and their reason in the project's established taste or design
+guidance. Keep one-off preferences and unverified hypotheses out of durable
+rules, and never mark the pass not applicable merely because the agent did not
+notice a preference.
 
 Run the project-local UI evidence validator after the final rerender and after
 any later correction that changes an affected screen. Do not waive a failure in

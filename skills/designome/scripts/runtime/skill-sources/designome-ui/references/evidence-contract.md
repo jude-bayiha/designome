@@ -1,6 +1,6 @@
 # UI review evidence contract
 
-Every generated or materially revised interface must leave two project-local
+Every generated or materially revised interface must leave three project-local
 records:
 
 - `.designome/ui-review-ledger.json` proves that every required quality method
@@ -8,6 +8,8 @@ records:
   corrected when needed, rerendered, and regression-tested.
 - `.designome/component-provenance.json` proves how each material component
   need was satisfied by the project's configured component system.
+- `.designome/taste-ledger.json` proves that the conversation was reviewed for
+  confirmed design corrections, even when no correction was found.
 
 These records are evidence indexes, not substitutes for the captures, DOM
 inspection, interaction checks, or test results they reference. Use project-
@@ -21,12 +23,13 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.1.0`. Declare the implementation scope, browser facility,
-method records, and evidence rows.
+Use schema version `1.4.0`. Declare the implementation scope, browser facility,
+brand-lockup decision, collection-cardinality review, method records, and
+evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.4.0",
   "browser": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -38,10 +41,20 @@ method records, and evidence rows.
     "motionPresent": true,
     "mobileFacing": true,
     "userCorrectionsPresent": false,
-    "screens": ["payments register"],
-    "flows": ["open and refund a payment"],
+    "screens": ["payment detail"],
+    "flows": ["refund a payment"],
     "states": ["ready"],
-    "viewports": [{ "width": 1440, "height": 900 }]
+    "viewports": [{ "width": 1440, "height": 900 }],
+    "brandLockup": {
+      "status": "single-line",
+      "reason": "The shell needs only the product mark and name.",
+      "evidenceRef": "evidence.payment.ready"
+    },
+    "collectionReview": {
+      "applicability": "not-applicable",
+      "reason": "This scoped detail screen contains no dynamic collection.",
+      "collections": []
+    }
   },
   "methods": [
     {
@@ -64,15 +77,30 @@ method records, and evidence rows.
         ],
         "selectedFiles": []
       },
-      "evidenceRefs": ["evidence.payments.ready"]
+      "evidenceRefs": ["evidence.payment.ready"],
+      "applications": [
+        {
+          "screen": "payment detail",
+          "sourceRef": {
+            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "lineStart": 214,
+            "lineEnd": 220,
+            "quote": "Animate from the trigger origin."
+          },
+          "disposition": "changed",
+          "decision": "The refund menu now scales from its invoking control.",
+          "evidenceRefs": ["evidence.payment.ready"],
+          "implementationRefs": ["src/payments.tsx"]
+        }
+      ]
     }
   ],
   "evidence": [
     {
-      "id": "evidence.payments.ready",
-      "screen": "payments register",
-      "flowRefs": ["open and refund a payment"],
-      "route": "/payments",
+      "id": "evidence.payment.ready",
+      "screen": "payment detail",
+      "flowRefs": ["refund a payment"],
+      "route": "/payments/PAY-1048",
       "state": "ready",
       "viewport": { "width": 1440, "height": 900 },
       "inspection": {
@@ -95,15 +123,72 @@ method records, and evidence rows.
       },
       "limitations": []
     }
-  ]
+  ],
+  "qualityComparison": {
+    "mode": "standalone",
+    "reason": "No accepted earlier interface exists for this product.",
+    "verdict": "not-compared"
+  }
 }
 ```
 
+For a screen with a dynamic collection, set `collectionReview.applicability` to
+`applicable` and declare every surface. The task and expected growth choose the
+presentation; the current fixture count does not. Each case references a
+distinct evidence row whose `screen`, `collectionRef`, `cardinality.regime`, and
+`cardinality.count` match the declaration.
+
+```json
+{
+  "collectionReview": {
+    "applicability": "applicable",
+    "reason": "Operators compare payments across stable attributes.",
+    "collections": [
+      {
+        "id": "payments",
+        "screen": "payments register",
+        "task": "Compare and locate transactions.",
+        "presentation": "table",
+        "growthStrategy": "Server pagination and sorting after the ordinary page size.",
+        "cases": [
+          { "regime": "empty", "count": 0, "evidenceRef": "evidence.payments.empty" },
+          { "regime": "single", "count": 1, "evidenceRef": "evidence.payments.single" },
+          { "regime": "few", "count": 3, "evidenceRef": "evidence.payments.few" },
+          { "regime": "typical", "count": 20, "evidenceRef": "evidence.payments.typical" },
+          { "regime": "many", "count": 500, "evidenceRef": "evidence.payments.many" },
+          { "regime": "extreme", "count": 5000, "evidenceRef": "evidence.payments.extreme" }
+        ]
+      }
+    ]
+  },
+  "evidenceRowCardinalityFields": {
+    "collectionRef": "payments",
+    "cardinality": { "regime": "few", "count": 3 }
+  }
+}
+```
+
+`empty` is exactly 0 and `single` exactly 1. `few`, `typical`, `many`, and
+`extreme` use strictly increasing realistic counts. Defaults of 3, 20, 500,
+and the highest realistic backend or schema bound are recommended when the
+product supplies no stronger limits. The cases use the production data boundary
+and component architecture; they are not hand-built markup variants.
+
+`brandLockup.status` is `single-line`, `functional-secondary-line`, or
+`not-applicable`. A functional second line must declare `functionalRole` as
+`workspace`, `organization`, `environment`, or `account`. A generic category,
+slogan, or descriptive sentence is never a valid functional role.
+
 List every method below exactly once. An applicable method needs a complete
-source read and must reference rendered evidence for every screen declared in
-the review scope. Ledger-wide screen coverage is not enough when an individual
-method skipped a screen. A method may be `not-applicable` only with a specific
-scope reason; omitting it is never equivalent to not applicable.
+source read, rendered evidence for every screen, and an `applications` record
+for every selected source file on every scoped screen. Each application cites
+an exact source path, line range, and verbatim requirement, then records the
+screen-level decision. `changed` requires rendered evidence and implementation
+paths; `verified-no-change` requires rendered evidence; `not-applicable`
+requires a concrete screen-level reason. The validator opens the cited source,
+checks that the quote occurs inside the stated lines, binds evidence to the same
+screen, and fails when a completely read file was never applied. Ledger-wide
+screen coverage or a generic screenshot is not enough.
 
 - `better-layout`
 - `better-typography`
@@ -144,7 +229,10 @@ to reduce reading effort.
 `review-animations` is applicable whenever the resulting interface contains
 motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
 `react-best-practices` follow the actual component system and framework.
-`learn-taste` is applicable when the work incorporates user corrections.
+`learn-taste` is always applicable. It must review the conversation and either
+record every confirmed correction in the taste ledger or explicitly record that
+no confirmed correction exists. Agent suggestions remain `proposed` until the
+user confirms them.
 
 For `emil-design-eng`, inspect the real hover, pressed, focus, overlay origin,
 tooltip delay, reversal, interruption, and feedback states that exist in scope.
@@ -182,6 +270,49 @@ Every decision identifies its need, resolution, search result, final source and
 import, and rendered evidence references. A custom exception without a completed
 library search fails validation.
 
+## Taste ledger
+
+Use schema version `1.0.0`. `conversationReview.status` is always `complete`,
+with a summary and `confirmedCorrectionsPresent`. When it is true, preserve the
+user evidence, rejected and accepted alternatives, reason, scope, durable rule,
+destination, disposition, and rendered evidence for every correction. When it
+is false, `corrections` is empty and the summary explicitly says the
+conversation was reviewed. Its boolean must match
+`ui-review-ledger.scope.userCorrectionsPresent`. A persisted rule must point to
+an existing project file. Unconfirmed agent ideas belong only in
+`agentSuggestions` with `status: proposed`.
+
+## Champion–challenger comparison
+
+When an accepted earlier interface exists, use
+`qualityComparison.mode: champion-challenger`. Keep the generator blind to the
+champion when the benchmark requires it, then use an independent review pass to
+compare composition, product intelligence, visual finish, usability, and
+robustness. Each dimension needs a finding, a basis and rendered evidence.
+`rendered-quality` may ground perceptual and interaction craft. `shared-task` or
+`target-requirement` must cite an exact project-relative brief path, line range
+and quote. Product-intelligence judgments always use one of those task-bound
+bases. A capability present only in the champion cannot make the challenger
+`worse` unless the target brief or shared task independently requires it; record
+it as a proposed opportunity instead. This prevents a quality comparison from
+turning into feature copying. The champion is a floor, never a ceiling.
+`surpasses` requires at least one evidenced improvement and no regression or
+incomplete dimension. A `worse` or `incomplete` dimension also needs a
+`remediation` object with `kind` (`local-repair`, `structural-rework`, or
+`verification-gap`), `action`, `status` (`pending` or
+`unresolved-after-attempt`), and `attempts`. An unresolved attempt also records
+the concrete `blocker`; a generic quality judgment is not a blocker.
+
+Use top-level `repair-required` while an actionable issue is pending. The
+validator returns a valid contract with `workflowStatus: repair-required` and
+exit code 3. This is a continuation signal: keep the current project and agent,
+apply the correction, rerender the affected scope, replay the focused tests,
+and compare again. Do not treat it as a failed run or regenerate from zero.
+Reserve terminal `does-not-surpass` for findings still unresolved after at
+least one documented attempt or for a concrete blocker outside the authorized
+scope. Use `standalone` only when no accepted baseline exists, with a concrete
+reason.
+
 ## Validate before delivery
 
 Run the copy installed for the active host, for example:
@@ -191,6 +322,7 @@ node .agents/skills/designome-ui/scripts/validate-ui-review.mjs --project .
 ```
 
 Use `.claude/skills/designome-ui/scripts/validate-ui-review.mjs` when that is the
-active installed copy. A failure blocks a completion claim. Missing browser
-authorization or tooling remains an explicit incomplete result; it is never
-converted to static proof or a 9/10 score.
+active installed copy. Exit code 3 means the evidence contract is valid but the
+same run must continue through a corrective pass. Other failures block a
+completion claim. Missing browser authorization or tooling remains an explicit
+incomplete result; it is never converted to static proof or a 9/10 score.

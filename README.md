@@ -9,7 +9,7 @@
 
 Designome studies screenshots of interfaces you admire and extracts what makes them well designed: hierarchy, proportions, rhythm, density, surface tiers, type roles, component anatomy and chart conventions. It turns those relationships into durable rules, installs them in your project, and checks that new screens follow them. Your product keeps its own content, brand and identity; it gains the same qualities.
 
-Designome runs inside the coding agent you already use, Codex or Claude Code. The agent's own multimodal model reads the screenshots. Designome adds specialized prompts, versioned contracts and a deterministic Node runtime for validation, installation and audit.
+Designome runs inside the coding agent you already use, Codex or Claude Code. The agent's own multimodal model reads the screenshots. Designome adds specialized prompts, reviewed visual fragments, versioned contracts, on-demand bundled OpenCV and OCR helpers, and a deterministic Node runtime for validation, installation and audit. After installation, a project-local UI workflow guides implementation and requires rendered evidence before the agent can claim that a screen is complete.
 
 ## Why Designome
 
@@ -19,7 +19,10 @@ Designome gives the agent a durable design contract instead of a picture to imit
 
 - **Grammar, not copy.** It records the rule behind an element, such as "project icons are colored rounded-square tiles with a white glyph". It never records the logo, icon or illustration itself.
 - **Rules that travel.** Rules are written to apply to screens the screenshots never showed, such as settings, tables or empty states.
+- **One application, cumulative evidence.** Several views of the same product contribute to one DNA. Shared rules, view-specific details, variants and conflicts keep the sources that support them.
 - **Honest about evidence.** Every rule says whether it was seen, inferred, proposed or is unknown, so the agent never presents a guess as a fact.
+- **Visible details stay inspectable.** Reviewed crops can travel with accepted rules, so an agent can inspect the exact region behind a relationship without receiving the full source screenshot.
+- **Implementation is verified, not assumed.** Component choices, UI methods, browser observations, corrections and stress states leave project-local evidence that another agent can validate.
 - **Safe in your repository.** Generated files are checksum-managed, your overrides are preserved, and reinstalling changes nothing unless the guidance changed.
 
 ## How it works
@@ -30,15 +33,17 @@ flowchart LR
     B --> C["Draft Design DNA"]
     C --> D["You review and accept"]
     D --> E["Install into your project"]
-    E --> F["Agent builds new screens"]
+    E --> F["Agent builds and reviews<br/>new screens"]
     F --> G["Audit against the grammar"]
 ```
 
-1. **Extract.** Your agent analyses the screenshots through 13 specialist axes (layout, typography, color, components, data display, accessibility and more). It records each finding as a rule with its evidence.
-2. **Review and accept.** You read the draft and accept it explicitly. This is the only human approval in the workflow.
-3. **Install.** Designome writes a compact design brief, detailed topic files, a token CSS bridge and agent guidance into your project.
-4. **Build.** Your agent reads the brief before generating UI, on any screen.
-5. **Audit.** The audit skill compares rendered screens with the accepted rules. Mechanical, perceptual and usage results are kept separate.
+1. **Extract.** Your agent analyses every admitted view through 13 specialist axes and all 65 facets. OpenCV and OCR can propose measurable pixel evidence; the multimodal model verifies the regions and interprets their design role. Every finding retains its source, status and limits.
+2. **Review and accept.** You review the rules, coverage, unknowns and any visual fragments, then accept the draft explicitly. This is the only human approval in the workflow.
+3. **Install.** Designome writes the compact brief, detailed topic files, reviewed fragments, token CSS bridge, agent guidance, and project-local audit and UI skills transactionally.
+4. **Build and review.** Your agent adapts the grammar to the destination task, reuses the configured component system, and verifies every affected screen in an available browser or the project's Playwright setup. It records method application and component provenance as it works.
+5. **Audit.** The audit skill compares rendered screens with the accepted rules. Installation, mechanical, perceptual and usage results stay separate, and missing evidence remains incomplete rather than becoming a pass.
+
+Extraction evidence and destination implementation never become interchangeable. The target project's existing UI may supply reusable code, but never visual truth for the DNA. In blind benchmarks, each generator receives an immutable documentation packet rather than the screenshots, raw DNA, target code or another generation; source access remains a host-enforced discipline, not an operating-system sandbox.
 
 ## See it work
 
@@ -103,14 +108,18 @@ All three screens show Cabinet, a fictional museum registry unrelated to either 
 
 ## What you get in your project
 
-| Artifact                                             | Purpose                                                                                                                                |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/designome/README.md`                           | The design brief: every signature quality, token, rule, component and unknown with the screenshot regions behind it, read once in full |
-| `docs/designome/` topic files                        | Evidence, coverage, per-domain recipes and governance, opened only when the detail is needed                                           |
-| `.designome/design-dna.json`                         | The accepted Design DNA, the canonical machine-readable source                                                                         |
-| `designome.generated.css`, `designome.overrides.css` | Managed token bridge next to your CSS entry, and a file you own for your adjustments                                                   |
-| `AGENTS.md` and `CLAUDE.md` guidance block           | Tells Codex and Claude Code to read the brief before generating UI                                                                     |
-| `.agents/skills/` and `.claude/skills/` audit skill  | Lets either host audit generated screens against the grammar                                                                           |
+| Artifact                                                     | Purpose                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/designome/README.md`                                   | The design brief: every signature quality, token, rule, component and unknown with the screenshot regions behind it, read once in full                                                                   |
+| `docs/designome/` topic files                                | Evidence, 65-facet coverage, per-domain recipes and governance, opened only when the detail is needed                                                                                                    |
+| `docs/designome/visual-evidence/*.png`                       | Optional reviewed, source-verified crops linked to the accepted rules                                                                                                                                    |
+| `.designome/design-dna.json`                                 | The accepted Design DNA, the canonical machine-readable source                                                                                                                                           |
+| `designome.generated.css`, `designome.overrides.css`         | Managed token bridge next to your CSS entry, and a file you own for your adjustments                                                                                                                     |
+| `AGENTS.md` and `CLAUDE.md` guidance block                   | Tells Codex and Claude Code to read the brief and use the UI workflow before generating UI                                                                                                               |
+| `.agents/skills/` and `.claude/skills/` project-local skills | Audit plus the mandatory UI workflow when a standalone equivalent is not already installed, with pinned methods and Checklist Design available offline                                                   |
+| `.designome/ui-review-ledger.json`                           | UI review contract 1.4.0: exact source requirements applied per screen, rendered observations, corrections, replays, brand lockup, cardinalities, repair continuation and task-bound champion comparison |
+| `.designome/taste-ledger.json`                               | Default taste-learning pass: confirmed user corrections or an explicit reviewed-with-none result; agent ideas remain proposed                                                                            |
+| `.designome/component-provenance.json`                       | Reuse, registry search, official installation, primitive composition or documented custom exception for every material component need                                                                    |
 
 ## Quick start
 
@@ -156,11 +165,11 @@ Use dashboard-1.png only for statistics and charts.
 Use theme.png only for colors and surfaces.
 ```
 
-The agent writes a draft Design DNA and a readable summary of its rules, coverage and unknowns. Run artifacts stay local and are ignored by git.
+When the screenshots show one application, their evidence is cumulative: each view can strengthen a shared rule, add a unique detail or establish a scoped variant. The agent reviews all 65 facets against every admitted source, produces exact `complete`, `partial`, `unknown` and `not-applicable` coverage counts, and creates as many evidence fragments as the visible details require. There is no fixed crop budget. Run artifacts stay local and are ignored by git.
 
 ### 3. Review and accept
 
-Read the signature qualities, the rules and the unknowns, then tell your agent explicitly that you accept the draft. Nothing is installed before that.
+Read the signature qualities, rules, coverage, unknowns and selected fragments, then tell your agent explicitly that you accept the draft. Nothing is installed before that. Direct permission to install may skip the acceptance pause, but never the completeness review or validation.
 
 ### 4. Install
 
@@ -168,11 +177,15 @@ Read the signature qualities, the rules and the unknowns, then tell your agent e
 /designome Install the accepted Design DNA in this project.
 ```
 
-Designome detects your styling stack (plain CSS, Tailwind or shadcn/ui), shows a dry run, and then writes the managed files transactionally. If anything fails, it rolls back.
+Designome detects your styling stack (plain CSS, Tailwind or shadcn/ui), verifies source-bound fragments, shows a dry run, and then writes the managed files transactionally. If anything fails, it rolls back. A second identical installation must produce no changes.
 
-### 5. Build and audit
+### 5. Build, review and audit
 
-Ask your agent for new screens as usual; the installed guidance makes it read the brief first. Then:
+Ask your agent for new screens as usual. The installed `designome-ui` skill makes it read the brief, define the task of each screen, reuse existing project or configured-library components, and inspect the rendered result. In a shadcn project it searches and installs official registry components before allowing a documented custom exception.
+
+For every dynamic collection, the same component architecture is exercised with `empty` (0), `single` (1), `few`, `typical`, `many` and `extreme` data. The current fixture count never decides whether the task needs a table, list, cards or master-detail. The agent records the six rendered cases and every applicable UI method in `.designome/ui-review-ledger.json`, component decisions in `.designome/component-provenance.json`, and confirmed project taste in `.designome/taste-ledger.json`. The project-local validator rejects partial reads, source files read but never applied, requirement quotes outside their cited lines, proofs attached to the wrong screen, missing rendered evidence, unreplayed corrections and undocumented custom components. When an accepted earlier interface exists, an independent champion–challenger review also blocks completion until the new result shows an evidenced improvement without regression.
+
+The workflow is host-neutral. It can use an authorized built-in browser, the project's Playwright setup or an equivalent facility; it never requires T3 Code. After the implementation review, run the separate DNA audit:
 
 ```text
 /designome Audit the new settings screen against the design grammar.
@@ -181,6 +194,7 @@ Ask your agent for new screens as usual; the installed guidance makes it read th
 ## Principles
 
 - **Screenshots are the only source of visual truth.** Your project's existing CSS, components or UI never become evidence for the extracted grammar.
+- **Multiple views accumulate deliberately.** Shared claims may cite several screenshots; unique details and variants retain the view where they apply. An unexplained coverage regression for the same source hashes blocks installation.
 - **One status per claim.** The status tells the agent how far a rule can be trusted:
 
   | Status     | Meaning                                                                    |
@@ -192,14 +206,16 @@ Ask your agent for new screens as usual; the installed guidance makes it read th
 
 - **Static images prove appearance, not behavior.** Motion, responsiveness, accessibility semantics and runtime states stay `proposed` or `unknown` until they are verified.
 - **Measurable beats vague.** "Bars are hairline strokes at most 4 px wide" survives a new screen; "bars are thin" often does not.
+- **The destination task chooses the component.** A three-row comparison can still be a table that must support 500 records. Sparse data does not justify invented cards, charts or descriptions.
 - **You stay in control.** The single human approval is acceptance. Generated files, your overrides and the guidance block stay separate, and managed files are checksum-tracked so manual edits are detected, never overwritten.
 
 ## What Designome is not
 
 - **Not screenshot-to-code.** It does not reproduce the source screen, its logo, icons, copy or data.
-- **Host-owned visual reasoning.** An optional [measurement command](docs/runtime.md#measure-screenshot-regions) checks candidate edges and surface colors in supplied PNG, JPEG, GIF and WebP screenshots. Your agent interprets those observations and derives the design grammar.
+- **Host-owned visual reasoning.** The standalone skill bundles PNG, JPEG, GIF and WebP decoders, OpenCV and an English OCR model for on-demand candidate measurements. Your agent verifies those observations and derives the design grammar; the runtime never promotes pixels into meaning by itself.
 - **Not a page generator.** It does not invent page families, roles or flows the screenshots do not show.
-- **Not a browser.** The audit plans captures and evaluates evidence; your agent's browser or your project's Playwright records it.
+- **Not a browser or a quality guarantee.** The UI workflow and audit plan evidence; an available browser or the project's Playwright setup records it. A requested score is a target, never a substitute for complete evidence.
+- **Not an operating-system sandbox.** Benchmark packets, separate contexts, hashes and explicit source-access declarations make contamination detectable and reviewable; the host still enforces which files a generator may access.
 
 ## Evidence so far
 
@@ -208,7 +224,7 @@ Ask your agent for new screens as usual; the installed guidance makes it read th
 - **Web routing test:** a person's plain-language wishes per screenshot became the right routing, once one screenshot was named as the base. See the [web routing evaluation](docs/web-routing-evaluation.md).
 - **Token cost:** the brief entry point fell from a 3.1 MB dossier to about 15k tokens, and extraction took 15 instead of 24 minutes in the same test.
 - **Earlier runs:** see the [executed fidelity evaluation](docs/fidelity-evaluation.md) and the [v0.3 forward test](docs/v0.3-forward-test.md).
-- **Current focus:** making every signature quality carry a measurable bound, and evaluating on new products with their own content and brand.
+- **Current focus:** independent grammar-transfer benchmarks, complete visible-detail extraction, and stronger perceptual evidence on new products with their own content, brand and dynamic data.
 
 ## Working from this repository
 
@@ -230,6 +246,8 @@ pnpm designome run --resume --workspace /abs/ws --accept-dna # your acceptance
 
 Use [`discover`](docs/project-discovery.md) to resolve monorepo frontends and existing UI sources. [`capturePlaywrightPage`](docs/browser-evidence.md) executes ready captures through the existing adapter. Draft [`calibration-prepare`](docs/fidelity-benchmark.md) uses the benchmark to expose ambiguous rules before human acceptance. See the [discovery and visual-evidence investigation](docs/discovery-visual-evidence-evaluation.md) for executed checks and remaining limits.
 
+For a blind comparison, use the [benchmark workflow](docs/fidelity-benchmark.md): it hash-binds immutable docs-only packets, requires separate generator contexts and keeps screenshots, raw DNA, target code and other generations out of generator inputs. This proves the recorded protocol and artifacts, not model independence or filesystem isolation.
+
 Other commands include `doctor` (a read-only diagnostic), `install`, `audit`, `matrix-brief`, `expand-dna` and `validate-dna`. See [Runtime and CLI](docs/runtime.md).
 
 ## Documentation
@@ -247,6 +265,7 @@ Other commands include `doctor` (a read-only diagnostic), `install`, `audit`, `m
   - [fidelity contract](docs/fidelity-contract.md)
   - [audit contract](docs/audit-contract.md)
   - [browser evidence adapter](docs/browser-evidence-adapter.md)
+  - [project-local UI evidence contract](skill-sources/designome-ui/references/evidence-contract.md)
   - [benchmark workflow](docs/fidelity-benchmark.md)
   - [orchestration and host contract](docs/orchestration-and-host-contract.md)
 - **Experimental:** [lossless context compiler](docs/lossless-context.md) and its [non-regression assessment](docs/context-non-regression.md).

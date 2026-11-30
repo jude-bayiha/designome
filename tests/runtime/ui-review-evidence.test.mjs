@@ -170,9 +170,66 @@ async function fixture(t) {
     path.join(projectRoot, 'src/Button.tsx'),
     'export const Button = () => null;\n',
   );
+  await fs.writeFile(
+    path.join(projectRoot, 'DESIGN.md'),
+    '# Project taste\n\n- Restore focus after contextual actions close.\n',
+  );
+  await fs.writeFile(
+    path.join(projectRoot, 'benchmark-brief.md'),
+    '# Benchmark brief\n\nOperators compare records and return to the same row.\n',
+  );
   await fs.writeFile(path.join(projectRoot, 'components.json'), '{}\n');
+  const cardinalityCases = [
+    ['empty', 0],
+    ['single', 1],
+    ['few', 3],
+    ['typical', 20],
+    ['many', 500],
+    ['extreme', 5000],
+  ].map(([regime, count]) => ({
+    regime,
+    count,
+    evidenceRef: `evidence.register.${regime}`,
+  }));
+  const cardinalityEvidence = cardinalityCases.map(
+    ({ regime, count, evidenceRef }) => ({
+      id: evidenceRef,
+      screen: 'register',
+      flowRefs: ['open a row'],
+      route: '/register',
+      state: `cardinality-${regime}`,
+      collectionRef: 'records',
+      cardinality: { regime, count },
+      viewport: { width: 1440, height: 900 },
+      inspection: {
+        facility: 'playwright',
+        observation: `The register remains usable with ${count} records.`,
+        domChecks: ['collection count and structure match the fixture'],
+        interactionChecks: ['exercise available collection controls'],
+      },
+      before: {
+        path: 'review/before.png',
+        sha256: digest(before),
+      },
+      correction: {
+        status: 'no-change',
+        summary: 'The scalable register requires no correction for this case.',
+        files: [],
+      },
+      after: { path: 'review/before.png', sha256: digest(before) },
+      regression: {
+        command: 'pnpm test:browser',
+        result: 'passed',
+        artifact: {
+          path: 'review/playwright.log',
+          sha256: digest(regressionLog),
+        },
+      },
+      limitations: [],
+    }),
+  );
   const ledger = {
-    schemaVersion: '1.1.0',
+    schemaVersion: '1.4.0',
     browser: {
       facility: 'playwright',
       reason: 'The project supplies repeatable browser automation.',
@@ -188,14 +245,55 @@ async function fixture(t) {
       flows: ['open a row'],
       states: ['ready'],
       viewports: [{ width: 1440, height: 900 }],
+      brandLockup: {
+        status: 'single-line',
+        reason: 'The shell needs only its product mark and name.',
+        evidenceRef: 'evidence.register.ready',
+      },
+      collectionReview: {
+        applicability: 'applicable',
+        reason: 'The register compares records across stable attributes.',
+        collections: [
+          {
+            id: 'records',
+            screen: 'register',
+            task: 'Compare and open records.',
+            presentation: 'table',
+            growthStrategy: 'Paginate after the ordinary page size.',
+            cases: cardinalityCases,
+          },
+        ],
+      },
     },
-    methods: methodIds.map((id) => ({
-      id,
-      applicability: 'applicable',
-      reason: `${id} applies to the rendered register.`,
-      source: structuredClone(sourceRecords.get(id)),
-      evidenceRefs: ['evidence.register.ready'],
-    })),
+    methods: methodIds.map((id) => {
+      const source = structuredClone(sourceRecords.get(id));
+      return {
+        id,
+        applicability: 'applicable',
+        reason: `${id} applies to the rendered register.`,
+        source,
+        evidenceRefs: ['evidence.register.ready'],
+        applications: [...source.files, ...source.selectedFiles].map(
+          (file) => ({
+            screen: 'register',
+            sourceRef: {
+              path: file.path,
+              lineStart: 3,
+              lineEnd: 3,
+              quote: file.path.endsWith('/details.md')
+                ? 'Inspect every state.'
+                : file.path.endsWith('/data-table.md')
+                  ? 'Inspect comparison.'
+                  : 'Inspect the rendered interface completely.',
+            },
+            disposition: 'verified-no-change',
+            decision: `Applied the cited ${id} requirement to the register.`,
+            evidenceRefs: ['evidence.register.ready'],
+            implementationRefs: [],
+          }),
+        ),
+      };
+    }),
     evidence: [
       {
         id: 'evidence.register.ready',
@@ -231,7 +329,13 @@ async function fixture(t) {
         },
         limitations: [],
       },
+      ...cardinalityEvidence,
     ],
+    qualityComparison: {
+      mode: 'standalone',
+      reason: 'No accepted earlier interface exists for this fixture.',
+      verdict: 'not-compared',
+    },
   };
   const components = {
     schemaVersion: '1.0.0',
@@ -256,6 +360,34 @@ async function fixture(t) {
       },
     ],
   };
+  const taste = {
+    schemaVersion: '1.0.0',
+    conversationReview: {
+      status: 'complete',
+      confirmedCorrectionsPresent: true,
+      summary: 'One confirmed focus-restoration correction applies.',
+    },
+    corrections: [
+      {
+        id: 'taste.focus-restoration',
+        source: {
+          kind: 'user-confirmation',
+          text: 'Restore focus after contextual actions close.',
+          reference: 'fixture:user-confirmation:1',
+        },
+        rejected: 'Closing the contextual action loses keyboard position.',
+        accepted: 'Focus returns to the invoking row action.',
+        reason: 'The operator must continue from the same row.',
+        reasonStatus: 'user-provided',
+        scope: 'component-class',
+        disposition: 'persisted',
+        rule: 'Contextual actions restore focus to their trigger on close.',
+        destination: 'DESIGN.md#project-taste',
+        evidenceRefs: ['evidence.register.ready'],
+      },
+    ],
+    agentSuggestions: [],
+  };
   const write = async () => {
     await fs.writeFile(
       path.join(projectRoot, '.designome/ui-review-ledger.json'),
@@ -265,6 +397,10 @@ async function fixture(t) {
       path.join(projectRoot, '.designome/component-provenance.json'),
       `${JSON.stringify(components, null, 2)}\n`,
     );
+    await fs.writeFile(
+      path.join(projectRoot, '.designome/taste-ledger.json'),
+      `${JSON.stringify(taste, null, 2)}\n`,
+    );
   };
   await write();
   return {
@@ -272,6 +408,7 @@ async function fixture(t) {
     procedureRoot,
     ledger,
     components,
+    taste,
     methodInventory,
     write,
   };
@@ -281,6 +418,66 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   const { projectRoot, procedureRoot } = await fixture(t);
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, true, result.errors.join('\n'));
+});
+
+test('UI review evidence contract requires an explicit brand lockup decision', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  delete ledger.scope.brandLockup;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('brandLockup must be an object'),
+    ),
+  );
+});
+
+test('UI review evidence contract rejects decorative secondary brand text', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.brandLockup = {
+    status: 'functional-secondary-line',
+    functionalRole: 'tagline',
+    reason: 'Fill the space under the product name.',
+    evidenceRef: 'evidence.register.ready',
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'functionalRole must be workspace, organization, environment, or account',
+      ),
+    ),
+  );
+});
+
+test('UI review evidence contract requires every collection cardinality', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.collectionReview.collections[0].cases.pop();
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) => error.includes('cases is missing extreme')),
+  );
+});
+
+test('UI review evidence contract binds cardinality declarations to rendered evidence', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const row = ledger.evidence.find(
+    (candidate) => candidate.id === 'evidence.register.many',
+  );
+  row.cardinality.count = 20;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must bind cardinality many at count 500'),
+    ),
+  );
 });
 
 test('UI review evidence contract requires every method on every scoped screen', async (t) => {
@@ -312,6 +509,291 @@ test('UI review evidence contract rejects a partially read selected method', asy
   assert.equal(result.valid, false);
   assert.ok(
     result.errors.some((error) => error.includes('readLineCount must equal 3')),
+  );
+});
+
+test('UI review evidence contract rejects a method with no requirement applications', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  delete ledger.methods[0].applications;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('applications must be a non-empty array'),
+    ),
+  );
+});
+
+test('UI review evidence contract rejects a source file skipped after reading', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const emil = ledger.methods.find((method) => method.id === 'emil-design-eng');
+  emil.applications = emil.applications.filter(
+    (application) => !application.sourceRef.path.endsWith('/details.md'),
+  );
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some(
+      (error) =>
+        error.includes('does not apply source') && error.includes('details.md'),
+    ),
+  );
+});
+
+test('UI review evidence contract verifies the exact cited requirement', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.methods[0].applications[0].sourceRef.quote =
+    'A requirement that does not occur in the source.';
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('quote is not present in the cited line range'),
+    ),
+  );
+});
+
+test('UI review evidence contract binds application proof to the reviewed screen', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.evidence.push({
+    ...structuredClone(ledger.evidence[0]),
+    id: 'evidence.detail.ready',
+    screen: 'detail',
+    route: '/register/run-1',
+  });
+  ledger.methods[0].applications[0].evidenceRefs = ['evidence.detail.ready'];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('evidenceRefs must cover register'),
+    ),
+  );
+});
+
+test('UI review evidence contract requires code provenance for a changed application', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.methods[0].applications[0].disposition = 'changed';
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('implementationRefs must be a non-empty array'),
+    ),
+  );
+});
+
+test('learn-taste remains mandatory when the conversation contains no correction', async (t) => {
+  const { projectRoot, procedureRoot, ledger, taste, write } = await fixture(t);
+  ledger.scope.userCorrectionsPresent = false;
+  taste.conversationReview.confirmedCorrectionsPresent = false;
+  taste.conversationReview.summary =
+    'The conversation was reviewed and contains no confirmed correction.';
+  taste.corrections = [];
+  await write();
+  let result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, true, result.errors.join('\n'));
+
+  ledger.methods.find((method) => method.id === 'learn-taste').applicability =
+    'not-applicable';
+  await write();
+  result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must be applicable for the declared scope'),
+    ),
+  );
+});
+
+test('taste ledger rejects a claimed correction with no durable record', async (t) => {
+  const { projectRoot, procedureRoot, taste, write } = await fixture(t);
+  taste.corrections = [];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must record every confirmed correction'),
+    ),
+  );
+});
+
+test('champion comparison requires an independent evidenced improvement without regression', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const baseline = await fs.readFile(
+    path.join(projectRoot, 'review/before.png'),
+  );
+  ledger.qualityComparison = {
+    mode: 'champion-challenger',
+    reviewer: { independent: true, name: 'independent review pass' },
+    baseline: {
+      name: 'accepted champion',
+      artifacts: [{ path: 'review/before.png', sha256: digest(baseline) }],
+    },
+    dimensions: [
+      'composition',
+      'product-intelligence',
+      'visual-finish',
+      'usability',
+      'robustness',
+    ].map((id) => ({
+      id,
+      verdict: 'equal',
+      finding: `The challenger matches the champion on ${id}.`,
+      basis:
+        id === 'product-intelligence'
+          ? {
+              kind: 'target-requirement',
+              statement: 'Operators must compare records and resume in place.',
+              sourceRef: {
+                path: 'benchmark-brief.md',
+                lineStart: 3,
+                lineEnd: 3,
+                quote: 'Operators compare records and return to the same row.',
+              },
+            }
+          : {
+              kind: 'rendered-quality',
+              statement: `Rendered comparison for ${id}.`,
+            },
+      evidenceRefs: ['evidence.register.ready'],
+    })),
+    verdict: 'surpasses',
+  };
+  await write();
+  let result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('without an evidenced improvement and no regression'),
+    ),
+  );
+
+  ledger.qualityComparison.dimensions[0].verdict = 'better';
+  await write();
+  result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.qualityGatePassed, true);
+  assert.equal(result.workflowStatus, 'complete');
+});
+
+test('champion comparison rejects product intelligence based on feature parity', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const baseline = await fs.readFile(
+    path.join(projectRoot, 'review/before.png'),
+  );
+  ledger.qualityComparison = {
+    mode: 'champion-challenger',
+    reviewer: { independent: true, name: 'independent review pass' },
+    baseline: {
+      name: 'accepted champion',
+      artifacts: [{ path: 'review/before.png', sha256: digest(baseline) }],
+    },
+    dimensions: [
+      'composition',
+      'product-intelligence',
+      'visual-finish',
+      'usability',
+      'robustness',
+    ].map((id) => ({
+      id,
+      verdict: id === 'composition' ? 'better' : 'equal',
+      finding: `Comparison finding for ${id}.`,
+      basis: {
+        kind: 'rendered-quality',
+        statement: `Rendered comparison for ${id}.`,
+      },
+      evidenceRefs: ['evidence.register.ready'],
+    })),
+    verdict: 'surpasses',
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('bind product-intelligence to the target task'),
+    ),
+  );
+});
+
+test('repairable comparison findings continue the same workflow', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const baseline = await fs.readFile(
+    path.join(projectRoot, 'review/before.png'),
+  );
+  ledger.qualityComparison = {
+    mode: 'champion-challenger',
+    reviewer: { independent: true, name: 'independent review pass' },
+    baseline: {
+      name: 'accepted champion',
+      artifacts: [{ path: 'review/before.png', sha256: digest(baseline) }],
+    },
+    dimensions: [
+      'composition',
+      'product-intelligence',
+      'visual-finish',
+      'usability',
+      'robustness',
+    ].map((id) => ({
+      id,
+      verdict: id === 'usability' ? 'worse' : 'equal',
+      finding:
+        id === 'usability'
+          ? 'The amount column lacks sorting.'
+          : `The challenger matches the champion on ${id}.`,
+      basis:
+        id === 'product-intelligence'
+          ? {
+              kind: 'shared-task',
+              statement: 'Operators compare the same records.',
+              sourceRef: {
+                path: 'benchmark-brief.md',
+                lineStart: 3,
+                lineEnd: 3,
+                quote: 'Operators compare records',
+              },
+            }
+          : {
+              kind: 'rendered-quality',
+              statement: `Rendered comparison for ${id}.`,
+            },
+      ...(id === 'usability'
+        ? {
+            remediation: {
+              kind: 'local-repair',
+              action: 'Add amount sorting and replay the register checks.',
+              status: 'pending',
+              attempts: 0,
+            },
+          }
+        : {}),
+      evidenceRefs: ['evidence.register.ready'],
+    })),
+    verdict: 'repair-required',
+  };
+  await write();
+  let result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.qualityGatePassed, false);
+  assert.equal(result.workflowStatus, 'repair-required');
+
+  ledger.qualityComparison.verdict = 'does-not-surpass';
+  await write();
+  result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'cannot terminate while a corrective repair remains pending',
+      ),
+    ),
   );
 });
 
@@ -370,8 +852,23 @@ test('UI review evidence contract accepts an inventoried external method', async
     readLineCount: 7,
     readStatus: 'complete',
   };
-  ledger.methods.find((method) => method.id === 'emil-design-eng').source =
-    source;
+  const emil = ledger.methods.find((method) => method.id === 'emil-design-eng');
+  emil.source = source;
+  emil.applications = [
+    {
+      screen: 'register',
+      sourceRef: {
+        path: source.path,
+        lineStart: 7,
+        lineEnd: 7,
+        quote: 'Inspect interactions.',
+      },
+      disposition: 'verified-no-change',
+      decision: 'Applied the external interaction requirement to the register.',
+      evidenceRefs: ['evidence.register.ready'],
+      implementationRefs: [],
+    },
+  ];
   ledger.externalProcedures = [
     {
       methodId: 'emil-design-eng',

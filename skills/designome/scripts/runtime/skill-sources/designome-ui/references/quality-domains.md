@@ -18,7 +18,11 @@ for the task. External or global copies are not required. A method name or
 source review never counts as completion: rendered evidence is still required.
 Every method below appears exactly once in the UI review ledger with either a
 complete-read source and rendered evidence or a concrete not-applicable reason.
-The project-local validator rejects silent omissions and partial reads.
+For every source file read, the ledger also cites an exact line range and
+requirement, records its decision for every scoped screen, and links the
+rendered and implementation evidence. The project-local validator rejects
+silent omissions, partial reads, uncited source files, generic proof, and
+claims whose evidence belongs to another screen.
 
 - [Visual and content quality](visual-quality.md): layout, typography, color,
   surface and icon polish, writing, and accessibility.
@@ -66,8 +70,9 @@ then adapt its tokens and composition to the installed Design DNA.
 6. Review the complete screen and primary flow with
    [the embedded holistic method](holistic-review.md), then run the installed
    Checklist Design review.
-7. Process recurring, validated corrections with
-   [the embedded taste-learning method](taste-learning.md).
+7. Always run [the embedded taste-learning method](taste-learning.md). Persist
+   recurring validated corrections, or record explicitly that no confirmed
+   correction was found.
 
 Do not polish a structurally wrong screen. Do not declare the screen complete
 after isolated domain fixes if the whole still feels fragmented, weightless,
