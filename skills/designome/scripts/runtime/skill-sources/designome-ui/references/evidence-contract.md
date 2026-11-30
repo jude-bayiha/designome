@@ -21,12 +21,13 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.1.0`. Declare the implementation scope, browser facility,
-method records, and evidence rows.
+Use schema version `1.2.0`. Declare the implementation scope, browser facility,
+brand-lockup decision, collection-cardinality review, method records, and
+evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "browser": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -38,10 +39,20 @@ method records, and evidence rows.
     "motionPresent": true,
     "mobileFacing": true,
     "userCorrectionsPresent": false,
-    "screens": ["payments register"],
-    "flows": ["open and refund a payment"],
+    "screens": ["payment detail"],
+    "flows": ["refund a payment"],
     "states": ["ready"],
-    "viewports": [{ "width": 1440, "height": 900 }]
+    "viewports": [{ "width": 1440, "height": 900 }],
+    "brandLockup": {
+      "status": "single-line",
+      "reason": "The shell needs only the product mark and name.",
+      "evidenceRef": "evidence.payment.ready"
+    },
+    "collectionReview": {
+      "applicability": "not-applicable",
+      "reason": "This scoped detail screen contains no dynamic collection.",
+      "collections": []
+    }
   },
   "methods": [
     {
@@ -64,15 +75,15 @@ method records, and evidence rows.
         ],
         "selectedFiles": []
       },
-      "evidenceRefs": ["evidence.payments.ready"]
+      "evidenceRefs": ["evidence.payment.ready"]
     }
   ],
   "evidence": [
     {
-      "id": "evidence.payments.ready",
-      "screen": "payments register",
-      "flowRefs": ["open and refund a payment"],
-      "route": "/payments",
+      "id": "evidence.payment.ready",
+      "screen": "payment detail",
+      "flowRefs": ["refund a payment"],
+      "route": "/payments/PAY-1048",
       "state": "ready",
       "viewport": { "width": 1440, "height": 900 },
       "inspection": {
@@ -98,6 +109,53 @@ method records, and evidence rows.
   ]
 }
 ```
+
+For a screen with a dynamic collection, set `collectionReview.applicability` to
+`applicable` and declare every surface. The task and expected growth choose the
+presentation; the current fixture count does not. Each case references a
+distinct evidence row whose `screen`, `collectionRef`, `cardinality.regime`, and
+`cardinality.count` match the declaration.
+
+```json
+{
+  "collectionReview": {
+    "applicability": "applicable",
+    "reason": "Operators compare payments across stable attributes.",
+    "collections": [
+      {
+        "id": "payments",
+        "screen": "payments register",
+        "task": "Compare and locate transactions.",
+        "presentation": "table",
+        "growthStrategy": "Server pagination and sorting after the ordinary page size.",
+        "cases": [
+          { "regime": "empty", "count": 0, "evidenceRef": "evidence.payments.empty" },
+          { "regime": "single", "count": 1, "evidenceRef": "evidence.payments.single" },
+          { "regime": "few", "count": 3, "evidenceRef": "evidence.payments.few" },
+          { "regime": "typical", "count": 20, "evidenceRef": "evidence.payments.typical" },
+          { "regime": "many", "count": 500, "evidenceRef": "evidence.payments.many" },
+          { "regime": "extreme", "count": 5000, "evidenceRef": "evidence.payments.extreme" }
+        ]
+      }
+    ]
+  },
+  "evidenceRowCardinalityFields": {
+    "collectionRef": "payments",
+    "cardinality": { "regime": "few", "count": 3 }
+  }
+}
+```
+
+`empty` is exactly 0 and `single` exactly 1. `few`, `typical`, `many`, and
+`extreme` use strictly increasing realistic counts. Defaults of 3, 20, 500,
+and the highest realistic backend or schema bound are recommended when the
+product supplies no stronger limits. The cases use the production data boundary
+and component architecture; they are not hand-built markup variants.
+
+`brandLockup.status` is `single-line`, `functional-secondary-line`, or
+`not-applicable`. A functional second line must declare `functionalRole` as
+`workspace`, `organization`, `environment`, or `account`. A generic category,
+slogan, or descriptive sentence is never a valid functional role.
 
 List every method below exactly once. An applicable method needs a complete
 source read and must reference rendered evidence for every screen declared in

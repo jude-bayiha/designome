@@ -51,6 +51,28 @@ const allowedFacilities = new Set([
   'equivalent-browser',
 ]);
 
+const cardinalityRegimes = [
+  'empty',
+  'single',
+  'few',
+  'typical',
+  'many',
+  'extreme',
+];
+
+const brandLockupStatuses = new Set([
+  'single-line',
+  'functional-secondary-line',
+  'not-applicable',
+]);
+
+const functionalIdentityRoles = new Set([
+  'workspace',
+  'organization',
+  'environment',
+  'account',
+]);
+
 const inventoryRelativePath = 'references/method-inventory.json';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -707,7 +729,178 @@ function validateScope(scope, errors) {
       );
     } else validViewports.push(viewport);
   }
-  return { ...scope, screens, flows, states, viewports: validViewports };
+
+  const brandLockup = scope.brandLockup;
+  if (!isRecord(brandLockup)) {
+    errors.push('ui-review-ledger.scope.brandLockup must be an object');
+  } else {
+    if (!brandLockupStatuses.has(brandLockup.status))
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.status must be single-line, functional-secondary-line, or not-applicable',
+      );
+    if (!nonEmpty(brandLockup.reason))
+      errors.push('ui-review-ledger.scope.brandLockup.reason is required');
+    if (
+      brandLockup.status !== 'not-applicable' &&
+      !nonEmpty(brandLockup.evidenceRef)
+    )
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.evidenceRef is required for a rendered lockup',
+      );
+    if (
+      brandLockup.status === 'functional-secondary-line' &&
+      !functionalIdentityRoles.has(brandLockup.functionalRole)
+    )
+      errors.push(
+        'ui-review-ledger.scope.brandLockup.functionalRole must be workspace, organization, environment, or account',
+      );
+  }
+
+  const collectionReview = scope.collectionReview;
+  const validCollections = [];
+  if (!isRecord(collectionReview)) {
+    errors.push('ui-review-ledger.scope.collectionReview must be an object');
+  } else {
+    if (
+      !['applicable', 'not-applicable'].includes(collectionReview.applicability)
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.applicability must be applicable or not-applicable',
+      );
+    if (!nonEmpty(collectionReview.reason))
+      errors.push('ui-review-ledger.scope.collectionReview.reason is required');
+    const collections = Array.isArray(collectionReview.collections)
+      ? collectionReview.collections
+      : [];
+    if (!Array.isArray(collectionReview.collections))
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must be an array',
+      );
+    if (
+      collectionReview.applicability === 'applicable' &&
+      collections.length === 0
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must not be empty when applicable',
+      );
+    if (
+      collectionReview.applicability === 'not-applicable' &&
+      collections.length > 0
+    )
+      errors.push(
+        'ui-review-ledger.scope.collectionReview.collections must be empty when not applicable',
+      );
+    const ids = new Set();
+    for (const [index, collection] of collections.entries()) {
+      const location = `ui-review-ledger.scope.collectionReview.collections[${index}]`;
+      if (!isRecord(collection) || !nonEmpty(collection.id)) {
+        errors.push(`${location}.id is required`);
+        continue;
+      }
+      if (ids.has(collection.id)) errors.push(`${location}.id is duplicated`);
+      ids.add(collection.id);
+      for (const field of ['screen', 'task', 'presentation', 'growthStrategy'])
+        if (!nonEmpty(collection[field]))
+          errors.push(`${location}.${field} is required`);
+      const cases = Array.isArray(collection.cases) ? collection.cases : [];
+      if (!Array.isArray(collection.cases))
+        errors.push(`${location}.cases must be an array`);
+      const byRegime = new Map();
+      for (const [caseIndex, item] of cases.entries()) {
+        const caseLocation = `${location}.cases[${caseIndex}]`;
+        if (!isRecord(item) || !cardinalityRegimes.includes(item.regime)) {
+          errors.push(`${caseLocation}.regime is invalid`);
+          continue;
+        }
+        if (byRegime.has(item.regime))
+          errors.push(`${caseLocation}.regime is duplicated`);
+        byRegime.set(item.regime, item);
+        if (!Number.isInteger(item.count) || item.count < 0)
+          errors.push(`${caseLocation}.count must be a non-negative integer`);
+        if (!nonEmpty(item.evidenceRef))
+          errors.push(`${caseLocation}.evidenceRef is required`);
+      }
+      for (const regime of cardinalityRegimes)
+        if (!byRegime.has(regime))
+          errors.push(`${location}.cases is missing ${regime}`);
+      const counts = cardinalityRegimes.map(
+        (regime) => byRegime.get(regime)?.count,
+      );
+      if (counts[0] !== undefined && counts[0] !== 0)
+        errors.push(`${location}.cases empty count must equal 0`);
+      if (counts[1] !== undefined && counts[1] !== 1)
+        errors.push(`${location}.cases single count must equal 1`);
+      for (let countIndex = 2; countIndex < counts.length; countIndex += 1)
+        if (
+          Number.isInteger(counts[countIndex - 1]) &&
+          Number.isInteger(counts[countIndex]) &&
+          counts[countIndex] <= counts[countIndex - 1]
+        )
+          errors.push(
+            `${location}.cases counts must increase from few through extreme`,
+          );
+      validCollections.push({ ...collection, cases });
+    }
+  }
+  return {
+    ...scope,
+    screens,
+    flows,
+    states,
+    viewports: validViewports,
+    brandLockup,
+    collectionReview: isRecord(collectionReview)
+      ? { ...collectionReview, collections: validCollections }
+      : collectionReview,
+  };
+}
+
+function validateScopeEvidence(scope, evidenceById, errors) {
+  const brandLockup = scope.brandLockup;
+  if (
+    isRecord(brandLockup) &&
+    brandLockup.status !== 'not-applicable' &&
+    nonEmpty(brandLockup.evidenceRef) &&
+    !evidenceById.has(brandLockup.evidenceRef)
+  )
+    errors.push(
+      `ui-review-ledger.scope.brandLockup.evidenceRef contains unknown ${brandLockup.evidenceRef}`,
+    );
+
+  for (const [collectionIndex, collection] of arrayValue(
+    scope.collectionReview?.collections,
+  ).entries()) {
+    const location = `ui-review-ledger.scope.collectionReview.collections[${collectionIndex}]`;
+    if (!scope.screens.includes(collection.screen))
+      errors.push(`${location}.screen must name a scoped screen`);
+    for (const [caseIndex, item] of arrayValue(collection.cases).entries()) {
+      const caseLocation = `${location}.cases[${caseIndex}]`;
+      if (!nonEmpty(item.evidenceRef)) continue;
+      const row = evidenceById.get(item.evidenceRef);
+      if (!row) {
+        errors.push(
+          `${caseLocation}.evidenceRef contains unknown ${item.evidenceRef}`,
+        );
+        continue;
+      }
+      if (row.screen !== collection.screen)
+        errors.push(
+          `${caseLocation}.evidenceRef must cover ${collection.screen}`,
+        );
+      if (row.collectionRef !== collection.id)
+        errors.push(
+          `${caseLocation}.evidenceRef must bind collectionRef ${collection.id}`,
+        );
+      if (
+        !isRecord(row.cardinality) ||
+        row.cardinality.regime !== item.regime ||
+        row.cardinality.count !== item.count
+      )
+        errors.push(
+          `${caseLocation}.evidenceRef must bind cardinality ${item.regime} at count ${item.count}`,
+        );
+    }
+  }
 }
 
 async function validateLedger(
@@ -721,8 +914,8 @@ async function validateLedger(
     errors.push('ui-review-ledger must be an object');
     return { evidenceIds: new Set(), scope: {} };
   }
-  if (ledger.schemaVersion !== '1.1.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.1.0');
+  if (ledger.schemaVersion !== '1.2.0')
+    errors.push('ui-review-ledger.schemaVersion must equal 1.2.0');
   if (
     !isRecord(ledger.browser) ||
     !allowedFacilities.has(ledger.browser.facility) ||
@@ -789,6 +982,19 @@ async function validateLedger(
     if (!nonEmpty(row.route)) errors.push(`${location}.route is required`);
     if (!nonEmpty(row.state)) errors.push(`${location}.state is required`);
     else coveredStates.add(row.state);
+    if (row.collectionRef !== undefined || row.cardinality !== undefined) {
+      if (!nonEmpty(row.collectionRef))
+        errors.push(`${location}.collectionRef must be a non-empty string`);
+      if (
+        !isRecord(row.cardinality) ||
+        !cardinalityRegimes.includes(row.cardinality.regime) ||
+        !Number.isInteger(row.cardinality.count) ||
+        row.cardinality.count < 0
+      )
+        errors.push(
+          `${location}.cardinality must contain a supported regime and non-negative integer count`,
+        );
+    }
     if (
       !isRecord(row.viewport) ||
       !Number.isInteger(row.viewport.width) ||
@@ -907,6 +1113,7 @@ async function validateLedger(
     }
     stringArray(row.limitations, `${location}.limitations`, errors);
   }
+  validateScopeEvidence(scope, evidenceById, errors);
   for (const screen of scope.screens)
     if (!coveredScreens.has(screen))
       errors.push(`ui-review-ledger.evidence does not cover screen ${screen}`);
@@ -1203,7 +1410,7 @@ export async function validateUiReview({
   }
   return {
     valid: errors.length === 0,
-    schemaVersion: '1.1.0',
+    schemaVersion: '1.2.0',
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,

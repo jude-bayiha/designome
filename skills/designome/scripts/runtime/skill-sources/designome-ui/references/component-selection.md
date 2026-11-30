@@ -27,6 +27,13 @@ important interaction.
   or large-data behavior justifies it. Use a list for scanning identity and a
   small number of attributes. Use cards when each item has a distinct visual
   summary; do not turn a dense comparison task into a wall of cards.
+- Choose that family from the task and expected data behavior, never from the
+  number of demo rows visible today. A table with three current records remains
+  a table when people compare stable attributes and the backend can grow. Do
+  not replace it with cards or master-detail merely to occupy whitespace.
+  Master-detail is appropriate only when keeping one selected record beside its
+  collection materially improves repeated inspection or action. State how the
+  same composition handles empty, single, few, typical, many, and extreme data.
 - Use a tooltip only for brief, non-essential clarification. Use a popover for
   interactive or structured contextual content. Use hover-only disclosure only
   when the same information and action remain available to keyboard and touch
@@ -68,6 +75,19 @@ position, selected record, and unfinished input when the product model permits
 it. Define default, hover or pressed where applicable, focus, loading, disabled,
 success, empty, and error states for every interactive component.
 
+## Shell and product identity
+
+Keep a product lockup to its mark and product name by default. A second line is
+allowed only when it names a real workspace, organization, environment, or
+account that changes or disambiguates the operator's current scope. When that
+scope can change, expose the appropriate switch or destination instead of
+presenting decorative text. Never generate a generic product category, slogan,
+or descriptive sentence solely to fill the space beneath a logo.
+
+Environment badges, account selectors, and workspace names may live elsewhere
+in the shell when that placement makes their function clearer. Do not treat
+their existence as permission to duplicate the same label under the brand.
+
 ## Overlay hierarchy
 
 Escalate only as needed:
@@ -90,6 +110,11 @@ overlay as an unrelated component.
 
 - choosing a component because it appears in a source screenshot;
 - copying the source's card, column, chart, or navigation count;
+- selecting a collection component from its current fixture count instead of
+  its task and expected growth;
+- filling legitimate sparse-data whitespace with invented metrics, cards,
+  charts, or descriptions;
+- adding a generic subtitle beneath a product name with no functional scope;
 - using a modal for routine browsing or comparison;
 - nesting interactive controls inside incompatible interactive ancestors;
 - treating a menu as navigation or a tooltip as required help;
