@@ -171,8 +171,57 @@ async function fixture(t) {
     'export const Button = () => null;\n',
   );
   await fs.writeFile(path.join(projectRoot, 'components.json'), '{}\n');
+  const cardinalityCases = [
+    ['empty', 0],
+    ['single', 1],
+    ['few', 3],
+    ['typical', 20],
+    ['many', 500],
+    ['extreme', 5000],
+  ].map(([regime, count]) => ({
+    regime,
+    count,
+    evidenceRef: `evidence.register.${regime}`,
+  }));
+  const cardinalityEvidence = cardinalityCases.map(
+    ({ regime, count, evidenceRef }) => ({
+      id: evidenceRef,
+      screen: 'register',
+      flowRefs: ['open a row'],
+      route: '/register',
+      state: `cardinality-${regime}`,
+      collectionRef: 'records',
+      cardinality: { regime, count },
+      viewport: { width: 1440, height: 900 },
+      inspection: {
+        facility: 'playwright',
+        observation: `The register remains usable with ${count} records.`,
+        domChecks: ['collection count and structure match the fixture'],
+        interactionChecks: ['exercise available collection controls'],
+      },
+      before: {
+        path: 'review/before.png',
+        sha256: digest(before),
+      },
+      correction: {
+        status: 'no-change',
+        summary: 'The scalable register requires no correction for this case.',
+        files: [],
+      },
+      after: { path: 'review/before.png', sha256: digest(before) },
+      regression: {
+        command: 'pnpm test:browser',
+        result: 'passed',
+        artifact: {
+          path: 'review/playwright.log',
+          sha256: digest(regressionLog),
+        },
+      },
+      limitations: [],
+    }),
+  );
   const ledger = {
-    schemaVersion: '1.1.0',
+    schemaVersion: '1.2.0',
     browser: {
       facility: 'playwright',
       reason: 'The project supplies repeatable browser automation.',
@@ -188,6 +237,25 @@ async function fixture(t) {
       flows: ['open a row'],
       states: ['ready'],
       viewports: [{ width: 1440, height: 900 }],
+      brandLockup: {
+        status: 'single-line',
+        reason: 'The shell needs only its product mark and name.',
+        evidenceRef: 'evidence.register.ready',
+      },
+      collectionReview: {
+        applicability: 'applicable',
+        reason: 'The register compares records across stable attributes.',
+        collections: [
+          {
+            id: 'records',
+            screen: 'register',
+            task: 'Compare and open records.',
+            presentation: 'table',
+            growthStrategy: 'Paginate after the ordinary page size.',
+            cases: cardinalityCases,
+          },
+        ],
+      },
     },
     methods: methodIds.map((id) => ({
       id,
@@ -231,6 +299,7 @@ async function fixture(t) {
         },
         limitations: [],
       },
+      ...cardinalityEvidence,
     ],
   };
   const components = {
@@ -281,6 +350,66 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   const { projectRoot, procedureRoot } = await fixture(t);
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, true, result.errors.join('\n'));
+});
+
+test('UI review evidence contract requires an explicit brand lockup decision', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  delete ledger.scope.brandLockup;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('brandLockup must be an object'),
+    ),
+  );
+});
+
+test('UI review evidence contract rejects decorative secondary brand text', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.brandLockup = {
+    status: 'functional-secondary-line',
+    functionalRole: 'tagline',
+    reason: 'Fill the space under the product name.',
+    evidenceRef: 'evidence.register.ready',
+  };
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'functionalRole must be workspace, organization, environment, or account',
+      ),
+    ),
+  );
+});
+
+test('UI review evidence contract requires every collection cardinality', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.collectionReview.collections[0].cases.pop();
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) => error.includes('cases is missing extreme')),
+  );
+});
+
+test('UI review evidence contract binds cardinality declarations to rendered evidence', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const row = ledger.evidence.find(
+    (candidate) => candidate.id === 'evidence.register.many',
+  );
+  row.cardinality.count = 20;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must bind cardinality many at count 500'),
+    ),
+  );
 });
 
 test('UI review evidence contract requires every method on every scoped screen', async (t) => {
