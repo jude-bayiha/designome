@@ -17,6 +17,7 @@ import { runAudit } from '../src/runtime/audit.mjs';
 import {
   assertValidDesignDna,
   loadConceptMatrix,
+  summarizeFacetCoverage,
   validateDesignDna,
 } from '../src/runtime/design-dna.mjs';
 import { expandDesignDna } from '../src/runtime/dna-authoring.mjs';
@@ -494,6 +495,7 @@ async function main() {
       documentId: dna.documentId,
       status: dna.status,
       revision: dna.revision.number,
+      ...(dna.coverage ? { facetCoverage: summarizeFacetCoverage(dna) } : {}),
       fidelity: fidelityReadiness(dna),
     };
   } else if (command === 'install') {

@@ -1479,3 +1479,31 @@ export async function assertValidDesignDna(dna, options = {}) {
     });
   }
 }
+
+export function summarizeFacetCoverage(dna) {
+  const fragments = new Set(
+    (dna.evidence ?? []).filter((item) => item.crop).map((item) => item.id),
+  );
+  const summary = {
+    total: 0,
+    complete: 0,
+    partial: 0,
+    unknown: 0,
+    'not-applicable': 0,
+    documentedWithFragment: 0,
+    documentedWithoutFragment: 0,
+  };
+  for (const axis of dna.coverage?.axes ?? []) {
+    for (const facet of axis.facets) {
+      summary.total += 1;
+      summary[facet.coverageStatus] += 1;
+      if (['complete', 'partial'].includes(facet.coverageStatus)) {
+        const linked = facet.evidenceRefs.some((id) => fragments.has(id));
+        summary[
+          linked ? 'documentedWithFragment' : 'documentedWithoutFragment'
+        ] += 1;
+      }
+    }
+  }
+  return summary;
+}

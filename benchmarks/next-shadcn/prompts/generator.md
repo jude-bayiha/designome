@@ -4,6 +4,8 @@ Read `{{INPUT_DIR}}/brief.md` and build all five routes it describes.
 
 {{DESIGN_INPUT}}
 
+Use the product brief to choose features and data. Transfer presentation patterns to matching roles. A visual reference alone does not add product requirements; keep reference-only features out of the implementation brief and interface.
+
 Rules:
 
 - Work only in the current directory and read only `{{INPUT_DIR}}`. Do not look at other directories, other runs or the network.

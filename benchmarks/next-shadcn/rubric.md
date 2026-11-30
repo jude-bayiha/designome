@@ -60,7 +60,8 @@ Record a guardrail flag, outside the scores, for each of these defects on a rout
 - **second recipe:** a component that repeats across routes, such as a KPI tile, list row, card, chip or badge, changes its parts, order or proportions without a reason the brief or the sources give;
 - **overflow:** text, a chip, a badge or a mark leaves its cell, card, row or control, or a bar or overlay covers content.
 - **second chart recipe:** sibling charts of one family, such as bars, columns, progress or segmented indicators, differ in mark thickness relative to their pitch, gap ratio, corners or tone without a reason the brief or the sources give;
-- **moved skeleton:** a screen reorders its bands, such as title row, filters, KPI strip and content, or moves the primary action compared with the app's other routes;
+- **source-only functionality:** a reference feature or extra business item appears solely to reproduce its presence or count. A target that legitimately omits the role is exempt from its visual checks.
+- **moved skeleton:** within screens serving the same task with the same applicable roles, a screen reorders its bands, such as title row, filters, KPI strip and content, or moves the primary action compared with the app's other routes;
 - **cut text:** a chip, badge, cell or title shows fewer than 12 characters of its main text, or is truncated while its container has free room;
 - **lost location:** a screen does not mark its active navigation item, its title uses a different term from that item, or a page below a top-level destination shows no way back;
 - **two names:** one object, action or destination is called by different terms across routes;

@@ -34,6 +34,7 @@ For design feedback, a critique, or a checklist audit, follow `scripts/runtime/d
 ## Shared guardrails
 
 - Supplied screenshots are the only source of visual truth. A target project's CSS, components or rendered UI are integration context, never design evidence.
+- In an implementation handoff, derive requested capabilities from the destination task. Send visual guidance separately. For an unseen view, identify its primary question and what evidence or action answers it before choosing a presentation. Carry the observed visual grammar into that choice. A source-only feature or item count must never become a requirement through the handoff.
 - Record rules, not assets. Logos, brand marks, icon glyphs, illustrations, photos, copy, names and data stay replaceable; record the rule they follow.
 - Every claim uses exactly one status: `observed`, `inferred`, `proposed`, or `unknown`. Never present proposed behavior as observed.
 - Never mark a Design DNA accepted on behalf of the human. Acceptance is the single human approval in the workflow, between extract and install.

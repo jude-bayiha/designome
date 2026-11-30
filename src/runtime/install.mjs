@@ -3,7 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { assertValidDesignDna, validateDesignDna } from './design-dna.mjs';
+import {
+  assertValidDesignDna,
+  summarizeFacetCoverage,
+  validateDesignDna,
+} from './design-dna.mjs';
 import {
   claimDetails,
   renderTokenContract,
@@ -362,7 +366,7 @@ function renderComponentMappingDocument(dna, styling) {
     '## Functional icons',
     '',
     'Read [Iconography and assets](../foundations/iconography-and-assets.md) for the accepted visual rules. Compare outline and fill by role, stroke against adjacent text, caps and corners, glyph size, state variants, and the set of functional glyphs needed for the target UI.',
-    'Check the configured shadcn/ui icon library and actual project imports first. If the existing set is missing or a poor fit, look up representative icons in official catalogs such as [Lucide](https://lucide.dev/icons/), [Phosphor](https://phosphoricons.com/), or [Tabler](https://tabler.io/icons). Check the package and named exports for the target framework, required glyph coverage, and license.',
+    'Render functional icons from the selected set. A text character used as a stand-in does not reproduce a pictogram. Inspect the rendered mark beside its label at desktop and compact widths, including inactive items. Check the configured shadcn/ui icon library and actual project imports first. If the existing set is missing or a poor fit, look up representative icons in official catalogs such as [Lucide](https://lucide.dev/icons/), [Phosphor](https://phosphoricons.com/), or [Tabler](https://tabler.io/icons). Check the package and named exports for the target framework, required glyph coverage, and license.',
     'Record the selected library, package and representative glyphs with the reason for the choice as a proposed implementation decision. A visual match does not identify the library used in the reference screenshot.',
     'Reuse the best compatible set, or install only the selected package through the target workspace package manager when authorized. Keep one coherent family per surface and use named imports. Keep library-generated controls consistent with that family and check stroke, legibility, optical alignment, and active states at the actual rendered sizes.',
     '',
@@ -1002,11 +1006,22 @@ function renderUnknownsDocument(dna) {
 }
 
 function renderCoverageDocument(dna, matrix) {
+  const coverage = summarizeFacetCoverage(dna);
   return [
     '# Grammar coverage',
     '',
     'Coverage is explicit for every axis facet and every routable UI domain. A missing or unobserved area remains `unknown` or `not-applicable`; it is never silently treated as complete.',
     '',
+    ...(coverage.total
+      ? [
+          '## Coverage summary',
+          '',
+          `Of ${coverage.total} facets, ${coverage.complete} are complete, ${coverage.partial} partial, ${coverage.unknown} unknown, and ${coverage['not-applicable']} not applicable.`,
+          `Of the documented facets, ${coverage.documentedWithFragment} link to a declared fragment and ${coverage.documentedWithoutFragment} have no fragment link.`,
+          'A fragment link identifies evidence to inspect. It does not establish that every detail of the facet has been verified.',
+          '',
+        ]
+      : []),
     '## Axis and facet coverage',
     '',
     ...matrix.axes.flatMap((axis) => {
