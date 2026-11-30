@@ -17,9 +17,9 @@ component counts, copy, or assets.
 2. Read [component selection](references/component-selection.md) before choosing
    a component whose interaction family is not already established.
 3. Read [quality domains](references/quality-domains.md) before the first rendered
-   implementation pass. It routes to the self-contained visual, interaction,
-   responsive, implementation, review, and taste procedures shipped with this
-   skill; no globally installed UI skill is required.
+   implementation pass. It routes through the portable Designome summaries to
+   pinned, licensed, project-local copies of the complete source methods; no
+   globally installed UI skill is required.
 4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
    browser verification path.
 5. Read [the UI review evidence contract](references/evidence-contract.md)
@@ -63,10 +63,13 @@ affected screen. A domain may be `not applicable`, but it may not be silently
 skipped. Inspect implementation context as needed, then verify the result in the
 rendered application. Source review alone cannot complete a rendered domain.
 
-For every selected method, read its project-local source completely and record
-its path, SHA-256, actual line count, and complete read in
-`.designome/ui-review-ledger.json`. Partial reading blocks completion. The
-portable Designome references may satisfy several named methods, but every
+For every selected method, open
+[the method inventory](references/method-inventory.json), read every required
+source file completely, and record its path, SHA-256, actual line count, and
+complete read in `.designome/ui-review-ledger.json`. Read each routed reference
+selected for the task and record why it was selected. Partial reading blocks
+completion. The portable Designome summaries route the workflow and provide a
+minimum legal fallback; they never impersonate a bundled full source. Every
 method still needs its own applicability decision and evidence references.
 
 Use framework and component-library guidance when it matches the target. For

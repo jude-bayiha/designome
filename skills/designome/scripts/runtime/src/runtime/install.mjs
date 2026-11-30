@@ -2461,14 +2461,20 @@ export async function planInstallation({
       ),
     ],
   ]);
-  const projectUiReferenceFiles = (await fs.readdir(projectUiReferences))
-    .filter((filename) => filename.endsWith('.md'))
+  const projectUiReferenceFiles = (
+    await fs.readdir(projectUiReferences, {
+      recursive: true,
+      withFileTypes: true,
+    })
+  )
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
     .sort();
-  for (const filename of projectUiReferenceFiles) {
-    uiSkill.set(
-      `references/${filename}`,
-      await fs.readFile(path.join(projectUiReferences, filename), 'utf8'),
+  for (const absolutePath of projectUiReferenceFiles) {
+    const filename = toPosixPath(
+      path.relative(projectUiReferences, absolutePath),
     );
+    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
   }
   const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
     .filter((filename) => filename.endsWith('.mjs'))
