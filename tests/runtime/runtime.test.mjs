@@ -339,6 +339,8 @@ test('request contracts preserve scoped evidence and reject invented authority',
       'utf8',
     ),
   );
+  audit.parameters.provider = 'external-browser';
+  assert.deepEqual(await validateRequestContract(audit), []);
   audit.parameters.mode = 'repair';
   assert.ok(
     (await validateRequestContract(audit)).includes(
@@ -1448,6 +1450,16 @@ test('executable audit resolves providers and initializes evidence artifacts', a
   );
   assert.equal(report.provider.name, 'in-app-browser');
   assert.equal(report.provider.status, 'awaiting-evidence');
+
+  const external = await runAudit({
+    projectPath: projectRoot,
+    outputDirectory: 'audit-external',
+    provider: 'external-browser',
+  });
+  assert.equal(external.status, 'awaiting-evidence');
+  assert.equal(external.provider.selected, 'external-browser');
+  assert.equal(external.provider.executionOwner, 'host-agent');
+  assert.match(external.provider.reason, /no named agent product is required/u);
 
   await assert.rejects(
     runAudit({ projectPath: projectRoot }),

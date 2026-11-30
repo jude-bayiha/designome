@@ -8,7 +8,7 @@ export async function writeBrowserEvidence({
   plan,
   screenshotPath,
   outputPath,
-  provider = 'in-app-browser',
+  provider = 'external-browser',
   capture = null,
   interactions = [],
   accessibilityChecks = [],

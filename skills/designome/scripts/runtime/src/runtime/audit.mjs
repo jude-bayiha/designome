@@ -50,6 +50,7 @@ import {
 const defaultConfigPath = '.designome/audit.config.json';
 const providerNames = new Set([
   'auto',
+  'external-browser',
   'in-app-browser',
   'existing-playwright',
   'managed-playwright',
@@ -157,7 +158,7 @@ async function resolveProvider(
     requestedProvider === 'auto'
       ? playwright.available || playwright.configured || playwright.declared
         ? 'existing-playwright'
-        : 'static'
+        : 'external-browser'
       : requestedProvider;
   if (selected === 'existing-playwright' && !playwright.available) {
     return {
@@ -191,14 +192,16 @@ async function resolveProvider(
       transitions: [],
     };
   }
-  if (selected === 'in-app-browser') {
+  if (selected === 'external-browser' || selected === 'in-app-browser') {
     return {
       requested: requestedProvider,
       selected,
       status: 'awaiting-evidence',
       executionOwner: 'host-agent',
       reason:
-        'The host agent must execute browser captures and write evidence; the CLI cannot control the in-app browser.',
+        selected === 'external-browser'
+          ? 'Use any authorized rendered-browser facility available to the host or project and record evidence through the adapter; no named agent product is required.'
+          : 'The host agent must execute browser captures and write evidence; the CLI cannot control the explicitly selected in-app browser.',
       playwright,
       transitions: [],
     };

@@ -586,11 +586,7 @@ export async function resumeWorkflow({
         provider: state.provider,
         overwrite: true,
       });
-      if (
-        ['not-requested', 'provider-unavailable'].includes(
-          initializedAudit.status,
-        )
-      ) {
+      if (initializedAudit.status === 'not-requested') {
         activeStep = 'capture-browser-evidence';
         startStep(state, activeStep);
         completeStep(state, activeStep, []);
@@ -627,16 +623,22 @@ export async function resumeWorkflow({
       awaitStep(state, 'capture-browser-evidence', {
         owner: 'host-agent',
         type: 'capture-browser-evidence',
+        provider: initializedAudit.provider,
         adapter: {
           packageExport: 'designome/audit',
           factory: 'createCaptureSession',
+          provider: initializedAudit.provider.selected,
           planPath: path.join(auditOutputAbsolute, 'plan.json'),
           outputPath: externalEvidencePath,
         },
         responsibility:
-          'Control the real browser, record observations through the Designome adapter, and include host-agent perceptual observations. Do not assemble audit-evidence.json manually.',
+          initializedAudit.status === 'provider-unavailable'
+            ? 'The selected rendered provider is unavailable. Configure or install it only with the required authorization, then resume this workflow. Do not fabricate browser evidence or mark the quality gate complete.'
+            : 'Use the selected rendered provider. For external-browser, choose any authorized browser or browser-automation facility available to the host or project; T3 Code and an integrated browser are not required. Record observations through the Designome adapter and include host-agent perceptual observations. Do not assemble audit-evidence.json manually.',
         completionEvent:
-          'designome run --resume --host-event evidence-complete --evidence <adapter-output>',
+          initializedAudit.status === 'provider-unavailable'
+            ? 'designome run --resume'
+            : 'designome run --resume --host-event evidence-complete --evidence <adapter-output>',
       });
       await persistState(state);
       return publicResult(state, { audit: initializedAudit });

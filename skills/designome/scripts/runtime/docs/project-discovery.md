@@ -45,7 +45,10 @@ launch. Launch errors preserve the capability details. Config files are never
 executed during discovery; project fixtures may pass their authorized browser
 page, browser/channel and server setup directly to the capture adapter. An
 unavailable default Chromium does not prohibit an authorized host browser.
-`in-app-browser` depends on host tools; its presence is never asserted by the CLI.
+`external-browser` depends on an authorized host or project browser facility;
+its presence is never asserted by the CLI and it does not require a named agent
+product. `in-app-browser` remains available only as an explicit compatibility
+provider.
 `managed-playwright` remains an explicit, unavailable setup proposal. No consumer
 dependency or browser installation runs silently.
 

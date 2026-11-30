@@ -49,7 +49,7 @@ When an accepted rule cites a composition relation, replay the private extractio
    node <designome-plugin-root>/bin/designome.mjs audit \
      --project <target-project> \
      --request <request-contract.json> \
-     --provider <auto|in-app-browser|existing-playwright|managed-playwright|static> \
+     --provider <auto|external-browser|in-app-browser|existing-playwright|managed-playwright|static> \
      --dry-run
    ```
 

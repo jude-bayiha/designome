@@ -243,6 +243,11 @@ async function inspectAuditReadiness(projectRoot, packageJson) {
     cssEntry: config.frontend ? null : manifest.adapter?.cssEntry,
   });
   const providers = {
+    'external-browser': {
+      available: 'host-dependent',
+      executionOwner: 'host-agent',
+      productRequirement: null,
+    },
     'in-app-browser': {
       available: 'host-dependent',
       executionOwner: 'host-agent',

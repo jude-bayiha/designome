@@ -190,7 +190,7 @@ node bin/designome.mjs audit \
 
 node bin/designome.mjs audit \
   --project <target-project> \
-  --provider in-app-browser
+  --provider external-browser
 ```
 
 The user-owned audit config declares the base URL, routes, viewports, scenarios, directions, flows, requested layers, and output directory. The command verifies the managed installation, validates the accepted Design DNA, resolves a browser provider, and initializes `plan.json`, `findings.json`, canonical `report.json`, and `report.md`. It does not create final evidence before a provider actually supplies observations.
@@ -220,13 +220,21 @@ node bin/designome.mjs audit \
 
 The repair plan includes observed finding IDs, excludes proposed calibration candidates, caps the loop at three passes, and forbids accepted Design DNA mutation. It guides the agent; the deterministic helper does not edit implementation source files itself.
 
-Provider resolution never silently installs dependencies. `auto` selects an existing target-project Playwright setup when one is detected, otherwise it produces a static-only plan. `in-app-browser` records that the host agent owns browser execution. `managed-playwright` remains `provider-unavailable` unless a separately implemented provider exists; `--browser-install-authorized` only records a reviewed setup proposal and the audit command still performs no dependency mutation.
+Provider resolution never silently installs dependencies. `auto` selects an
+existing target-project Playwright setup when one is detected; otherwise it
+selects the product-neutral `external-browser` provider and waits for evidence
+from any authorized browser facility available to the host or project.
+`in-app-browser` remains an explicit backward-compatible provider. `static`
+must be selected explicitly. `managed-playwright` remains
+`provider-unavailable` unless a separately implemented provider exists;
+`--browser-install-authorized` only records a reviewed setup proposal and the
+audit command still performs no dependency mutation. An unavailable provider
+keeps the workflow resumable.
 
 Both `designome run` and `designome audit` default to `auto`. No workflow
 requires T3 Code, an integrated browser, or another named agent product. When
-the project has no usable Playwright setup and no provider is selected
-explicitly, Designome completes with the rendered layers unavailable and keeps
-the quality gate unresolved instead of inventing browser evidence.
+the project has no usable Playwright setup, Designome waits for external browser
+evidence instead of completing the rendered layers or inventing evidence.
 
 Provider reports use the validated states `not-requested`, `provider-unavailable`, `awaiting-evidence`, `evidence-received`, `running`, `passed`, `failed`, and `incomplete`. Installation, mechanical, perceptual, and usage layers are reported separately.
 

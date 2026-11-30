@@ -28,12 +28,20 @@ Transitions are validated. A valid external file records provider name and recep
 
 ## Browser provider order
 
-1. Use the host agent's browser, such as the Codex in-app browser or a browser tool available to Claude Code, when the host can execute and record the audit.
-2. Reuse Playwright already installed in the target project.
-3. Use Designome-managed Playwright only after explicit dependency authorization.
-4. Fall back to a clearly labeled static-only audit.
+1. Reuse Playwright already installed in the target project.
+2. Otherwise select the product-neutral `external-browser` provider and use any
+   authorized browser or browser-automation facility available to the host or
+   project.
+3. Use Designome-managed Playwright only after explicit dependency
+   authorization.
+4. Use `static` only when the caller explicitly requests a clearly labeled
+   static-only audit.
 
-The CLI does not silently install Playwright. `in-app-browser` means the host agent owns captures. `existing-playwright` means the project owns its runner and dependencies.
+The CLI does not silently install Playwright and never requires T3 Code or
+another named agent product. `external-browser` means the host agent owns
+captures without prescribing its browser tool. `in-app-browser` remains a
+backward-compatible explicit provider. `existing-playwright` means the project
+owns its runner and dependencies. An unavailable provider remains resumable.
 
 ## Audit Contract 2.0 verification registry
 

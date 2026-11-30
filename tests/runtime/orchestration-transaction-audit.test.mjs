@@ -725,7 +725,7 @@ test('published browser adapter example records only supplied evidence and stays
   await configureSingleRouteAudit(fixture.projectRoot, { perceptual: true });
   await runAudit({
     projectPath: fixture.projectRoot,
-    provider: 'in-app-browser',
+    provider: 'external-browser',
   });
   const plan = JSON.parse(
     await fs.readFile(
@@ -763,7 +763,7 @@ test('published browser adapter example records only supplied evidence and stays
   });
   const result = await runAudit({
     projectPath: fixture.projectRoot,
-    provider: 'in-app-browser',
+    provider: 'external-browser',
     evidencePath: 'audit/example-evidence.json',
     overwrite: true,
   });
@@ -910,16 +910,111 @@ test('orchestrated run persists failure and resumes installation deterministical
     (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
     true,
   );
-  const unavailableAudit = await resumeWorkflow({
+  const captureHandoff = await resumeWorkflow({
     workspacePath,
     hostEvent: 'implementation-complete',
   });
-  assert.equal(unavailableAudit.status, 'completed');
-  assert.equal(unavailableAudit.finalResult.providerStatus, 'not-requested');
-  assert.equal(
-    unavailableAudit.finalResult.hostInterventionStillRequired,
-    true,
+  assert.equal(captureHandoff.status, 'awaiting-host');
+  assert.equal(captureHandoff.currentStep, 'capture-browser-evidence');
+  assert.equal(captureHandoff.handoff.provider.selected, 'external-browser');
+  assert.equal(captureHandoff.handoff.provider.status, 'awaiting-evidence');
+  assert.equal(captureHandoff.handoff.adapter.provider, 'external-browser');
+  assert.match(
+    captureHandoff.handoff.responsibility,
+    /T3 Code and an integrated browser are not required/u,
   );
+});
+
+test('orchestrated unavailable provider remains resumable and recovers after Playwright appears', async (t) => {
+  const fixture = await makeProject(t, 'orchestrator-provider-recovery');
+  await fs.writeFile(
+    path.join(fixture.projectRoot, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: 'orchestrator-provider-recovery',
+        private: true,
+        devDependencies: { '@playwright/test': '^1.58.0' },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await fs.writeFile(
+    path.join(fixture.projectRoot, 'playwright.config.ts'),
+    'export default {};\n',
+  );
+  const workspacePath = path.join(fixture.root, 'workspace');
+  await fs.mkdir(workspacePath);
+  const sourcePath = path.join(fixture.root, 'source.png');
+  await fs.writeFile(
+    sourcePath,
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  );
+  const initialized = await initializeWorkflow({
+    sourcePaths: [sourcePath],
+    projectPath: fixture.projectRoot,
+    workspacePath,
+    cssEntry: 'src/styles/globals.css',
+  });
+  await fs.writeFile(
+    path.join(initialized.runDirectory, 'design-dna.json'),
+    `${JSON.stringify(await referenceDna('draft'), null, 2)}\n`,
+  );
+  await resumeWorkflow({ workspacePath });
+  await resumeWorkflow({ workspacePath, acceptDesignDna: true });
+
+  const unavailable = await resumeWorkflow({
+    workspacePath,
+    hostEvent: 'implementation-complete',
+  });
+  assert.equal(unavailable.status, 'awaiting-host');
+  assert.equal(unavailable.currentStep, 'capture-browser-evidence');
+  assert.equal(unavailable.handoff.provider.selected, 'existing-playwright');
+  assert.equal(unavailable.handoff.provider.status, 'provider-unavailable');
+  assert.equal(unavailable.handoff.completionEvent, 'designome run --resume');
+  const stillUnavailable = await resumeWorkflow({ workspacePath });
+  assert.equal(stillUnavailable.status, 'awaiting-host');
+  assert.equal(
+    stillUnavailable.handoff.provider.status,
+    'provider-unavailable',
+  );
+
+  const moduleRoot = path.join(
+    fixture.projectRoot,
+    'node_modules',
+    '@playwright',
+    'test',
+  );
+  const browserPath = path.join(moduleRoot, 'chromium');
+  await fs.mkdir(moduleRoot, { recursive: true });
+  await fs.writeFile(
+    path.join(moduleRoot, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: '@playwright/test',
+        version: '1.58.0',
+        type: 'module',
+        exports: './index.js',
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await fs.writeFile(
+    path.join(moduleRoot, 'index.js'),
+    `export const chromium = { executablePath: () => ${JSON.stringify(browserPath)} };\n`,
+  );
+  await fs.writeFile(browserPath, 'fixture browser\n');
+
+  const recovered = await resumeWorkflow({ workspacePath });
+  assert.equal(recovered.status, 'awaiting-host');
+  assert.equal(recovered.handoff.provider.selected, 'existing-playwright');
+  assert.equal(recovered.handoff.provider.status, 'awaiting-evidence');
+  assert.equal(recovered.handoff.adapter.provider, 'existing-playwright');
+  assert.match(recovered.handoff.completionEvent, /evidence-complete/u);
 });
 
 test('experimental workflow refuses acceptance without validated specialist envelopes', async (t) => {
