@@ -108,17 +108,18 @@ All three screens show Cabinet, a fictional museum registry unrelated to either 
 
 ## What you get in your project
 
-| Artifact                                                     | Purpose                                                                                                                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/designome/README.md`                                   | The design brief: every signature quality, token, rule, component and unknown with the screenshot regions behind it, read once in full                        |
-| `docs/designome/` topic files                                | Evidence, 65-facet coverage, per-domain recipes and governance, opened only when the detail is needed                                                         |
-| `docs/designome/visual-evidence/*.png`                       | Optional reviewed, source-verified crops linked to the accepted rules                                                                                         |
-| `.designome/design-dna.json`                                 | The accepted Design DNA, the canonical machine-readable source                                                                                                |
-| `designome.generated.css`, `designome.overrides.css`         | Managed token bridge next to your CSS entry, and a file you own for your adjustments                                                                          |
-| `AGENTS.md` and `CLAUDE.md` guidance block                   | Tells Codex and Claude Code to read the brief and use the UI workflow before generating UI                                                                    |
-| `.agents/skills/` and `.claude/skills/` project-local skills | Audit plus the mandatory UI workflow when a standalone equivalent is not already installed, with pinned methods and Checklist Design available offline        |
-| `.designome/ui-review-ledger.json`                           | UI review contract 1.2.0: method reads, rendered observations, corrections, replays, brand lockup and collection cardinalities recorded during implementation |
-| `.designome/component-provenance.json`                       | Reuse, registry search, official installation, primitive composition or documented custom exception for every material component need                         |
+| Artifact                                                     | Purpose                                                                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/designome/README.md`                                   | The design brief: every signature quality, token, rule, component and unknown with the screenshot regions behind it, read once in full                                   |
+| `docs/designome/` topic files                                | Evidence, 65-facet coverage, per-domain recipes and governance, opened only when the detail is needed                                                                    |
+| `docs/designome/visual-evidence/*.png`                       | Optional reviewed, source-verified crops linked to the accepted rules                                                                                                    |
+| `.designome/design-dna.json`                                 | The accepted Design DNA, the canonical machine-readable source                                                                                                           |
+| `designome.generated.css`, `designome.overrides.css`         | Managed token bridge next to your CSS entry, and a file you own for your adjustments                                                                                     |
+| `AGENTS.md` and `CLAUDE.md` guidance block                   | Tells Codex and Claude Code to read the brief and use the UI workflow before generating UI                                                                               |
+| `.agents/skills/` and `.claude/skills/` project-local skills | Audit plus the mandatory UI workflow when a standalone equivalent is not already installed, with pinned methods and Checklist Design available offline                   |
+| `.designome/ui-review-ledger.json`                           | UI review contract 1.3.0: exact source requirements applied per screen, rendered observations, corrections, replays, brand lockup, cardinalities and champion comparison |
+| `.designome/taste-ledger.json`                               | Default taste-learning pass: confirmed user corrections or an explicit reviewed-with-none result; agent ideas remain proposed                                            |
+| `.designome/component-provenance.json`                       | Reuse, registry search, official installation, primitive composition or documented custom exception for every material component need                                    |
 
 ## Quick start
 
@@ -182,7 +183,7 @@ Designome detects your styling stack (plain CSS, Tailwind or shadcn/ui), verifie
 
 Ask your agent for new screens as usual. The installed `designome-ui` skill makes it read the brief, define the task of each screen, reuse existing project or configured-library components, and inspect the rendered result. In a shadcn project it searches and installs official registry components before allowing a documented custom exception.
 
-For every dynamic collection, the same component architecture is exercised with `empty` (0), `single` (1), `few`, `typical`, `many` and `extreme` data. The current fixture count never decides whether the task needs a table, list, cards or master-detail. The agent records the six rendered cases and every applicable UI method in `.designome/ui-review-ledger.json`, and component decisions in `.designome/component-provenance.json`. The project-local validator rejects partial method reads, missing rendered evidence, unreplayed corrections and undocumented custom components; the workflow forbids a 9/10 claim while any required evidence remains incomplete.
+For every dynamic collection, the same component architecture is exercised with `empty` (0), `single` (1), `few`, `typical`, `many` and `extreme` data. The current fixture count never decides whether the task needs a table, list, cards or master-detail. The agent records the six rendered cases and every applicable UI method in `.designome/ui-review-ledger.json`, component decisions in `.designome/component-provenance.json`, and confirmed project taste in `.designome/taste-ledger.json`. The project-local validator rejects partial reads, source files read but never applied, requirement quotes outside their cited lines, proofs attached to the wrong screen, missing rendered evidence, unreplayed corrections and undocumented custom components. When an accepted earlier interface exists, an independent champion–challenger review also blocks completion until the new result shows an evidenced improvement without regression.
 
 The workflow is host-neutral. It can use an authorized built-in browser, the project's Playwright setup or an equivalent facility; it never requires T3 Code. After the implementation review, run the separate DNA audit:
 
