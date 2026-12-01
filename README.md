@@ -94,64 +94,15 @@ These figures describe one controlled benchmark, not a universal quality guarant
 
 ## Earlier portability evaluations
 
-The screens below were built by a coding agent that **never saw the source screenshots**. It only read the compact design brief that Designome installed in the project.
+Before the Lisipe benchmark, smaller experiments established that the grammar could travel across products, stacks and combinations of sources. Their methods, costs and limitations remain in the linked reports, while the historical captures stay in [`assets/showcase`](assets/showcase). The README keeps the current champion as its primary visual proof.
 
-- **Source:** four screenshots of a third-party HR performance-review dashboard. They are not reproduced here because they belong to their designer.
-- **Extraction:** the `designome` skill turned them into a draft Design DNA in about 6.5 minutes for $1.58 at list price.
-- **Generation:** a fresh agent got an ordinary request, "build the app in this brief", for a fictional project tool called Relay. The project guidance led it to the design brief. It built five routes in about 5.5 minutes for $1.01.
-- **Content:** the product, people, projects and numbers are new. Only the grammar came from the source.
+| Evaluation                                                                    | What it established                                                                                                                                                     | What it exposed                                                                                                                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [Relay · Next.js and shadcn/ui](docs/next-shadcn-evaluation.md)               | A fresh agent that never saw the source screenshots could carry a neutral canvas, compact data rows, card anatomy and status conventions into a fictional project tool. | The source showed no bar chart, so unconstrained chart marks drifted. This led to more explicit data-display rules.                       |
+| [Plotline · Kotlin and Jetpack Compose](benchmarks/compose-android/README.md) | Eight screenshots from three unrelated apps could be routed by subject: one source for identity, another for forms and another for progress displays.                   | Vague typography language produced excessive bold text. Extraction began recording weight bands, ratios and accent budgets per text role. |
+| [Cabinet · conversational web routing](docs/web-routing-evaluation.md)        | Plain-language instructions could scope one screenshot to tables and another to the global shell, then deliberately promote a source to the base grammar.               | The test clarified that routing must record both what a source teaches and what it must not influence.                                    |
 
-![Relay tasks screen built from the extracted grammar](assets/showcase/relay-tasks.webp)
-
-| Team                                                                                   | Reporting                                                                                        |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Relay team screen built from the extracted grammar](assets/showcase/relay-team.webp) | ![Relay reporting screen built from the extracted grammar](assets/showcase/relay-reporting.webp) |
-
-Rules the extraction recorded, and how they carried over:
-
-- **Neutral canvas, color only in data.** Near-white surfaces; saturated color only in chips, tags, status marks and progress. Relay keeps the chrome black and white and colors only projects, priorities and statuses.
-- **Summary row above a dense table.** One wider featured card with a breakdown, then equal cards with a large value and a signed delta. Relay's sprint completion card follows that anatomy.
-- **Status by glyph, label and tint.** Every status pairs a hue, a mark and a word, never color alone.
-- **Uniform compact rows with typed columns.** IDs, people, chips, rings, badges and dates each keep one cell type. The ID rule was recorded as a pattern, an uppercase prefix with a zero-padded number, so Relay uses `RLY-0415` rather than the source's IDs.
-
-**Not carried over:** the source had no bar chart, so the DNA had no rule for chart marks, and the agent drew the Reporting bars as solid blocks with nothing to constrain them. One run, one model and one source; the [benchmark kit](benchmarks/next-shadcn/README.md) reruns this on your own screenshots.
-
-### Mix the parts you like from several products
-
-You can take the tables of one product, the charts of another and the theme of a third. Tell the agent which screenshot teaches what, and Designome keeps each one to its subjects.
-
-The Android screens below were built in Kotlin and Jetpack Compose by an agent that only read the extracted brief:
-
-- **Sources:** eight iOS screenshots from three unrelated apps, routed by subject. They are not reproduced here because they belong to their designers.
-  - A subscription tracker set the base identity: colors, surfaces, type, charts, grouped lists and comparisons.
-  - A password vault taught only forms, grouped cards and the navigation shell.
-  - A health app taught only progress and status displays, without its colors or type.
-- **Extraction:** about 11 minutes for $2.85 at list price. The run recorded every route it rejected, such as the vault's tile hues and the health app's green.
-- **Generation:** a fresh agent built Plotline, a fictional community-garden app with nothing in common with the sources, in about 8 minutes for $1.43.
-
-![Plotline home, harvest, plot and goals screens built from three routed sources](assets/showcase/plotline-overview.webp)
-
-![Plotline plots, comparison, form and settings screens built from three routed sources](assets/showcase/plotline-workflow.webp)
-
-How the routes carried over:
-
-- **Segmented progress from the health app, in the tracker's identity.** Goals, the home summary and the watering record use the segmented bars and grid, drawn in the tracker's ink and orange rather than the health app's green.
-- **Forms and grouped cards from the vault.** "Log a planting" keeps the vault's label-left, value-right rows with leading icons inside one grouped card.
-- **Type from the tracker only.** Large figures stay at regular weight with a smaller, lighter decimal part, and titles stay light.
-
-**Not carried over yet:** the segmented bars use the darkest ink where the source kept it for the primary action and the active tab. The first run of this test also exposed a broader gap: rules written as adjectives, such as "weight used sparingly", let the agent fall back to bold text everywhere. Extraction now records a weight band per text role, ratios and an accent budget. Captures are JVM renders without system bars; the [Compose benchmark kit](benchmarks/compose-android/README.md) reruns the test on your own screenshots.
-
-It also works on the web, in your own words. A person said what they liked in two screenshots: the table of one product, and the sidebar, theme and layout of another. The extraction kept the first to tables. One more sentence, "use it as the base for everything else", let it take cards, figure tiles and toggles from the second as well.
-
-![Objects screen of Cabinet, a fictional museum registry: an open grouped table from the first source inside the shell, figure tiles and theme of the second](assets/showcase/cabinet-with-base-objects.webp)
-
-The same Settings screen, before and after that sentence:
-
-| Words only: the second screenshot teaches only what was named                                                                                        | With "use it as the base": it also teaches what else it shows                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Settings screen of a museum app, built when the second source was limited to the named subjects](assets/showcase/cabinet-words-only-settings.webp) | ![The same settings screen, built when the second source was the base, with its toggles and integration cards](assets/showcase/cabinet-with-base-settings.webp) |
-
-All three screens show Cabinet, a fictional museum registry unrelated to either source. The [web routing evaluation](docs/web-routing-evaluation.md) has every screen, the costs and the limits.
+These runs are retained as engineering evidence, not presented as the current quality bar. The [complete evolution](https://judebayiha.com/en/work/designome/evolution) shows how their failures informed visual fragments, cumulative coverage and independent champion–challenger review.
 
 ## What you get in your project
 
