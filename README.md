@@ -5,9 +5,13 @@
   <img alt="Designome logo" src="assets/brand/designome-lockup-on-light.svg" height="72">
 </picture>
 
-**Turn UI screenshots into a design grammar your coding agent can follow.**
+**Turn screenshots you admire into a visual grammar your coding agent can apply across an entire product.**
 
-Designome studies screenshots of interfaces you admire and extracts what makes them well designed: hierarchy, proportions, rhythm, density, surface tiers, type roles, component anatomy and chart conventions. It turns those relationships into durable rules, installs them in your project, and checks that new screens follow them. Your product keeps its own content, brand and identity; it gains the same qualities.
+[Quick start](#quick-start) · [Live champion](https://judebayiha.com/designome-champion/pilotage) · [Engineering evolution](https://judebayiha.com/en/work/designome/evolution) · [Documentation](#documentation)
+
+Have you ever seen a SaaS or dashboard screenshot online and thought, “I want that level of quality in my own product”? You may not have the original designer or a complete design system. Designome starts from the screenshots you do have.
+
+It studies the relationships that make those interfaces work: hierarchy, proportions, rhythm, density, surface tiers, type roles, component anatomy and data-display conventions. It turns those relationships into durable rules, keeps the visible evidence beside them, installs the resulting design contract in your project, and checks the rendered product against it. Your product keeps its own content, brand and workflows; it inherits the qualities, not the source interface.
 
 Designome runs inside the coding agent you already use, Codex or Claude Code. The agent's own multimodal model reads the screenshots. Designome adds specialized prompts, reviewed visual fragments, versioned contracts, on-demand bundled OpenCV and OCR helpers, and a deterministic Node runtime for validation, installation and audit. After installation, a project-local UI workflow guides implementation and requires rendered evidence before the agent can claim that a screen is complete.
 
@@ -15,37 +19,80 @@ Designome runs inside the coding agent you already use, Codex or Claude Code. Th
 
 Coding agents can already turn a screenshot into code. What they struggle with is keeping one coherent design across many screens, sessions, real content and edge cases. Each new screen drifts a little.
 
+A sharper screenshot does not solve that problem by itself. An agent can copy the source product too literally, or reduce its design to vague adjectives and lose the proportions, density and component anatomy that made the reference compelling.
+
 Designome gives the agent a durable design contract instead of a picture to imitate:
 
 - **Grammar, not copy.** It records the rule behind an element, such as "project icons are colored rounded-square tiles with a white glyph". It never records the logo, icon or illustration itself.
 - **Rules that travel.** Rules are written to apply to screens the screenshots never showed, such as settings, tables or empty states.
 - **One application, cumulative evidence.** Several views of the same product contribute to one DNA. Shared rules, view-specific details, variants and conflicts keep the sources that support them.
+- **Evidence that survives handoff.** Reviewed image fragments stay linked to the rules they support, so another agent can inspect the visible detail instead of guessing from prose alone.
 - **Honest about evidence.** Every rule says whether it was seen, inferred, proposed or is unknown, so the agent never presents a guess as a fact.
-- **Visible details stay inspectable.** Reviewed crops can travel with accepted rules, so an agent can inspect the exact region behind a relationship without receiving the full source screenshot.
-- **Implementation is verified, not assumed.** Component choices, UI methods, browser observations, corrections and stress states leave project-local evidence that another agent can validate.
+- **Rendered quality must be proven.** UI methods, component choices and corrections are recorded with browser evidence; claiming that a review happened is not enough.
 - **Safe in your repository.** Generated files are checksum-managed, your overrides are preserved, and reinstalling changes nothing unless the guidance changed.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["Screenshots"] --> B["Extract<br/>your agent's model"]
-    B --> C["Draft Design DNA"]
+    A["Screenshots"] --> B["Measure and interpret<br/>pixels, text and regions"]
+    B --> C["Draft Design DNA<br/>rules, fragments, coverage"]
     C --> D["You review and accept"]
     D --> E["Install into your project"]
-    E --> F["Agent builds and reviews<br/>new screens"]
-    F --> G["Audit against the grammar"]
+    E --> F["Agent builds new screens"]
+    F --> G["Review rendered states<br/>in the browser"]
+    G --> H["Repair or audit<br/>against the grammar"]
 ```
 
 1. **Extract.** Your agent analyses every admitted view through 13 specialist axes and all 65 facets. OpenCV and OCR can propose measurable pixel evidence; the multimodal model verifies the regions and interprets their design role. Every finding retains its source, status and limits.
 2. **Review and accept.** You review the rules, coverage, unknowns and any visual fragments, then accept the draft explicitly. This is the only human approval in the workflow.
 3. **Install.** Designome writes the compact brief, detailed topic files, reviewed fragments, token CSS bridge, agent guidance, and project-local audit and UI skills transactionally.
-4. **Build and review.** Your agent adapts the grammar to the destination task, reuses the configured component system, and verifies every affected screen in an available browser or the project's Playwright setup. It records method application and component provenance as it works.
-5. **Audit.** The audit skill compares rendered screens with the accepted rules. Installation, mechanical, perceptual and usage results stay separate, and missing evidence remains incomplete rather than becoming a pass.
+4. **Build.** Your agent adapts the grammar to the destination task and reuses the configured component system rather than copying the source content.
+5. **Review and repair.** Applicable UI methods must be read in full and exercised on rendered screens in an available browser or the project's Playwright setup. Component provenance, before/after evidence and replayed corrections are recorded in project-local ledgers.
+6. **Audit.** The audit skill compares rendered screens with the accepted rules. Installation, mechanical, perceptual and usage results stay separate, and missing evidence remains incomplete rather than becoming a pass.
 
 Extraction evidence and destination implementation never become interchangeable. The target project's existing UI may supply reusable code, but never visual truth for the DNA. In blind benchmarks, each generator receives an immutable documentation packet rather than the screenshots, raw DNA, target code or another generation; source access remains a host-enforced discipline, not an operating-system sandbox.
 
-## See it work
+## Why the workflow became evidence-driven
+
+Designome did not begin with this workflow. Each failed benchmark exposed a different kind of information loss.
+
+| Stage                   | What failed                                                                                                                            | What changed                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Direct imitation        | The agent copied visible product details, including content that had nothing to do with the target application.                        | Extraction was reframed around transferable visual grammar rather than screen reproduction.                       |
+| Text-only Design DNA    | The meaning survived, but proportions, density, icon treatment and component anatomy drifted when the original screenshot disappeared. | Reviewed image fragments were attached to the rules and verified by hash.                                         |
+| Single-view extraction  | One screen could not establish which decisions were global and which belonged to one page family.                                      | Evidence became cumulative across every supplied view, with scoped variants and conflicts.                        |
+| Unmeasured coverage     | Missing details stayed invisible until a weak implementation exposed them.                                                             | Extraction began reporting all 65 facets as complete, partial, unknown or not applicable.                         |
+| Self-reported UI review | An agent could name many design methods without reading them fully or proving their effect on the rendered interface.                  | Method provenance, browser evidence and component provenance became machine-validated contracts.                  |
+| One-shot generation     | A technically valid challenger could still feel emptier or less intelligent than the previous result.                                  | Independent champion–challenger reviews required targeted repair and replay instead of another random generation. |
+
+The [full engineering evolution](https://judebayiha.com/en/work/designome/evolution) shows the intermediate interfaces, regressions, discarded hypotheses and pull requests behind these decisions.
+
+## The benchmark that produced Lisipe
+
+The final Northwind benchmark was designed to test transfer, not screenshot similarity. Three views of the same source application produced one cumulative Design DNA. The destination brief described a fictional payment-operations product with different navigation, records and workflows.
+
+The protocol separated the roles:
+
+1. A **source holder** extracted, reviewed, accepted and installed the DNA. It kept the original screenshots and private extraction artifacts outside the generator's environment.
+2. A **generator** received only the accepted DNA, its reviewed fragments and the destination brief. It could not inspect previous benchmark apps or champion screenshots.
+3. Browser runs covered desktop and narrow layouts, light and dark themes, keyboard paths, failure recovery and changing data cardinalities.
+4. An **independent reviewer** compared composition, product intelligence, visual finish, usability and robustness. A local defect produced `repair-required`; source contamination invalidated the run.
+5. The same challenger was repaired and replayed until the comparison produced no regression.
+
+| Final benchmark evidence                          | Result                       |
+| ------------------------------------------------- | ---------------------------- |
+| Facets examined                                   | 65                           |
+| Reviewed visual fragments in the cumulative DNA   | 51                           |
+| Official comparison against the previous champion | 3 better · 0 worse · 2 equal |
+
+These figures describe one controlled benchmark, not a universal quality guarantee. Its value is the audit trail: the system could reject its own output, identify a local defect, repair the same implementation and ask an independent reviewer to decide again.
+
+[![Lisipe, the current Designome benchmark champion](https://judebayiha.com/images/designome-evolution/09-lisipe.png)](https://judebayiha.com/designome-champion/pilotage)
+
+**[Open the live Lisipe champion](https://judebayiha.com/designome-champion/pilotage)** — search, filters, linked records, dark mode and simulated payment operations run directly in the browser with fictional data.
+
+## Earlier portability evaluations
 
 The screens below were built by a coding agent that **never saw the source screenshots**. It only read the compact design brief that Designome installed in the project.
 
@@ -219,12 +266,13 @@ The workflow is host-neutral. It can use an authorized built-in browser, the pro
 
 ## Evidence so far
 
+- **Cumulative Northwind benchmark:** three source views produced one DNA with 51 reviewed fragments and explicit coverage across 65 facets. An isolated generator built a different payment-operations product; independent reviews rejected local defects, requested targeted repairs and eventually promoted Lisipe with three dimensions better, none worse and two equal. Explore the [complete engineering evolution](https://judebayiha.com/en/work/designome/evolution) or [use the live champion](https://judebayiha.com/designome-champion/pilotage).
 - **Next.js and shadcn/ui test:** agents that only had the compact brief, and never saw the screenshots, kept the source's palette, surface tiers, card anatomy and chart conventions across five new screens. Their clearest miss came from a rule phrased as an adjective: "thin chart bars" became thick bars. See the [Next.js and shadcn/ui evaluation](docs/next-shadcn-evaluation.md) and rerun it on your own screenshots with the [benchmark kit](benchmarks/next-shadcn/README.md).
 - **Kotlin and Jetpack Compose test:** with eight screenshots from three products routed by subject, an agent that only had the brief applied each source to its subjects on an unrelated Android app. Before extraction recorded weight bands, the same test produced bold text where the sources used regular weight. See the [Compose benchmark kit](benchmarks/compose-android/README.md).
 - **Web routing test:** a person's plain-language wishes per screenshot became the right routing, once one screenshot was named as the base. See the [web routing evaluation](docs/web-routing-evaluation.md).
 - **Token cost:** the brief entry point fell from a 3.1 MB dossier to about 15k tokens, and extraction took 15 instead of 24 minutes in the same test.
 - **Earlier runs:** see the [executed fidelity evaluation](docs/fidelity-evaluation.md) and the [v0.3 forward test](docs/v0.3-forward-test.md).
-- **Current focus:** independent grammar-transfer benchmarks, complete visible-detail extraction, and stronger perceptual evidence on new products with their own content, brand and dynamic data.
+- **Current focus:** broadening independent grammar-transfer benchmarks while keeping every visual claim traceable to reviewed evidence and every quality claim traceable to a rendered state in products with their own content, brand and dynamic data.
 
 ## Working from this repository
 
