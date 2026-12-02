@@ -420,6 +420,21 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
 
+test('UI review evidence contract requires native target proof for React Native', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.framework = 'React Native + Expo';
+  ledger.scope.componentSystem = 'React Native';
+  ledger.scope.nativePlatforms = ['android'];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('native-validation could not be read'),
+    ),
+  );
+});
+
 test('UI review evidence contract requires an explicit brand lockup decision', async (t) => {
   const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
   delete ledger.scope.brandLockup;

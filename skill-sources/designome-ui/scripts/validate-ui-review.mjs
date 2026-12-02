@@ -6,6 +6,11 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
+import {
+  nativeScope,
+  validateNativeReview,
+} from './validate-native-review.mjs';
+
 const requiredMethods = [
   'better-layout',
   'better-typography',
@@ -72,6 +77,19 @@ const allowedFacilities = new Set([
   'built-in-browser',
   'playwright',
   'equivalent-browser',
+  'host-device',
+  'maestro',
+  'detox',
+  'appium',
+  'platform-automation',
+]);
+
+const nativeFacilities = new Set([
+  'host-device',
+  'maestro',
+  'detox',
+  'appium',
+  'platform-automation',
 ]);
 
 const cardinalityRegimes = [
@@ -501,7 +519,8 @@ function methodShouldApply(id, scope) {
   if (alwaysApplicable.has(id)) return true;
   if (id === 'emil-design-eng') return scope.interactive !== false;
   if (id === 'review-animations') return scope.motionPresent === true;
-  if (id === 'mobile-native') return scope.mobileFacing === true;
+  if (id === 'mobile-native')
+    return scope.mobileFacing === true && !nativeScope(scope);
   if (id === 'shadcn')
     return String(scope.componentSystem ?? '').toLowerCase() === 'shadcn';
   if (id === 'react-best-practices')
@@ -1247,6 +1266,31 @@ function validateScope(scope, errors) {
     errors.push('ui-review-ledger.scope.framework is required');
   if (!nonEmpty(scope.componentSystem))
     errors.push('ui-review-ledger.scope.componentSystem is required');
+  const nativePlatforms = Array.isArray(scope.nativePlatforms)
+    ? scope.nativePlatforms
+    : [];
+  if (nativeScope(scope)) {
+    if (nativePlatforms.length === 0)
+      errors.push(
+        'ui-review-ledger.scope.nativePlatforms must declare android or ios for a native framework',
+      );
+    for (const [index, platform] of nativePlatforms.entries())
+      if (!['android', 'ios'].includes(platform))
+        errors.push(
+          `ui-review-ledger.scope.nativePlatforms[${index}] must be android or ios`,
+        );
+    if (new Set(nativePlatforms).size !== nativePlatforms.length)
+      errors.push(
+        'ui-review-ledger.scope.nativePlatforms must not contain duplicates',
+      );
+  } else if (
+    scope.nativePlatforms !== undefined &&
+    nativePlatforms.length > 0
+  ) {
+    errors.push(
+      'ui-review-ledger.scope.nativePlatforms requires a native framework',
+    );
+  }
   for (const key of [
     'interactive',
     'motionPresent',
@@ -1385,6 +1429,7 @@ function validateScope(scope, errors) {
   }
   return {
     ...scope,
+    nativePlatforms,
     screens,
     flows,
     states,
@@ -1461,13 +1506,14 @@ async function validateLedger(
   }
   if (ledger.schemaVersion !== '1.4.0')
     errors.push('ui-review-ledger.schemaVersion must equal 1.4.0');
+  const renderedInspection = ledger.renderedInspection ?? ledger.browser;
   if (
-    !isRecord(ledger.browser) ||
-    !allowedFacilities.has(ledger.browser.facility) ||
-    !nonEmpty(ledger.browser.reason)
+    !isRecord(renderedInspection) ||
+    !allowedFacilities.has(renderedInspection.facility) ||
+    !nonEmpty(renderedInspection.reason)
   ) {
     errors.push(
-      'ui-review-ledger.browser must name an authorized browser facility and a reason',
+      'ui-review-ledger.renderedInspection must name an authorized rendered facility and a reason',
     );
   }
   const scope = validateScope(ledger.scope, errors);
@@ -1551,7 +1597,7 @@ async function validateLedger(
     } else coveredViewports.add(`${row.viewport.width}x${row.viewport.height}`);
     if (!isRecord(row.inspection)) {
       errors.push(
-        `${location}.inspection requires a browser facility, observation, DOM checks, and interaction checks`,
+        `${location}.inspection requires a rendered facility, observation, structure checks, and interaction checks`,
       );
     } else {
       if (
@@ -1561,9 +1607,14 @@ async function validateLedger(
         errors.push(
           `${location}.inspection requires a browser facility and observation`,
         );
+      const structureChecks = nativeFacilities.has(row.inspection.facility)
+        ? row.inspection.structureChecks
+        : row.inspection.domChecks;
       stringArray(
-        row.inspection.domChecks,
-        `${location}.inspection.domChecks`,
+        structureChecks,
+        nativeFacilities.has(row.inspection.facility)
+          ? `${location}.inspection.structureChecks`
+          : `${location}.inspection.domChecks`,
         errors,
         { nonEmptyArray: true },
       );
@@ -1924,11 +1975,19 @@ export async function validateUiReview({
   ledgerPath = '.designome/ui-review-ledger.json',
   componentsPath = '.designome/component-provenance.json',
   tastePath = '.designome/taste-ledger.json',
+  nativePath = '.designome/native-validation.json',
 }) {
   const resolvedProject = path.resolve(projectRoot ?? process.cwd());
   const resolvedProcedureRoot = path.resolve(procedureRoot);
   const errors = [];
   let workflowStatus = 'incomplete';
+  let nativeValidation = {
+    applicable: false,
+    valid: true,
+    qualityGatePassed: true,
+    workflowStatus: 'complete',
+    errors: [],
+  };
   const ledgerAbsolute = safeProjectPath(
     resolvedProject,
     ledgerPath,
@@ -1984,6 +2043,19 @@ export async function validateUiReview({
       scope,
       errors,
     );
+    nativeValidation = await validateNativeReview({
+      projectRoot: resolvedProject,
+      scope,
+      ledgerPath: nativePath,
+    });
+    errors.push(...nativeValidation.errors);
+    if (nativeValidation.workflowStatus === 'repair-required')
+      workflowStatus = 'repair-required';
+    else if (
+      nativeValidation.workflowStatus === 'incomplete' &&
+      workflowStatus === 'complete'
+    )
+      workflowStatus = 'incomplete';
   } catch (error) {
     errors.push(`validation could not continue safely: ${error.message}`);
   }
@@ -1998,6 +2070,14 @@ export async function validateUiReview({
     ledgerPath,
     componentsPath,
     tastePath,
+    nativePath,
+    nativeValidation: {
+      applicable: nativeValidation.applicable,
+      valid: nativeValidation.valid,
+      qualityGatePassed: nativeValidation.qualityGatePassed,
+      workflowStatus: nativeValidation.workflowStatus,
+      ledgerPath: nativeValidation.ledgerPath,
+    },
     errors,
   };
 }
@@ -2008,6 +2088,7 @@ function parseArguments(argv) {
     ledgerPath: '.designome/ui-review-ledger.json',
     componentsPath: '.designome/component-provenance.json',
     tastePath: '.designome/taste-ledger.json',
+    nativePath: '.designome/native-validation.json',
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -2018,6 +2099,7 @@ function parseArguments(argv) {
     else if (argument === '--ledger') options.ledgerPath = value;
     else if (argument === '--components') options.componentsPath = value;
     else if (argument === '--taste') options.tastePath = value;
+    else if (argument === '--native') options.nativePath = value;
     else throw new Error(`Unknown option ${argument}`);
     index += 1;
   }
@@ -2036,6 +2118,7 @@ async function main() {
   if (options.help) {
     console.log(
       'Usage: validate-ui-review.mjs [--project <path>] [--ledger <relative-path>] [--components <relative-path>] [--taste <relative-path>]',
+      '       [--native <relative-path>]',
     );
     return;
   }
