@@ -65,6 +65,16 @@ const comparisonDimensions = [
   'robustness',
 ];
 
+const standaloneDimensionVerdicts = new Set([
+  'excellent',
+  'repair-required',
+  'incomplete',
+]);
+
+const standaloneVerdicts = new Set(['passes', 'repair-required', 'incomplete']);
+
+const referenceConfidenceLevels = new Set(['constrained', 'moderate', 'rich']);
+
 const remediationKinds = new Set([
   'local-repair',
   'structural-rework',
@@ -720,6 +730,23 @@ const normalizedText = (value) =>
     .replace(/\s+/gu, ' ')
     .trim();
 
+const normalizedFindingTokens = (value) =>
+  new Set(
+    normalizedText(value)
+      .toLocaleLowerCase('en-US')
+      .match(/[\p{L}\p{N}]+/gu)
+      ?.filter((token) => token.length >= 4) ?? [],
+  );
+
+function findingReuseRatio(left, right) {
+  const leftTokens = normalizedFindingTokens(left);
+  const rightTokens = normalizedFindingTokens(right);
+  if (leftTokens.size < 6 || rightTokens.size < 6) return 0;
+  let shared = 0;
+  for (const token of leftTokens) if (rightTokens.has(token)) shared += 1;
+  return shared / Math.min(leftTokens.size, rightTokens.size);
+}
+
 function methodSourcePaths(source) {
   if (!isRecord(source)) return [];
   if (source.kind === 'bundled-full')
@@ -748,6 +775,7 @@ async function validateMethodApplications({
   const allowedPaths = new Set(sourcePaths);
   const covered = new Set();
   const sourceCache = new Map();
+  const renderedFindings = [];
 
   for (const [index, application] of applications.entries()) {
     const applicationLocation = `${location}.applications[${index}]`;
@@ -829,6 +857,40 @@ async function validateMethodApplications({
           `${applicationLocation}.reason must explain concrete screen-level non-applicability`,
         );
     } else {
+      const renderedFinding = normalizedText(application.renderedFinding);
+      if (renderedFinding.length < 40)
+        errors.push(
+          `${applicationLocation}.renderedFinding must record a concrete screen-specific rendered observation of at least 40 characters`,
+        );
+      const requirementEffect = normalizedText(application.requirementEffect);
+      if (requirementEffect.length < 30)
+        errors.push(
+          `${applicationLocation}.requirementEffect must explain how the cited requirement changes or validates this screen`,
+        );
+      if (renderedFinding.length >= 40) {
+        for (const prior of renderedFindings) {
+          if (
+            prior.screen !== application.screen &&
+            findingReuseRatio(prior.finding, renderedFinding) >= 0.8
+          ) {
+            errors.push(
+              `${applicationLocation}.renderedFinding substantially reuses proof from ${prior.screen}; record a screen-specific observation instead of a template`,
+            );
+            break;
+          }
+        }
+        renderedFindings.push({
+          screen: application.screen,
+          finding: renderedFinding,
+        });
+      }
+      if (
+        application.disposition === 'verified-no-change' &&
+        normalizedText(application.noChangeReason).length < 40
+      )
+        errors.push(
+          `${applicationLocation}.noChangeReason must justify with concrete rendered evidence why no correction was necessary`,
+        );
       const refs = stringArray(
         application.evidenceRefs,
         `${applicationLocation}.evidenceRefs`,
@@ -1018,11 +1080,197 @@ async function validateQualityComparison(
   if (comparison.mode === 'standalone') {
     if (!nonEmpty(comparison.reason))
       errors.push('ui-review-ledger.qualityComparison.reason is required');
-    if (comparison.verdict !== 'not-compared')
+    if (
+      !isRecord(comparison.reviewer) ||
+      comparison.reviewer.independent !== true ||
+      !nonEmpty(comparison.reviewer.name)
+    )
       errors.push(
-        'ui-review-ledger.qualityComparison.verdict must equal not-compared in standalone mode',
+        'ui-review-ledger.qualityComparison.reviewer must name an independent standalone perceptual review',
       );
-    return 'complete';
+    if (comparison.standard !== 'absolute-excellence')
+      errors.push(
+        'ui-review-ledger.qualityComparison.standard must equal absolute-excellence in standalone mode',
+      );
+
+    const referenceContext = comparison.referenceContext;
+    if (
+      !isRecord(referenceContext) ||
+      !Number.isInteger(referenceContext.admittedViewCount) ||
+      referenceContext.admittedViewCount < 1 ||
+      !referenceConfidenceLevels.has(referenceContext.confidence) ||
+      normalizedText(referenceContext.statement).length < 40
+    ) {
+      errors.push(
+        'ui-review-ledger.qualityComparison.referenceContext must record a positive admittedViewCount, constrained/moderate/rich confidence, and an honest evidence statement',
+      );
+    }
+    const referenceLimitations = stringArray(
+      referenceContext?.limitations,
+      'ui-review-ledger.qualityComparison.referenceContext.limitations',
+      errors,
+    );
+    if (
+      Number.isInteger(referenceContext?.admittedViewCount) &&
+      referenceContext.admittedViewCount < 2 &&
+      referenceLimitations.length === 0
+    )
+      errors.push(
+        'ui-review-ledger.qualityComparison.referenceContext.limitations must explain the uncertainty of a single admitted view',
+      );
+
+    const dimensions = Array.isArray(comparison.dimensions)
+      ? comparison.dimensions
+      : [];
+    const byId = new Map();
+    for (const [index, dimension] of dimensions.entries()) {
+      const location = `ui-review-ledger.qualityComparison.dimensions[${index}]`;
+      if (
+        !isRecord(dimension) ||
+        !comparisonDimensions.includes(dimension.id)
+      ) {
+        errors.push(`${location}.id is invalid`);
+        continue;
+      }
+      if (byId.has(dimension.id)) errors.push(`${location}.id is duplicated`);
+      byId.set(dimension.id, dimension);
+      if (!standaloneDimensionVerdicts.has(dimension.verdict))
+        errors.push(`${location}.verdict is invalid for standalone review`);
+      if (normalizedText(dimension.finding).length < 40)
+        errors.push(
+          `${location}.finding must record a concrete perceptual judgment of at least 40 characters`,
+        );
+      const basis = dimension.basis;
+      if (
+        !isRecord(basis) ||
+        !['rendered-quality', 'target-requirement'].includes(basis.kind) ||
+        normalizedText(basis.statement).length < 30
+      )
+        errors.push(
+          `${location}.basis must name rendered-quality or target-requirement with a concrete statement`,
+        );
+      if (
+        dimension.id === 'product-intelligence' &&
+        basis?.kind !== 'target-requirement'
+      )
+        errors.push(
+          `${location}.basis must bind product-intelligence to a target requirement`,
+        );
+      if (basis?.kind === 'target-requirement') {
+        const sourceRef = basis.sourceRef;
+        if (
+          !isRecord(sourceRef) ||
+          !nonEmpty(sourceRef.path) ||
+          !Number.isInteger(sourceRef.lineStart) ||
+          !Number.isInteger(sourceRef.lineEnd) ||
+          sourceRef.lineStart < 1 ||
+          sourceRef.lineEnd < sourceRef.lineStart ||
+          !nonEmpty(sourceRef.quote)
+        ) {
+          errors.push(
+            `${location}.basis.sourceRef requires a project-relative target requirement, positive line range, and exact quote`,
+          );
+        } else {
+          const absolute = safeProjectPath(
+            projectRoot,
+            sourceRef.path,
+            `${location}.basis.sourceRef.path`,
+            errors,
+          );
+          let text = null;
+          try {
+            text = absolute ? await fs.readFile(absolute, 'utf8') : null;
+          } catch (error) {
+            errors.push(
+              `${location}.basis.sourceRef.path could not be read: ${error.message}`,
+            );
+          }
+          if (text !== null) {
+            const lines = text.split(/\r?\n/u);
+            if (sourceRef.lineEnd > lineCount(text))
+              errors.push(
+                `${location}.basis.sourceRef.lineEnd exceeds the source line count`,
+              );
+            else {
+              const cited = lines
+                .slice(sourceRef.lineStart - 1, sourceRef.lineEnd)
+                .join('\n');
+              if (
+                !normalizedText(cited).includes(normalizedText(sourceRef.quote))
+              )
+                errors.push(
+                  `${location}.basis.sourceRef.quote is not present in the cited target requirement`,
+                );
+            }
+          }
+        }
+      }
+      const refs = stringArray(
+        dimension.evidenceRefs,
+        `${location}.evidenceRefs`,
+        errors,
+        { nonEmptyArray: true },
+      );
+      for (const ref of refs)
+        if (!evidenceById.has(ref))
+          errors.push(`${location}.evidenceRefs contains unknown ${ref}`);
+
+      if (['repair-required', 'incomplete'].includes(dimension.verdict)) {
+        const remediation = dimension.remediation;
+        if (
+          !isRecord(remediation) ||
+          !remediationKinds.has(remediation.kind) ||
+          !remediationStatuses.has(remediation.status) ||
+          !nonEmpty(remediation.action) ||
+          !Number.isInteger(remediation.attempts) ||
+          remediation.attempts < 0
+        )
+          errors.push(
+            `${location}.remediation must classify and track the required perceptual correction`,
+          );
+      } else if (dimension.remediation !== undefined) {
+        errors.push(
+          `${location}.remediation is allowed only for repair-required or incomplete dimensions`,
+        );
+      }
+    }
+    for (const dimension of comparisonDimensions)
+      if (!byId.has(dimension))
+        errors.push(
+          `ui-review-ledger.qualityComparison.dimensions is missing ${dimension}`,
+        );
+
+    if (!standaloneVerdicts.has(comparison.verdict))
+      errors.push(
+        'ui-review-ledger.qualityComparison.verdict is invalid for standalone review',
+      );
+    const dimensionRows = [...byId.values()];
+    const pending = dimensionRows.filter(
+      (dimension) =>
+        dimension.verdict === 'repair-required' &&
+        dimension.remediation?.status === 'pending',
+    );
+    const incomplete = dimensionRows.filter(
+      (dimension) => dimension.verdict === 'incomplete',
+    );
+    if (
+      comparison.verdict === 'passes' &&
+      dimensionRows.some((dimension) => dimension.verdict !== 'excellent')
+    )
+      errors.push(
+        'ui-review-ledger.qualityComparison cannot pass standalone absolute excellence unless every dimension is excellent',
+      );
+    if (comparison.verdict === 'repair-required' && pending.length === 0)
+      errors.push(
+        'ui-review-ledger.qualityComparison repair-required needs a pending perceptual repair',
+      );
+    if (comparison.verdict === 'incomplete' && incomplete.length === 0)
+      errors.push(
+        'ui-review-ledger.qualityComparison incomplete needs an incomplete perceptual dimension',
+      );
+    if (comparison.verdict === 'passes') return 'complete';
+    if (comparison.verdict === 'repair-required') return 'repair-required';
+    return 'incomplete';
   }
 
   if (
