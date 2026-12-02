@@ -288,6 +288,9 @@ async function fixture(t) {
             },
             disposition: 'verified-no-change',
             decision: `Applied the cited ${id} requirement to the register.`,
+            renderedFinding: `The rendered register applies the cited ${id} requirement without clipping the primary row action or weakening its reading order.`,
+            requirementEffect: `The cited ${id} requirement validates the register hierarchy and interaction behavior in this rendered state.`,
+            noChangeReason: `The rendered evidence already satisfies the cited ${id} requirement, so changing the implementation would add no user benefit.`,
             evidenceRefs: ['evidence.register.ready'],
             implementationRefs: [],
           }),
@@ -334,7 +337,51 @@ async function fixture(t) {
     qualityComparison: {
       mode: 'standalone',
       reason: 'No accepted earlier interface exists for this fixture.',
-      verdict: 'not-compared',
+      reviewer: {
+        independent: true,
+        name: 'independent absolute review',
+      },
+      standard: 'absolute-excellence',
+      referenceContext: {
+        admittedViewCount: 1,
+        confidence: 'constrained',
+        statement:
+          'One admitted view defines the visible grammar while leaving broader variants uncertain.',
+        limitations: [
+          'A single admitted view does not establish every responsive or alternate-state design decision.',
+        ],
+      },
+      dimensions: [
+        'composition',
+        'product-intelligence',
+        'visual-finish',
+        'usability',
+        'robustness',
+      ].map((id) => ({
+        id,
+        verdict: 'excellent',
+        finding: `The independently reviewed register reaches the absolute excellence bar for ${id} in the scoped task and rendered state.`,
+        basis:
+          id === 'product-intelligence'
+            ? {
+                kind: 'target-requirement',
+                statement:
+                  'Operators must compare records and return to the same row.',
+                sourceRef: {
+                  path: 'benchmark-brief.md',
+                  lineStart: 3,
+                  lineEnd: 3,
+                  quote:
+                    'Operators compare records and return to the same row.',
+                },
+              }
+            : {
+                kind: 'rendered-quality',
+                statement: `The rendered register was inspected independently for ${id}.`,
+              },
+        evidenceRefs: ['evidence.register.ready'],
+      })),
+      verdict: 'passes',
     },
   };
   const components = {
@@ -418,6 +465,120 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   const { projectRoot, procedureRoot } = await fixture(t);
   const result = await validateUiReview({ projectRoot, procedureRoot });
   assert.equal(result.valid, true, result.errors.join('\n'));
+});
+
+test('UI review evidence contract requires native target proof for React Native', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.framework = 'React Native + Expo';
+  ledger.scope.componentSystem = 'React Native';
+  ledger.scope.nativePlatforms = ['android'];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('native-validation could not be read'),
+    ),
+  );
+});
+
+test('standalone quality review requires an independent absolute reviewer', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.qualityComparison.reviewer.independent = false;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must name an independent standalone perceptual review'),
+    ),
+  );
+});
+
+test('standalone quality review declares the uncertainty of one admitted view', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.qualityComparison.referenceContext.limitations = [];
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('must explain the uncertainty of a single admitted view'),
+    ),
+  );
+});
+
+test('standalone quality review cannot pass with a perceptual regression', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.qualityComparison.dimensions[0] = {
+    ...ledger.qualityComparison.dimensions[0],
+    verdict: 'repair-required',
+    remediation: {
+      kind: 'local-repair',
+      action: 'Recompose the register header and replay the rendered review.',
+      status: 'pending',
+      attempts: 0,
+    },
+  };
+  await write();
+  let result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('cannot pass standalone absolute excellence'),
+    ),
+  );
+
+  ledger.qualityComparison.verdict = 'repair-required';
+  await write();
+  result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  assert.equal(result.qualityGatePassed, false);
+  assert.equal(result.workflowStatus, 'repair-required');
+});
+
+test('verified no-change applications require concrete rendered justification', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  delete ledger.methods[0].applications[0].noChangeReason;
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes(
+        'noChangeReason must justify with concrete rendered evidence',
+      ),
+    ),
+  );
+});
+
+test('method applications reject repeated screen-agnostic proof', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  ledger.scope.screens.push('detail');
+  ledger.evidence.push({
+    ...structuredClone(ledger.evidence[0]),
+    id: 'evidence.detail.ready',
+    screen: 'detail',
+    route: '/register/run-1',
+  });
+  for (const method of ledger.methods) {
+    method.evidenceRefs.push('evidence.detail.ready');
+    method.applications.push(
+      ...method.applications.map((application) => ({
+        ...structuredClone(application),
+        screen: 'detail',
+        evidenceRefs: ['evidence.detail.ready'],
+      })),
+    );
+  }
+  await write();
+  const result = await validateUiReview({ projectRoot, procedureRoot });
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes('substantially reuses proof from register'),
+    ),
+  );
 });
 
 test('UI review evidence contract requires an explicit brand lockup decision', async (t) => {
@@ -865,6 +1026,12 @@ test('UI review evidence contract accepts an inventoried external method', async
       },
       disposition: 'verified-no-change',
       decision: 'Applied the external interaction requirement to the register.',
+      renderedFinding:
+        'The rendered register keeps the contextual action anchored to its row and restores focus after dismissal.',
+      requirementEffect:
+        'The external interaction requirement validates the row action behavior in the rendered register.',
+      noChangeReason:
+        'The rendered interaction already satisfies the cited external requirement without requiring another correction.',
       evidenceRefs: ['evidence.register.ready'],
       implementationRefs: [],
     },

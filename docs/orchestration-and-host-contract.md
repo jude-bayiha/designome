@@ -4,14 +4,22 @@
 
 ## Responsibility boundary
 
-| Actor             | Responsibilities                                                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Designome runtime | Environment diagnostic, run initialization, semantic validation, persistent state transitions, transactional installation, capture plan, evidence normalization checks, mechanical evaluation, report generation       |
-| Host agent        | Conversational request normalization, screenshot reasoning through the extract operation of the `designome` skill, target-interface implementation, real browser control, interaction execution, perceptual comparison |
-| Human             | One mandatory normal-workflow decision: accept or reject the draft Design DNA                                                                                                                                          |
-| Browser adapter   | Stable typed recording surface that normalizes host-browser observations into audit evidence 1.0 and Audit Contract 2.0 verification links                                                                             |
+| Actor             | Responsibilities                                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Designome runtime | Environment diagnostic, run initialization, semantic validation, persistent state transitions, transactional installation, capture plan, evidence normalization checks, mechanical evaluation, report generation                        |
+| Host agent        | Conversational request normalization, screenshot reasoning through the extract operation of the `designome` skill, target-interface implementation, real browser or native-device control, interaction execution, perceptual comparison |
+| Human             | One mandatory normal-workflow decision: accept or reject the draft Design DNA                                                                                                                                                           |
+| Browser adapter   | Stable typed recording surface that normalizes host-browser observations into audit evidence 1.0 and Audit Contract 2.0 verification links                                                                                              |
 
-The runtime never claims to generate the target interface, control the host's integrated browser, or make a deterministic perceptual judgment.
+The runtime never claims to generate the target interface, control the host's integrated browser or device facility, or make a deterministic perceptual judgment.
+
+Native runtimes use the capability-driven protocol in
+`skill-sources/designome-ui/references/native-validation.md`. The host selects an
+authorized device facility or configured automation harness and records the
+actual target. Expo Web, a responsive browser, unit tests and a successful
+bundle cannot substitute for opening the native application. If the host has no
+native target, the workflow remains `target-validation-required` rather than
+claiming completion.
 
 ## Persistent workflow
 

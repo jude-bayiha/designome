@@ -712,6 +712,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
       'implementation-quality.md',
       'interaction-motion.md',
       'method-inventory.json',
+      'native-validation.md',
       'quality-domains.md',
       'rendered-evidence.md',
       'responsive-stress.md',

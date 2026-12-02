@@ -1,7 +1,7 @@
 # UI review evidence contract
 
 Every generated or materially revised interface must leave three project-local
-records:
+records, plus a fourth record when the target has a native runtime:
 
 - `.designome/ui-review-ledger.json` proves that every required quality method
   was considered, fully read when applicable, exercised against rendered UI,
@@ -10,6 +10,10 @@ records:
   need was satisfied by the project's configured component system.
 - `.designome/taste-ledger.json` proves that the conversation was reviewed for
   confirmed design corrections, even when no correction was found.
+- `.designome/native-validation.json` proves that a native application was
+  opened, controlled, captured, and inspected on each scoped platform. Read
+  [native application validation](native-validation.md) for its conditional
+  contract. Expo Web and browser emulation cannot satisfy it.
 
 These records are evidence indexes, not substitutes for the captures, DOM
 inspection, interaction checks, or test results they reference. Use project-
@@ -23,14 +27,14 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.4.0`. Declare the implementation scope, browser facility,
+Use schema version `1.4.0`. Declare the implementation scope, rendered facility,
 brand-lockup decision, collection-cardinality review, method records, and
 evidence rows.
 
 ```json
 {
   "schemaVersion": "1.4.0",
-  "browser": {
+  "renderedInspection": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
   },
@@ -40,6 +44,7 @@ evidence rows.
     "interactive": true,
     "motionPresent": true,
     "mobileFacing": true,
+    "nativePlatforms": [],
     "userCorrectionsPresent": false,
     "screens": ["payment detail"],
     "flows": ["refund a payment"],
@@ -89,6 +94,8 @@ evidence rows.
           },
           "disposition": "changed",
           "decision": "The refund menu now scales from its invoking control.",
+          "renderedFinding": "The refund menu previously appeared detached from its trigger and now opens from the invoking control without covering the amount.",
+          "requirementEffect": "The cited origin requirement determines the menu transform origin and preserves the payment context.",
           "evidenceRefs": ["evidence.payment.ready"],
           "implementationRefs": ["src/payments.tsx"]
         }
@@ -127,10 +134,42 @@ evidence rows.
   "qualityComparison": {
     "mode": "standalone",
     "reason": "No accepted earlier interface exists for this product.",
-    "verdict": "not-compared"
+    "reviewer": {
+      "independent": true,
+      "name": "independent absolute review"
+    },
+    "standard": "absolute-excellence",
+    "referenceContext": {
+      "admittedViewCount": 1,
+      "confidence": "constrained",
+      "statement": "One admitted view establishes the visible grammar while leaving unseen variants uncertain.",
+      "limitations": ["The source does not establish responsive, dark-theme, or alternate-state behavior."]
+    },
+    "dimensions": [
+      {
+        "id": "composition",
+        "verdict": "excellent",
+        "finding": "The rendered payment detail establishes one dominant decision area without fragmenting the supporting evidence into equal-weight cards.",
+        "basis": {
+          "kind": "rendered-quality",
+          "statement": "The complete rendered screen was independently inspected at the intended desktop and constrained widths."
+        },
+        "evidenceRefs": ["evidence.payment.ready"]
+      }
+    ],
+    "verdict": "passes"
   }
 }
 ```
+
+The abbreviated example shows one dimension for readability. A valid standalone
+ledger includes exactly these five: `composition`, `product-intelligence`,
+`visual-finish`, `usability`, and `robustness`. Every dimension needs a concrete
+finding and rendered evidence. `product-intelligence` also needs a
+`target-requirement` basis with an exact project-relative brief quote. All five
+must be `excellent` for `passes`. Use `repair-required` with a pending
+remediation for an actionable defect, or `incomplete` when the judgment cannot
+yet be evidenced.
 
 For a screen with a dynamic collection, set `collectionReview.applicability` to
 `applicable` and declare every surface. The task and expected growth choose the
@@ -183,12 +222,15 @@ List every method below exactly once. An applicable method needs a complete
 source read, rendered evidence for every screen, and an `applications` record
 for every selected source file on every scoped screen. Each application cites
 an exact source path, line range, and verbatim requirement, then records the
-screen-level decision. `changed` requires rendered evidence and implementation
-paths; `verified-no-change` requires rendered evidence; `not-applicable`
+screen-level decision, a concrete `renderedFinding`, and the
+`requirementEffect` on that screen. `changed` requires rendered evidence and
+implementation paths; `verified-no-change` additionally requires a concrete
+`noChangeReason`; `not-applicable`
 requires a concrete screen-level reason. The validator opens the cited source,
 checks that the quote occurs inside the stated lines, binds evidence to the same
-screen, and fails when a completely read file was never applied. Ledger-wide
-screen coverage or a generic screenshot is not enough.
+screen, rejects substantially reused screen-agnostic findings, and fails when a
+completely read file was never applied. Ledger-wide screen coverage, repeated
+boilerplate, or a generic screenshot is not enough.
 
 - `better-layout`
 - `better-typography`
@@ -227,7 +269,9 @@ portable file. A portable summary cannot replace a bundled full source merely
 to reduce reading effort.
 
 `review-animations` is applicable whenever the resulting interface contains
-motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
+motion. `mobile-native` is applicable to mobile-facing web UI, never to React
+Native or another native runtime. Native scopes instead use the native
+validation protocol and must declare `scope.nativePlatforms`. `shadcn` and
 `react-best-practices` follow the actual component system and framework.
 `learn-taste` is always applicable. It must review the conversation and either
 record every confirmed correction in the taste ledger or explicitly record that
@@ -310,8 +354,15 @@ apply the correction, rerender the affected scope, replay the focused tests,
 and compare again. Do not treat it as a failed run or regenerate from zero.
 Reserve terminal `does-not-surpass` for findings still unresolved after at
 least one documented attempt or for a concrete blocker outside the authorized
-scope. Use `standalone` only when no accepted baseline exists, with a concrete
-reason.
+scope.
+
+Use `standalone` only when no accepted baseline exists. It still requires an
+independent absolute-excellence review; the absence of a champion is not a
+quality waiver. Record `referenceContext.admittedViewCount`, evidence
+confidence, a truthful statement, and limitations. One admitted view is valid,
+but it must declare what that source cannot establish. Two or three coherent
+views usually constrain more of the grammar and improve the chance of a strong
+result; they never guarantee one and are not required to begin.
 
 ## Validate before delivery
 

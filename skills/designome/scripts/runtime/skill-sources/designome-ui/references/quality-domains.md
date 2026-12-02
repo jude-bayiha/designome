@@ -22,7 +22,10 @@ For every source file read, the ledger also cites an exact line range and
 requirement, records its decision for every scoped screen, and links the
 rendered and implementation evidence. The project-local validator rejects
 silent omissions, partial reads, uncited source files, generic proof, and
-claims whose evidence belongs to another screen.
+claims whose evidence belongs to another screen. It also rejects a
+`verified-no-change` claim without a concrete rendered justification and
+substantially reused observations that merely fill every screen row with the
+same template.
 
 - [Visual and content quality](visual-quality.md): layout, typography, color,
   surface and icon polish, writing, and accessibility.
@@ -30,6 +33,8 @@ claims whose evidence belongs to another screen.
   component states, feedback, recovery, motion construction, and review.
 - [Responsive and adverse-data testing](responsive-stress.md): mobile platform
   behavior, viewports, real-device limits, and realistic hostile content.
+- [Native application validation](native-validation.md): capability-driven
+  simulator, emulator, or physical-device inspection for native runtimes.
 - [Component-system and framework quality](implementation-quality.md): existing
   design systems, shadcn, React, and Next.js.
 - [Holistic interface review](holistic-review.md): consolidated ranking and the
