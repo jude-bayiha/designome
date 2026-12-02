@@ -44,6 +44,12 @@ One browser or native-device session may support several evidence rows, but a
 generic screenshot cannot prove keyboard behavior, DOM or native semantics,
 focus restoration, persistence, or reduced-motion behavior.
 
+Each applicable method application must also state what was actually visible on
+that screen and how the cited requirement changed or validated it. A
+`verified-no-change` result explains why the rendered result already satisfies
+the requirement. Do not duplicate the same sentence across routes: substantially
+reused, screen-agnostic observations are treated as missing proof.
+
 ## Minimum scenario set
 
 For each affected primary flow, verify at least:
@@ -74,6 +80,13 @@ a screenshot, or uses the requested component library. It passes only when:
 - corrections were replayed in the rendered target;
 - limitations are reported honestly.
 
+When there is no accepted champion, run a separate independent perceptual pass
+over the same evidence. Judge composition, product intelligence, visual finish,
+usability, and robustness against absolute excellence. Functional success and
+ledger completeness cannot compensate for a generic, poorly composed, or
+visually unfinished whole. Record a repair and rerender instead of awarding a
+pass from method counts.
+
 Before delivery, run the installed `scripts/validate-ui-review.mjs` against the
 project. It verifies complete method reads, exact source requirements applied
 per screen, source hashes, evidence links, rendered before/after artifacts,
@@ -84,3 +97,9 @@ A requested 9/10, 9.5/10, or 10/10 is a quality target, never a guaranteed
 output. Do not assign the score when evidence is incomplete. When a lower score
 is warranted and the remaining work is in scope, continue the correction loop
 instead of hiding the gap.
+
+A single admitted source view is a valid starting point, not proof of unseen
+states. Record the view count and uncertainty. Additional coherent views usually
+provide more evidence about hierarchy, repeated components, responsive choices,
+and state variation, which raises the odds of a faithful result without turning
+quality into a guarantee.

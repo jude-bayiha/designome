@@ -94,6 +94,8 @@ evidence rows.
           },
           "disposition": "changed",
           "decision": "The refund menu now scales from its invoking control.",
+          "renderedFinding": "The refund menu previously appeared detached from its trigger and now opens from the invoking control without covering the amount.",
+          "requirementEffect": "The cited origin requirement determines the menu transform origin and preserves the payment context.",
           "evidenceRefs": ["evidence.payment.ready"],
           "implementationRefs": ["src/payments.tsx"]
         }
@@ -132,10 +134,42 @@ evidence rows.
   "qualityComparison": {
     "mode": "standalone",
     "reason": "No accepted earlier interface exists for this product.",
-    "verdict": "not-compared"
+    "reviewer": {
+      "independent": true,
+      "name": "independent absolute review"
+    },
+    "standard": "absolute-excellence",
+    "referenceContext": {
+      "admittedViewCount": 1,
+      "confidence": "constrained",
+      "statement": "One admitted view establishes the visible grammar while leaving unseen variants uncertain.",
+      "limitations": ["The source does not establish responsive, dark-theme, or alternate-state behavior."]
+    },
+    "dimensions": [
+      {
+        "id": "composition",
+        "verdict": "excellent",
+        "finding": "The rendered payment detail establishes one dominant decision area without fragmenting the supporting evidence into equal-weight cards.",
+        "basis": {
+          "kind": "rendered-quality",
+          "statement": "The complete rendered screen was independently inspected at the intended desktop and constrained widths."
+        },
+        "evidenceRefs": ["evidence.payment.ready"]
+      }
+    ],
+    "verdict": "passes"
   }
 }
 ```
+
+The abbreviated example shows one dimension for readability. A valid standalone
+ledger includes exactly these five: `composition`, `product-intelligence`,
+`visual-finish`, `usability`, and `robustness`. Every dimension needs a concrete
+finding and rendered evidence. `product-intelligence` also needs a
+`target-requirement` basis with an exact project-relative brief quote. All five
+must be `excellent` for `passes`. Use `repair-required` with a pending
+remediation for an actionable defect, or `incomplete` when the judgment cannot
+yet be evidenced.
 
 For a screen with a dynamic collection, set `collectionReview.applicability` to
 `applicable` and declare every surface. The task and expected growth choose the
@@ -188,12 +222,15 @@ List every method below exactly once. An applicable method needs a complete
 source read, rendered evidence for every screen, and an `applications` record
 for every selected source file on every scoped screen. Each application cites
 an exact source path, line range, and verbatim requirement, then records the
-screen-level decision. `changed` requires rendered evidence and implementation
-paths; `verified-no-change` requires rendered evidence; `not-applicable`
+screen-level decision, a concrete `renderedFinding`, and the
+`requirementEffect` on that screen. `changed` requires rendered evidence and
+implementation paths; `verified-no-change` additionally requires a concrete
+`noChangeReason`; `not-applicable`
 requires a concrete screen-level reason. The validator opens the cited source,
 checks that the quote occurs inside the stated lines, binds evidence to the same
-screen, and fails when a completely read file was never applied. Ledger-wide
-screen coverage or a generic screenshot is not enough.
+screen, rejects substantially reused screen-agnostic findings, and fails when a
+completely read file was never applied. Ledger-wide screen coverage, repeated
+boilerplate, or a generic screenshot is not enough.
 
 - `better-layout`
 - `better-typography`
@@ -317,8 +354,15 @@ apply the correction, rerender the affected scope, replay the focused tests,
 and compare again. Do not treat it as a failed run or regenerate from zero.
 Reserve terminal `does-not-surpass` for findings still unresolved after at
 least one documented attempt or for a concrete blocker outside the authorized
-scope. Use `standalone` only when no accepted baseline exists, with a concrete
-reason.
+scope.
+
+Use `standalone` only when no accepted baseline exists. It still requires an
+independent absolute-excellence review; the absence of a champion is not a
+quality waiver. Record `referenceContext.admittedViewCount`, evidence
+confidence, a truthful statement, and limitations. One admitted view is valid,
+but it must declare what that source cannot establish. Two or three coherent
+views usually constrain more of the grammar and improve the chance of a strong
+result; they never guarantee one and are not required to begin.
 
 ## Validate before delivery
 
