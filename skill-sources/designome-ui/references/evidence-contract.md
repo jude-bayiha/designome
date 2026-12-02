@@ -1,7 +1,7 @@
 # UI review evidence contract
 
 Every generated or materially revised interface must leave three project-local
-records:
+records, plus a fourth record when the target has a native runtime:
 
 - `.designome/ui-review-ledger.json` proves that every required quality method
   was considered, fully read when applicable, exercised against rendered UI,
@@ -10,6 +10,10 @@ records:
   need was satisfied by the project's configured component system.
 - `.designome/taste-ledger.json` proves that the conversation was reviewed for
   confirmed design corrections, even when no correction was found.
+- `.designome/native-validation.json` proves that a native application was
+  opened, controlled, captured, and inspected on each scoped platform. Read
+  [native application validation](native-validation.md) for its conditional
+  contract. Expo Web and browser emulation cannot satisfy it.
 
 These records are evidence indexes, not substitutes for the captures, DOM
 inspection, interaction checks, or test results they reference. Use project-
@@ -23,14 +27,14 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.4.0`. Declare the implementation scope, browser facility,
+Use schema version `1.4.0`. Declare the implementation scope, rendered facility,
 brand-lockup decision, collection-cardinality review, method records, and
 evidence rows.
 
 ```json
 {
   "schemaVersion": "1.4.0",
-  "browser": {
+  "renderedInspection": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
   },
@@ -40,6 +44,7 @@ evidence rows.
     "interactive": true,
     "motionPresent": true,
     "mobileFacing": true,
+    "nativePlatforms": [],
     "userCorrectionsPresent": false,
     "screens": ["payment detail"],
     "flows": ["refund a payment"],
@@ -227,7 +232,9 @@ portable file. A portable summary cannot replace a bundled full source merely
 to reduce reading effort.
 
 `review-animations` is applicable whenever the resulting interface contains
-motion. `mobile-native` is applicable to mobile-facing web UI. `shadcn` and
+motion. `mobile-native` is applicable to mobile-facing web UI, never to React
+Native or another native runtime. Native scopes instead use the native
+validation protocol and must declare `scope.nativePlatforms`. `shadcn` and
 `react-best-practices` follow the actual component system and framework.
 `learn-taste` is always applicable. It must review the conversation and either
 record every confirmed correction in the taste ledger or explicitly record that

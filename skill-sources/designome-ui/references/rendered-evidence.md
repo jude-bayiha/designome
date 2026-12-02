@@ -2,24 +2,29 @@
 
 Every applicable quality-domain decision must be checked against the rendered
 interface. This workflow is host-neutral and never requires T3 Code or another
-named agent product. Choose, in order, an authorized built-in browser or DOM
+named agent product. For web UI, choose an authorized built-in browser or DOM
 facility when it offers the strongest inspection, the target project's existing
-Playwright setup, or another equivalent browser-automation facility. Use the
-available repeatable path for interaction, viewport, style, keyboard, focus,
+Playwright setup, or equivalent browser automation. For native UI, follow
+[native application validation](native-validation.md) and choose an authorized
+device facility or configured native automation harness. Use the available
+repeatable path for interaction, viewport, semantics, keyboard, focus,
 screenshot, and regression evidence. Record the chosen facility and why. Do not
-install browser dependencies or download a browser without authorization.
+install dependencies, SDKs, or devices without authorization.
 
 When both a built-in browser and Playwright are available, use their strengths
 together: direct visual, DOM, accessibility, and console inspection in the
 built-in browser; repeatable scenarios and assertions in Playwright. When
 neither is available, mark rendered checks incomplete rather than substituting
-source inspection or guaranteeing a score.
+source inspection or guaranteeing a score. A browser render never substitutes
+for a native target.
 
 Create `.designome/ui-review-ledger.json` and
 `.designome/component-provenance.json`, plus `.designome/taste-ledger.json`,
 before the first rendered pass. Follow
 [the evidence contract](evidence-contract.md). Keep the records synchronized
 with the work instead of writing a retrospective claim after implementation.
+Create `.designome/native-validation.json` at the same time when a native
+runtime is in scope.
 
 ## Evidence row
 
@@ -35,9 +40,9 @@ Record the following for each applicable domain and affected screen:
 - post-correction result and artifact path or assertion;
 - anything not verified and why.
 
-One browser session may support several evidence rows, but a generic screenshot
-cannot prove keyboard behavior, DOM semantics, focus restoration, persistence,
-or reduced-motion behavior.
+One browser or native-device session may support several evidence rows, but a
+generic screenshot cannot prove keyboard behavior, DOM or native semantics,
+focus restoration, persistence, or reduced-motion behavior.
 
 ## Minimum scenario set
 
@@ -66,7 +71,7 @@ a screenshot, or uses the requested component library. It passes only when:
 - primary tasks complete without misleading, blocking, or inaccessible states;
 - no unresolved high-impact visual or interaction defect remains;
 - responsive and stress-data checks do not break the information hierarchy;
-- corrections were replayed in the browser;
+- corrections were replayed in the rendered target;
 - limitations are reported honestly.
 
 Before delivery, run the installed `scripts/validate-ui-review.mjs` against the

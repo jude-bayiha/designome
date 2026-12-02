@@ -16,7 +16,7 @@ The optional [Context Contract 1.0 compiler](lossless-context.md) separates exec
 - A target project is a technical destination, never Design DNA evidence.
 - Missing evidence produces explicit coverage gaps, not fabricated completeness.
 - Natural language is normalized once into a validated contract before specialist routing.
-- Host reasoning, deterministic runtime work, human acceptance, implementation, and browser execution use explicit persisted handoffs.
+- Host reasoning, deterministic runtime work, human acceptance, implementation, and rendered browser or native-target execution use explicit persisted handoffs.
 - Generated artifacts are checksum-managed; human overrides remain separate.
 
 ## Modular pipeline
@@ -31,7 +31,7 @@ flowchart LR
     F --> G["Human acceptance"]
     G --> H["16 Transactional project integration"]
     H --> I["Host-agent implementation"]
-    I --> J["Host browser and evidence adapter"]
+    I --> J["Host rendered target and evidence adapter"]
     J --> K["17 Four-layer generation audit"]
 ```
 
@@ -264,7 +264,7 @@ The dependency-light Node runtime performs only deterministic work:
 - projection of the 52-file dossier;
 - audit planning, evidence normalization, DNA-bound verification, contextual measurements, and result evaluation.
 
-The host agent performs screenshot reasoning, writes evidence and Design DNA, implements the target UI, drives an available browser, and records perceptual observations. The human accepts the draft Design DNA. These ownership boundaries are never collapsed.
+The host agent performs screenshot reasoning, writes evidence and Design DNA, implements the target UI, drives an available browser or native target, and records perceptual observations. The human accepts the draft Design DNA. These ownership boundaries are never collapsed.
 
 ## Workspace integration and rendered calibration
 
@@ -273,6 +273,9 @@ roots and reusable UI sources independently. It never supplies visual evidence t
 extraction. The existing capture adapter now has an executable
 [Playwright page bridge](browser-evidence.md), while four audit layers and
 [regional model-review provenance](audit-contract.md) remain independent.
+Native runtimes additionally use the capability-driven
+[native validation protocol](../skill-sources/designome-ui/references/native-validation.md);
+browser emulation and Expo Web never replace an opened native target.
 
 A draft can undergo [small-board calibration](fidelity-benchmark.md) using the
 existing immutable docs-only packets, separate generator contexts and independent

@@ -30,6 +30,8 @@ claims whose evidence belongs to another screen.
   component states, feedback, recovery, motion construction, and review.
 - [Responsive and adverse-data testing](responsive-stress.md): mobile platform
   behavior, viewports, real-device limits, and realistic hostile content.
+- [Native application validation](native-validation.md): capability-driven
+  simulator, emulator, or physical-device inspection for native runtimes.
 - [Component-system and framework quality](implementation-quality.md): existing
   design systems, shadcn, React, and Next.js.
 - [Holistic interface review](holistic-review.md): consolidated ranking and the

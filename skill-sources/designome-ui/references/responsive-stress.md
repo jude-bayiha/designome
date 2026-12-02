@@ -75,6 +75,11 @@ Device emulation verifies responsive structure, not native touch feel, browser
 chrome, rubber-banding, safe areas, or software-keyboard behavior. Use physical
 hardware for those claims or mark them not verified.
 
+For a native runtime, browser emulation and Expo Web are only implementation
+feedback. Follow [native application validation](native-validation.md), open the
+actual application on an emulator, simulator, or physical target, and preserve
+the remaining physical-device limitations explicitly.
+
 ## Failure ledger
 
 Record each break with severity, field, fixture, viewport/state, visible effect,

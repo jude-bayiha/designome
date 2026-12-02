@@ -28,7 +28,7 @@ Designome gives the agent a durable design contract instead of a picture to imit
 - **One application, cumulative evidence.** Several views of the same product contribute to one DNA. Shared rules, view-specific details, variants and conflicts keep the sources that support them.
 - **Evidence that survives handoff.** Reviewed image fragments stay linked to the rules they support, so another agent can inspect the visible detail instead of guessing from prose alone.
 - **Honest about evidence.** Every rule says whether it was seen, inferred, proposed or is unknown, so the agent never presents a guess as a fact.
-- **Rendered quality must be proven.** UI methods, component choices and corrections are recorded with browser evidence; claiming that a review happened is not enough.
+- **Rendered quality must be proven.** UI methods, component choices and corrections are recorded against a real browser or native target; claiming that a review happened is not enough.
 - **Safe in your repository.** Generated files are checksum-managed, your overrides are preserved, and reinstalling changes nothing unless the guidance changed.
 
 ## How it works
@@ -40,7 +40,7 @@ flowchart LR
     C --> D["You review and accept"]
     D --> E["Install into your project"]
     E --> F["Agent builds new screens"]
-    F --> G["Review rendered states<br/>in the browser"]
+    F --> G["Review rendered states<br/>in a browser or native target"]
     G --> H["Repair or audit<br/>against the grammar"]
 ```
 
@@ -48,7 +48,7 @@ flowchart LR
 2. **Review and accept.** You review the rules, coverage, unknowns and any visual fragments, then accept the draft explicitly. This is the only human approval in the workflow.
 3. **Install.** Designome writes the compact brief, detailed topic files, reviewed fragments, token CSS bridge, agent guidance, and project-local audit and UI skills transactionally.
 4. **Build.** Your agent adapts the grammar to the destination task and reuses the configured component system rather than copying the source content.
-5. **Review and repair.** Applicable UI methods must be read in full and exercised on rendered screens in an available browser or the project's Playwright setup. Component provenance, before/after evidence and replayed corrections are recorded in project-local ledgers.
+5. **Review and repair.** Applicable UI methods must be read in full and exercised on rendered screens in an available browser or actual native target. Component provenance, before/after evidence and replayed corrections are recorded in project-local ledgers. Expo Web and browser emulation remain supplemental when the product uses a native runtime.
 6. **Audit.** The audit skill compares rendered screens with the accepted rules. Installation, mechanical, perceptual and usage results stay separate, and missing evidence remains incomplete rather than becoming a pass.
 
 Extraction evidence and destination implementation never become interchangeable. The target project's existing UI may supply reusable code, but never visual truth for the DNA. In blind benchmarks, each generator receives an immutable documentation packet rather than the screenshots, raw DNA, target code or another generation; source access remains a host-enforced discipline, not an operating-system sandbox.
@@ -57,14 +57,15 @@ Extraction evidence and destination implementation never become interchangeable.
 
 Designome did not begin with this workflow. Each failed benchmark exposed a different kind of information loss.
 
-| Stage                   | What failed                                                                                                                            | What changed                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Direct imitation        | The agent copied visible product details, including content that had nothing to do with the target application.                        | Extraction was reframed around transferable visual grammar rather than screen reproduction.                       |
-| Text-only Design DNA    | The meaning survived, but proportions, density, icon treatment and component anatomy drifted when the original screenshot disappeared. | Reviewed image fragments were attached to the rules and verified by hash.                                         |
-| Single-view extraction  | One screen could not establish which decisions were global and which belonged to one page family.                                      | Evidence became cumulative across every supplied view, with scoped variants and conflicts.                        |
-| Unmeasured coverage     | Missing details stayed invisible until a weak implementation exposed them.                                                             | Extraction began reporting all 65 facets as complete, partial, unknown or not applicable.                         |
-| Self-reported UI review | An agent could name many design methods without reading them fully or proving their effect on the rendered interface.                  | Method provenance, browser evidence and component provenance became machine-validated contracts.                  |
-| One-shot generation     | A technically valid challenger could still feel emptier or less intelligent than the previous result.                                  | Independent champion–challenger reviews required targeted repair and replay instead of another random generation. |
+| Stage                      | What failed                                                                                                                            | What changed                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Direct imitation           | The agent copied visible product details, including content that had nothing to do with the target application.                        | Extraction was reframed around transferable visual grammar rather than screen reproduction.                                                         |
+| Text-only Design DNA       | The meaning survived, but proportions, density, icon treatment and component anatomy drifted when the original screenshot disappeared. | Reviewed image fragments were attached to the rules and verified by hash.                                                                           |
+| Single-view extraction     | One screen could not establish which decisions were global and which belonged to one page family.                                      | Evidence became cumulative across every supplied view, with scoped variants and conflicts.                                                          |
+| Unmeasured coverage        | Missing details stayed invisible until a weak implementation exposed them.                                                             | Extraction began reporting all 65 facets as complete, partial, unknown or not applicable.                                                           |
+| Self-reported UI review    | An agent could name many design methods without reading them fully or proving their effect on the rendered interface.                  | Method provenance, browser evidence and component provenance became machine-validated contracts.                                                    |
+| Browser-only native review | A React Native or other native app could pass from an Expo Web render without ever opening on its target platform.                     | Native scopes now require capability discovery, an opened emulator, simulator or device, screenshots, semantic trees and replayed target scenarios. |
+| One-shot generation        | A technically valid challenger could still feel emptier or less intelligent than the previous result.                                  | Independent champion–challenger reviews required targeted repair and replay instead of another random generation.                                   |
 
 The [full engineering evolution](https://judebayiha.com/en/work/designome/evolution) shows the intermediate interfaces, regressions, discarded hypotheses and pull requests behind these decisions.
 
@@ -118,6 +119,7 @@ These runs are retained as engineering evidence, not presented as the current qu
 | `.designome/ui-review-ledger.json`                           | UI review contract 1.4.0: exact source requirements applied per screen, rendered observations, corrections, replays, brand lockup, cardinalities, repair continuation and task-bound champion comparison |
 | `.designome/taste-ledger.json`                               | Default taste-learning pass: confirmed user corrections or an explicit reviewed-with-none result; agent ideas remain proposed                                                                            |
 | `.designome/component-provenance.json`                       | Reuse, registry search, official installation, primitive composition or documented custom exception for every material component need                                                                    |
+| `.designome/native-validation.json`                          | Conditional native contract: target discovery, opened devices, platform matrix, screenshots, accessibility trees, interactions, limitations and repair status                                            |
 
 ## Quick start
 
@@ -183,7 +185,7 @@ Ask your agent for new screens as usual. The installed `designome-ui` skill make
 
 For every dynamic collection, the same component architecture is exercised with `empty` (0), `single` (1), `few`, `typical`, `many` and `extreme` data. The current fixture count never decides whether the task needs a table, list, cards or master-detail. The agent records the six rendered cases and every applicable UI method in `.designome/ui-review-ledger.json`, component decisions in `.designome/component-provenance.json`, and confirmed project taste in `.designome/taste-ledger.json`. The project-local validator rejects partial reads, source files read but never applied, requirement quotes outside their cited lines, proofs attached to the wrong screen, missing rendered evidence, unreplayed corrections and undocumented custom components. When an accepted earlier interface exists, an independent champion–challenger review also blocks completion until the new result shows an evidenced improvement without regression.
 
-The workflow is host-neutral. It can use an authorized built-in browser, the project's Playwright setup or an equivalent facility; it never requires T3 Code. After the implementation review, run the separate DNA audit:
+The workflow is host-neutral. Web projects can use an authorized built-in browser, the project's Playwright setup or an equivalent facility. Native projects select the strongest authorized host-device, Maestro, Detox, Appium or platform automation path. It never requires T3 Code or treats Expo Web as native proof. When no target is available, the valid result is explicitly `target-validation-required`, and the quality gate remains incomplete. After the implementation review, run the separate DNA audit:
 
 ```text
 /designome Audit the new settings screen against the design grammar.
@@ -212,7 +214,7 @@ The workflow is host-neutral. It can use an authorized built-in browser, the pro
 - **Not screenshot-to-code.** It does not reproduce the source screen, its logo, icons, copy or data.
 - **Host-owned visual reasoning.** The standalone skill bundles PNG, JPEG, GIF and WebP decoders, OpenCV and an English OCR model for on-demand candidate measurements. Your agent verifies those observations and derives the design grammar; the runtime never promotes pixels into meaning by itself.
 - **Not a page generator.** It does not invent page families, roles or flows the screenshots do not show.
-- **Not a browser or a quality guarantee.** The UI workflow and audit plan evidence; an available browser or the project's Playwright setup records it. A requested score is a target, never a substitute for complete evidence.
+- **Not a browser, device farm or quality guarantee.** The UI workflow plans evidence; an available browser or native-device facility records it. A requested score is a target, never a substitute for complete evidence.
 - **Not an operating-system sandbox.** Benchmark packets, separate contexts, hashes and explicit source-access declarations make contamination detectable and reviewable; the host still enforces which files a generator may access.
 
 ## Evidence so far
@@ -265,6 +267,7 @@ Other commands include `doctor` (a read-only diagnostic), `install`, `audit`, `m
   - [audit contract](docs/audit-contract.md)
   - [browser evidence adapter](docs/browser-evidence-adapter.md)
   - [project-local UI evidence contract](skill-sources/designome-ui/references/evidence-contract.md)
+  - [native application validation](skill-sources/designome-ui/references/native-validation.md)
   - [benchmark workflow](docs/fidelity-benchmark.md)
   - [orchestration and host contract](docs/orchestration-and-host-contract.md)
 - **Experimental:** [lossless context compiler](docs/lossless-context.md) and its [non-regression assessment](docs/context-non-regression.md).
