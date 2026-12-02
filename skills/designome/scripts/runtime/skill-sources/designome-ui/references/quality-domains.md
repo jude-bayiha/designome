@@ -22,7 +22,10 @@ For every source file read, the ledger also cites an exact line range and
 requirement, records its decision for every scoped screen, and links the
 rendered and implementation evidence. The project-local validator rejects
 silent omissions, partial reads, uncited source files, generic proof, and
-claims whose evidence belongs to another screen.
+claims whose evidence belongs to another screen. It also rejects a
+`verified-no-change` claim without a concrete rendered justification and
+substantially reused observations that merely fill every screen row with the
+same template.
 
 - [Visual and content quality](visual-quality.md): layout, typography, color,
   surface and icon polish, writing, and accessibility.

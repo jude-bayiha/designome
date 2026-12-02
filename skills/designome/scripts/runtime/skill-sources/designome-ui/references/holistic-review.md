@@ -16,6 +16,14 @@ cardinalities and confirm that the component family still follows the task as
 the count changes. Sparse data is not a defect by itself; filler content and a
 layout that fails when the backend grows are defects.
 
+Record how many admitted reference views informed the Design DNA. One view can
+define a useful grammar and must not be rejected merely for being alone, but it
+cannot establish every unseen state, viewport, theme, or interaction. Mark that
+evidence `constrained` and name the uncertainty. Two or three coherent views can
+move confidence to `moderate` or `rich` when they actually expose repeated
+patterns or variants. Never infer confidence from the count alone or promise a
+score because more images were supplied.
+
 Judge every route by its own primary question. Reject the repeated fallback of
 “page title + metrics + full-width table + generic detail page” when the task
 needs a different composition. On desktop, empty space may be intentionally calm
@@ -81,6 +89,15 @@ Approve a 9/10-or-better claim only when every scoped domain has rendered
 evidence, all high-impact findings are resolved, ordinary and adverse states
 pass, and unverified claims are clearly excluded. The score communicates the
 evidenced result; it never substitutes for findings or guarantees perfection.
+
+When no champion exists, an independent reviewer still judges the complete
+rendered product against an absolute-excellence standard. Every dimension—
+composition, product intelligence, visual finish, usability, and robustness—
+must be excellent before the standalone gate passes. Bind product intelligence
+to the target brief so the reviewer does not reward invented features. Return
+repairable shortcomings to the current implementation, rerender, and review
+again. A completed checklist or a large evidence count does not overrule a
+weak holistic result.
 
 When a champion exists, finish with an independent champion–challenger review.
 Technical robustness cannot compensate for worse composition, product
