@@ -36,7 +36,7 @@ faithful result, not as a guarantee of quality.
    before the first implementation pass. Create its three ledgers immediately and
    update them during the work; reconstructing evidence from memory at the end
    is not acceptable.
-6. Read [the holistic review](references/holistic-review.md) before deciding
+7. Read [the holistic review](references/holistic-review.md) before deciding
    what a standalone product must prove. Passing technical checks or completing
    every method row cannot replace independent perceptual judgment.
 
