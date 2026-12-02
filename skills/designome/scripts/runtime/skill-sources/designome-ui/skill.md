@@ -1,6 +1,6 @@
 ---
 name: designome-ui
-description: Build or revise a rendered product interface from installed Designome Design DNA, choose interaction components deliberately, and verify every affected screen in a real browser. Use for UI implementation, screen generation, component selection, responsive adaptation, or visual polish inside a project that contains .designome/design-dna.json.
+description: Build or revise a rendered product interface from installed Designome Design DNA, choose interaction components deliberately, and verify every affected screen in a real browser or native target. Use for UI implementation, screen generation, component selection, responsive adaptation, or visual polish inside a project that contains .designome/design-dna.json.
 ---
 
 # Designome UI
@@ -22,7 +22,10 @@ component counts, copy, or assets.
    globally installed UI skill is required.
 4. Read [rendered evidence](references/rendered-evidence.md) before choosing the
    browser verification path.
-5. Read [the UI review evidence contract](references/evidence-contract.md)
+5. For React Native, Expo, Flutter, SwiftUI, UIKit, Compose, or Android Views,
+   read [native application validation](references/native-validation.md). A web
+   render is supplemental evidence and never replaces a native target.
+6. Read [the UI review evidence contract](references/evidence-contract.md)
    before the first implementation pass. Create its three ledgers immediately and
    update them during the work; reconstructing evidence from memory at the end
    is not acceptable.
@@ -104,19 +107,27 @@ boundary and component architecture.
 
 As soon as an affected screen is testable:
 
-1. Choose an authorized rendered-inspection path already available in the host:
-   a built-in browser and DOM facility, the target project's Playwright setup,
-   or another equivalent browser-automation facility. Never require T3 Code, a
-   named proprietary browser plugin, or a particular agent product.
+1. Choose an authorized rendered-inspection path already available in the host.
+   For web UI, use a built-in browser and DOM facility, the target project's
+   Playwright setup, or equivalent browser automation. For native UI, use the
+   strongest available host device facility or configured Maestro, Detox,
+   Appium, or platform automation. Never require T3 Code, a named proprietary
+   plugin, or a particular agent product.
 2. Prefer the built-in browser when it provides the strongest visual, DOM, and
    accessibility inspection. Use Playwright or the equivalent available tool
    for repeatable viewport, computed-style, keyboard, focus, interaction,
    overflow, contrast-input, motion-preference, and screenshot evidence. Record
    the selected path and why; do not install a browser dependency without
    authorization.
-3. Link every domain decision to a route, state, viewport, observation or
+3. For a native scope, create `.designome/native-validation.json`, open the
+   actual application on every scoped platform, and validate it with the
+   installed `scripts/validate-native-review.mjs`. Expo Web, responsive browser
+   emulation, unit tests, and a successful native bundle do not count as opening
+   the native application. If no target exists, record
+   `target-validation-required`; do not claim completion or 9/10.
+4. Link every domain decision to a route, state, viewport, observation or
    measurement, correction, and post-correction result.
-4. Fix observed defects and recapture the affected evidence. Continue until the
+5. Fix observed defects and recapture the affected evidence. Continue until the
    quality gate passes or report the concrete unresolved blocker.
 
 Record every pass in `.designome/ui-review-ledger.json`. Record every material
@@ -185,5 +196,7 @@ Report:
 - component decisions and rejected alternatives;
 - evidence and correction for every quality domain;
 - build, lint, browser, keyboard, responsive, stress-data, and motion results;
+- native target, device matrix, accessibility-tree, keyboard, orientation,
+  font-scale, and screen-reader results when native validation applies;
 - Design DNA audit and Checklist Design results;
 - unresolved findings and everything not verified.
