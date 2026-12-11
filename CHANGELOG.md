@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.5.0](https://github.com/jude-bayiha/designome/compare/v2.4.0...v2.5.0) (2026-12-11)
+
+
+### Features
+
+* require native and perceptual quality validation ([ee6f2b2](https://github.com/jude-bayiha/designome/commit/ee6f2b23bc3e52e77e11d94b8b903a1d5bc7dd4d))
+* **review:** validate native target evidence ([5547ced](https://github.com/jude-bayiha/designome/commit/5547ced7083784ce54ef2efe602b72ce99836146))
+* **ui:** require independent perceptual evidence ([7535b37](https://github.com/jude-bayiha/designome/commit/7535b3738baa524498d7ebf9a378ff3f5da0ec25))
+
+
+### Bug Fixes
+
+* **deps:** update dependency androidx.compose:compose-bom to v2026.11.01 ([#68](https://github.com/jude-bayiha/designome/issues/68)) ([43eae22](https://github.com/jude-bayiha/designome/commit/43eae22e61fddce33b1719a0ea22dbd68f741f00))
+* **deps:** update dependency androidx.compose:compose-bom to v2026.12.00 ([#88](https://github.com/jude-bayiha/designome/issues/88)) ([ade5fe7](https://github.com/jude-bayiha/designome/commit/ade5fe7aa8ac698512c31d1d5157d298e11f3592))
+* **deps:** update dependency org.robolectric:robolectric to v4.18.1 ([#69](https://github.com/jude-bayiha/designome/issues/69)) ([4a05d3b](https://github.com/jude-bayiha/designome/commit/4a05d3bdeeb60487745a82483a7b1ae23a18275b))
+* **deps:** update roborazzi to v1.80.0 ([#70](https://github.com/jude-bayiha/designome/issues/70)) ([5c9fcb7](https://github.com/jude-bayiha/designome/commit/5c9fcb7ec9d5ec9d779d0f841769a3e7ccdee4da))
+* **deps:** update roborazzi to v1.81.0 ([#91](https://github.com/jude-bayiha/designome/issues/91)) ([7ce3c23](https://github.com/jude-bayiha/designome/commit/7ce3c23e1e38fe314cf0bf64c837c49a9933e6c3))
+* **ui:** preserve review protocol ordering ([901f9c9](https://github.com/jude-bayiha/designome/commit/901f9c994062e60204358db1b43e593808074329))
+
 ## [2.4.0](https://github.com/jude-bayiha/designome/compare/v2.3.0...v2.4.0) (2026-11-30)
 
 
