@@ -88,6 +88,29 @@ To record real usage, copy the first result's `sequenceHash` into `usage.json`. 
 
 The second command checks the sequence and measurement fields and copies the reports into `hostReported`. Without a usage file this field stays `null`. The runtime cannot verify provider billing or infer semantic parity.
 
+### Compare recorded runs through synthesis
+
+Keep each run's original specs, sources, envelopes and files. Record the files actually read in order, including every reread and reset. For `context` use its `viewPath` as `readPath`. For `context-session` use the returned `readPath` even on a standalone fallback. Resolve paths relative to the run manifest. This abbreviated example covers two deliveries.
+
+```json
+{
+  "strategy": "session",
+  "steps": [
+    { "spec": "bootstrap.json", "readPath": "context/<hash>.view.json" },
+    { "spec": "source.json", "readPath": "context/<hash>.supplement.json" }
+  ]
+}
+```
+
+```bash
+node bin/designome.mjs context-compare --run full/run.json --run session/run.json
+node bin/designome.mjs context-compare --run full/run.json --run session/run.json --usage usage.json
+```
+
+Each manifest uses one strategy. Include every specialist delivery and the original governance and synthesis steps for an end-to-end comparison. The runtime recompiles each step in its original mode, checks actual bytes and verifies the upstream deliveries cited by each envelope. It requires the same request, sources, phases and specialist axes across runs. The result includes all declared deliveries. A partial sequence only measures that subset. The operator must establish that the record is complete, the host retained the indicated views, and model settings, input conditions and accounting scope match.
+
+Use this comparison's `sequenceHash` for the usage reports. Include actual host totals over the same span, counting retries and auxiliary workers. Never rebind an envelope from one mode to another. Investigate changes to routing and evidence before comparing runs with different coverage.
+
 ## Source evidence
 
 Follow `schemas/context-contract.schema.json#/$defs/evidence`. Include every request source once, including identical bytes at distinct paths with different directives. Each source has `path`, actual `sha256:`-prefixed `contentHash`, boolean `complete`, and nonempty review `basis`. `complete` means review completeness, not complete UI/UX evidence.

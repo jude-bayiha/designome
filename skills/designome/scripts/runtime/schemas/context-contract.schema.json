@@ -151,6 +151,27 @@
         }
       }
     },
+    "recordedRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "steps"],
+      "properties": {
+        "strategy": { "enum": ["full", "shadow", "lossless-pack", "session"] },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["spec", "readPath"],
+            "properties": {
+              "spec": { "type": "string", "pattern": "\\S" },
+              "readPath": { "type": "string", "pattern": "\\S" }
+            }
+          }
+        }
+      }
+    },
     "hostUsage": {
       "type": "object",
       "additionalProperties": false,

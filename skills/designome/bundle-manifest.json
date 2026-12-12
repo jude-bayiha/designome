@@ -1,11 +1,11 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:0050f70f9d2215f894d9d45984fc41e6d9926ccd0c93011251d2882b7a310e28",
+  "contentFingerprint": "sha256:f4bc39df2e5b6d1931448b35569045d9d7e228a5946b90aa0b2bbd5a92fb701a",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "2075650fb3bea7eafd4fa9ce21f2faf6f74b242722fb3e8dd78051113ee2af53",
-    "scripts/runtime/bin/designome.mjs": "8505f16f5e9dadd6b03806771cff298f81fe98ac21f505ce8200595c7ab3c866",
+    "scripts/runtime/bin/designome.mjs": "114060334bd3f7f073ca527a5c096133abc4da1ae5fdcfd2532cd4b82f50ed0c",
     "scripts/runtime/concepts/concept-matrix.v0.2.json": "1ceb9b420c1929750f3e61cd7117ff1e2998d8f92d381f467d634716dbe4c9f1",
     "scripts/runtime/concepts/concept-matrix.v0.3.json": "5d1cfe7c6152f379d3f23987166c9931a11558c4e711c732c2ef35b8b488d808",
     "scripts/runtime/docs/architecture-and-methodology.md": "a3fb258cf7ce81fce0bdf5414f483880a688a5575d87ff804118e36e41663112",
@@ -22,7 +22,7 @@
     "scripts/runtime/docs/fidelity-evaluation.md": "985bbf2332524253004569902ad9bd771f05df90121bfdbfcd05a86c3ba64a78",
     "scripts/runtime/docs/installation-contract.md": "66df6b6594a7b6c760fda7fee598c77a0eeb051ca1fcdc5eda586a286dcd38c1",
     "scripts/runtime/docs/integration-and-calibration-matrix.md": "554c9ff428315d23f724152b0c2361345ef4d14a4934428039ff26393e3bebe3",
-    "scripts/runtime/docs/lossless-context.md": "d0ea93c69e84c6e7add2123cd882c1f7b742f29c3a767516e361a670af164cc6",
+    "scripts/runtime/docs/lossless-context.md": "750a3c69db7d81bbe906b63f110dc36459b8bf131ba42d5c216e5218348f9bc1",
     "scripts/runtime/docs/next-shadcn-evaluation.md": "99f20e87b1cc092de6c73a99f53a5588d3ddb5e29a540bee833eb7a7313a5993",
     "scripts/runtime/docs/orchestration-and-host-contract.md": "42ccb561f437b3515f6f76abbd8de906ed4de821aaaa8a25b0eb6eb7f183bdf5",
     "scripts/runtime/docs/product-foundation.md": "cd06a359c5f5a41d6b97ea6f29251fe7647913c638fc7dcbe17f5f87d763cc47",
@@ -222,7 +222,7 @@
     "scripts/runtime/schemas/audit-report.schema.json": "6d96fae700b837f24b40d5d8126074cf3aef41b6a14500980a2ca5598efb47d5",
     "scripts/runtime/schemas/benchmark.schema.json": "6b9ace2ae6a0cf85de618f0c1e17092c687424869a6eb9b8767be0fd658da2d8",
     "scripts/runtime/schemas/concept-matrix.schema.json": "c7ae5dd54525c7b54b61efce463775fe9a3ee0de3280e3a2c04a018688548da8",
-    "scripts/runtime/schemas/context-contract.schema.json": "19825700f858669abf501fadd4c164e0f11891f0457cf613f18a56c061f68de9",
+    "scripts/runtime/schemas/context-contract.schema.json": "f2a16d84068006582983a493824da322e6e22f29890bdace30382c2c8aade9fc",
     "scripts/runtime/schemas/design-dna.schema.json": "53d11bec362a7f167636c4166569fda12d8763c22114f40e435fe9e5cddfd5dc",
     "scripts/runtime/schemas/integration-policy.schema.json": "26ac5c2e11d497f35ae7c60e66e2bec5594f29e09fce7910f57b91eb6630d688",
     "scripts/runtime/schemas/repair-plan.schema.json": "3f237abfd41ac6d1cfd630cbe151062323d4bbd0d4561894b0203c18edaf36a5",
@@ -532,7 +532,7 @@
     "scripts/runtime/skill-sources/designome/contract.json": "2075650fb3bea7eafd4fa9ce21f2faf6f74b242722fb3e8dd78051113ee2af53",
     "scripts/runtime/skill-sources/designome/instructions.md": "358459e88da000d5dc8b55c8feb12f2ec471ecf0b0df845ccbecb7097e89d095",
     "scripts/runtime/skill-sources/designome/workflows/audit.md": "ce8784908d950c394f053e73de54460635d15f80b11996a215d99f5b86ad27b6",
-    "scripts/runtime/skill-sources/designome/workflows/extract.md": "19dea12cbd104566b5b338611c31b9478bf99c47b84ed8b46ceb5515f7dc77e5",
+    "scripts/runtime/skill-sources/designome/workflows/extract.md": "f608ceeeb83960a6f701f4e0e0b8e223c53e40c3b02c4f2ce97f8b1ed6dc21cf",
     "scripts/runtime/skill-sources/designome/workflows/install.md": "70cdc685f7b9917e6dddb15767a5d21f3e92e4ba9c42809de77683c61a35eda7",
     "scripts/runtime/skill-sources/project-audit/agents/openai.yaml": "e04d01b5fbdf80c26cefad0afeadff9d75a27a0f8bd6b6ebd9ba8a4a0696c36d",
     "scripts/runtime/skill-sources/project-audit/contract.json": "adbe1276d2e3cde2bfc48c2f335d7114f906d5e01d862d6f483e3ca0db810ed3",
@@ -546,7 +546,7 @@
     "scripts/runtime/src/runtime/business-checks.mjs": "f5259f10037fc632e0398551ff9b7ceaca3f78e15de25d1dbd19a2c7eaa6e2f7",
     "scripts/runtime/src/runtime/capture-session.mjs": "8da3c97cb2faa69b1f5142a71bd358c77794da024d72d0f09bba2bb16824717c",
     "scripts/runtime/src/runtime/composition.mjs": "e97032de1fa31048b3c79a3c54d3ad34a77d13726e56fbb070c9b569630ff177",
-    "scripts/runtime/src/runtime/context-compare.mjs": "d6ff37c1c1cba346b66f082ec80a923d400577d0d63ff996834e94a305591477",
+    "scripts/runtime/src/runtime/context-compare.mjs": "e82ea274a81ff7c318734df966124af375f61e3ca500238ae89cd015569eec05",
     "scripts/runtime/src/runtime/context-session.mjs": "d4f703c86187a5a17e1efe757cbc2d52c7c292c4bc0dae393d9c2b03d2bcb8d6",
     "scripts/runtime/src/runtime/context-stage.mjs": "813d87e2ed1768befd9dbc2076b14ee15096adce67f8ede0cc4e3e64fb6f921c",
     "scripts/runtime/src/runtime/context.mjs": "0ae5097aeb21087fd95d0f1c2ddbf00b0f7b69020916fe9a136ab830751e10e6",
@@ -617,7 +617,7 @@
     "scripts/runtime/vendor/tesseract.js-core/tesseract-core-lstm.wasm": "220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b",
     "SKILL.md": "fc906fd41da9b235470297bfb4336b99e8b556c58328532d40e6cc977b9529f0",
     "workflows/audit.md": "f75e88b231a45e37b5ab140b3a12c784a4d9e2af0e1d62172f121a49b36d13a8",
-    "workflows/extract.md": "9ac3cb7a14fc40656d81f6f58dcf2df9dd27cb9f81643e2ce69c4c7a8285d248",
+    "workflows/extract.md": "1d1ee63ff7169081b570af8817fa04b76d369244b4302f23c735755562cdc566",
     "workflows/install.md": "2f0ef9b19122d8831227b30fed86581ff00920f9e72a5c48ba864c086d561b08"
   }
 }

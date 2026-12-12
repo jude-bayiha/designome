@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   compileContext,
   contextHash,
@@ -7,7 +8,7 @@ import {
 } from './context.mjs';
 import { sessionDelivery } from './context-session.mjs';
 import { DesignomeError } from './errors.mjs';
-import { readJson } from './files.mjs';
+import { readJson, readTextIfExists } from './files.mjs';
 
 const modes = ['full', 'shadow', 'lossless-pack'];
 const strategies = [...modes, 'session'];
@@ -60,7 +61,11 @@ function usageReports(usage, sequenceHash) {
 }
 
 // Simulate one uninterrupted context. No host runs, pack writes or estimates.
-export async function compareContext({ specPaths, usagePath }) {
+export async function compareContext({ specPaths, runPaths, usagePath }) {
+  if (runPaths !== undefined) {
+    check(specPaths === undefined, 'Choose either --spec or --run');
+    return compareRecordedRuns(runPaths, usagePath);
+  }
   check(
     Array.isArray(specPaths) &&
       specPaths.length > 0 &&
@@ -106,5 +111,123 @@ export async function compareContext({ specPaths, usagePath }) {
     hostReported: usagePath
       ? usageReports(await readJson(usagePath), sequenceHash)
       : null,
+  };
+}
+
+// Mode-bound envelopes must come from the original execution of each arm.
+// Never change their hashes to simulate another run or assume retention.
+async function compareRecordedRuns(runPaths, usagePath) {
+  check(Array.isArray(runPaths) && runPaths.length, 'Supply a context run');
+  const runs = [];
+  const totalBytes = {};
+  let requestHash;
+  for (const file of runPaths) {
+    const manifest = await readJson(file);
+    const { strategy, steps } = manifest ?? {};
+    check(
+      strategies.includes(strategy) &&
+        Object.keys(manifest).length === 2 &&
+        !Object.hasOwn(totalBytes, strategy),
+      'Use one run per known strategy',
+    );
+    check(Array.isArray(steps) && steps.length, 'Missing context deliveries');
+    const mode = strategy === 'session' ? 'lossless-pack' : strategy;
+    const resolve = (name) => path.resolve(path.dirname(file), name);
+    const deliveries = [];
+    const packs = new Set();
+    let base = null;
+    let sourced = false;
+    for (const step of steps) {
+      check(
+        typeof step?.spec === 'string' &&
+          step.spec.trim() &&
+          typeof step.readPath === 'string' &&
+          step.readPath.trim() &&
+          Object.keys(step).length === 2,
+        'Supply spec and readPath for each delivery',
+      );
+      const input = await loadContextInput(resolve(step.spec));
+      check(
+        input.mode === mode,
+        'Context strategy does not match the recorded spec',
+      );
+      if (input.request) {
+        const hash = contextHash([input.request, input.sourceHashes]);
+        requestHash ??= hash;
+        check(
+          requestHash === hash,
+          'Recorded runs require identical requests and sources',
+        );
+      }
+      const view = contextView(await compileContext(input));
+      const text = await readTextIfExists(resolve(step.readPath));
+      const standalone = text === contextViewText(view);
+      check(
+        standalone ||
+          (strategy === 'session' &&
+            base &&
+            text === sessionDelivery(base, view).text),
+        'Recorded delivery differs from its verified view or supplement',
+      );
+      if (view.phase === 'source') sourced = true;
+      if (['synthesis', 'governance'].includes(view.phase))
+        check(
+          sourced &&
+            input.fragments.every(
+              (entry) =>
+                entry.executionStatus === 'skipped' ||
+                packs.has(entry.packHash),
+            ),
+          'Missing upstream delivery for a recorded envelope',
+        );
+      deliveries.push({
+        phase: view.phase,
+        axisRef: view.axisRef,
+        packHash: view.packHash,
+        delivery: standalone ? 'standalone' : 'supplement',
+        readBytes: Buffer.byteLength(text),
+      });
+      packs.add(view.packHash);
+      base = view;
+    }
+    totalBytes[strategy] = deliveries.reduce(
+      (sum, item) => sum + item.readBytes,
+      0,
+    );
+    runs.push({ strategy, deliveries });
+  }
+  const scopes = runs.map(({ deliveries }) =>
+    contextHash(
+      [
+        ...new Set(
+          deliveries.map(({ phase, axisRef }) =>
+            JSON.stringify([phase, axisRef]),
+          ),
+        ),
+      ].sort(),
+    ),
+  );
+  check(
+    new Set(scopes).size === 1,
+    'Recorded runs must cover the same phases and axes',
+  );
+  const sequenceHash = contextHash(runs);
+  const hostReported = usagePath
+    ? usageReports(await readJson(usagePath), sequenceHash)
+    : null;
+  check(
+    !hostReported ||
+      hostReported.every((report) =>
+        Object.hasOwn(totalBytes, report.strategy),
+      ),
+    'Usage references a strategy without a recorded run',
+  );
+  return {
+    sequenceHash,
+    measurement: 'recorded-utf8-view-files',
+    semanticParity: 'not-established',
+    runs,
+    totalBytes,
+    hostReported,
   };
 }

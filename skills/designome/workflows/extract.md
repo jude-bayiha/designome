@@ -8,6 +8,8 @@ Context mode defaults to `full`. If the user or run plan explicitly selects `los
 
 In one uninterrupted `lossless-pack` context, optionally use `context-session` and read its entire `readPath` at each step. Pass the latest `retain` as `--retained` only while that complete view remains present in the same host context. Apply the inherited documents, checklist and matrix fields together with the current supplement. After compaction, a handoff, a resume or any doubt, omit the receipt and read the standalone view. Never reuse an earlier step's evidence permissions.
 
+When measuring an extraction, retain each step's spec and actual read path, including resets and repairs. Use `context-compare --run` with the original envelopes through synthesis. Keep host-reported tokens, time and cost separate from serialized bytes.
+
 In full mode, read completely before analysis:
 
 1. `scripts/runtime/prompts/_shared-contract.md`

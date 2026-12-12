@@ -180,6 +180,7 @@ function printHelp() {
       '  context-session --spec <context-input.json> --output <directory> [--host-context <id>] [--retained <receipt>] [--resume]\n' +
       '    Read readPath completely. Only confirm a retained base in the same uninterrupted host context.\n' +
       '  context-compare --spec <context-input.json> [--spec <next.json>] [--usage <host-usage.json>]\n' +
+      '  context-compare --run <deliveries.json> [--run <other.json>] [--usage <host-usage.json>]\n' +
       '  validate-context --spec <context-input.json> --file <pack.json> [--view <view.json>]\n' +
       '  context-stages --spec <context-input.json> --pack <pack.json> --output <ledger.json>\n' +
       '  validate-stage --spec <context-input.json> --pack <pack.json> --file <stage.json>\n',
@@ -267,9 +268,13 @@ async function main() {
       resume: option(parsed, 'resume'),
     });
   } else if (command === 'context-compare') {
-    assertArguments(parsed, ['spec', 'usage', 'help']);
+    assertArguments(parsed, ['spec', 'run', 'usage', 'help']);
     result = await compareContext({
-      specPaths: option(parsed, 'spec', { multiple: true, required: true }),
+      specPaths: option(parsed, 'spec', {
+        multiple: true,
+        required: !parsed.options.has('run'),
+      }),
+      runPaths: option(parsed, 'run', { multiple: true }),
       usagePath: option(parsed, 'usage'),
     });
   } else if (command === 'validate-context') {

@@ -356,13 +356,36 @@ test('governance to synthesis reuses the complete matrix and schema without drop
       specPath: synthesis,
       retained: base.retain,
     });
-  const supplement = await verifyDelivery(await run(), synthesis, base);
+  const final = await run();
+  const supplement = await verifyDelivery(final, synthesis, base);
   assert.deepEqual(supplement.context[matrixFile], {});
   assert.ok(
     supplement.fromBase.documents.includes('schemas/design-dna.schema.json'),
   );
   assert.equal(supplement.payload.fragments.length, 13);
   assert.deepEqual(supplement.payload.fragments.at(-1), governance);
+  const steps = [
+    { spec: reviewed, readPath: start.readPath },
+    { spec: governanceSpec, readPath: base.readPath },
+    { spec: synthesis, readPath: final.readPath },
+  ];
+  const recorded = await save('deliveries.json', {
+    strategy: 'session',
+    steps,
+  });
+  const report = await cli('context-compare', '--run', recorded);
+  assert.equal(
+    report.totalBytes.session,
+    start.readBytes + base.readBytes + final.readBytes,
+  );
+  const missing = await save('missing.json', {
+    strategy: 'lossless-pack',
+    steps: [steps[0], { spec: synthesis, readPath: final.viewPath }],
+  });
+  await assert.rejects(
+    compareContext({ runPaths: [missing] }),
+    /upstream delivery/,
+  );
   governance.inputHash = 'a'.repeat(64);
   await save('governance-envelope.json', governance);
   await assert.rejects(run(), /different context/);
@@ -431,4 +454,70 @@ test('comparison counts cold and warm UTF-8 files, preserves measured host usage
     compareContext({ specPaths: [modeBound] }),
     /mode-bound envelopes/,
   );
+});
+
+test('recorded comparison counts resets, checks source identity and rejects altered deliveries', async (t) => {
+  const { options, bootstrap, source, analysis, save } = await fixture(t);
+  const steps = [];
+  const standalone = [];
+  let retained;
+  for (const spec of [bootstrap, source, analysis]) {
+    const item = await writeContextSession({
+      ...options,
+      specPath: spec,
+      retained,
+      resume: spec === analysis,
+    });
+    retained = item.retain;
+    steps.push({ spec, readPath: item.readPath });
+    standalone.push({ spec, readPath: item.viewPath });
+  }
+  const session = await save('session.json', { strategy: 'session', steps });
+  const cold = await save('cold.json', {
+    strategy: 'lossless-pack',
+    steps: standalone,
+  });
+  const runPaths = [session, cold];
+  const partial = await save('partial.json', {
+    strategy: 'lossless-pack',
+    steps: standalone.slice(0, 2),
+  });
+  await assert.rejects(
+    compareContext({ runPaths: [session, partial] }),
+    /same phases and axes/,
+  );
+  const report = await compareContext({ runPaths });
+  assert.deepEqual(
+    report.runs[0].deliveries.map((entry) => entry.delivery),
+    ['standalone', 'supplement', 'standalone'],
+  );
+  assert.ok(report.totalBytes.session < report.totalBytes['lossless-pack']);
+  const usagePath = await save('usage.json', {
+    sequenceHash: report.sequenceHash,
+    reports: [{ strategy: 'full', host: 'test', costUsd: 0.11 }],
+  });
+  await assert.rejects(
+    compareContext({ runPaths, usagePath }),
+    /without a recorded run/,
+  );
+  await assert.rejects(
+    compareContext({ runPaths, specPaths: [source] }),
+    /either/,
+  );
+  await assert.rejects(compareContext({ runPaths: [cold, cold] }), /one run/);
+  const other = await fixture(t);
+  const item = await writeContextSession({
+    ...other.options,
+    specPath: other.source,
+  });
+  const different = await other.save('other.json', {
+    strategy: 'lossless-pack',
+    steps: [{ spec: other.source, readPath: item.viewPath }],
+  });
+  await assert.rejects(
+    compareContext({ runPaths: [session, different] }),
+    /identical requests/,
+  );
+  await fs.appendFile(steps[1].readPath, ' ');
+  await assert.rejects(compareContext({ runPaths }), /differs/);
 });
