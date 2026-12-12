@@ -138,7 +138,8 @@ function validateConfig(config) {
       )
         errors.push('verification.exclusions must be an array');
     }
-  }
+  } else if (config?.verification?.businessChecks !== undefined)
+    errors.push('Business checks require Audit Contract 2.0');
   return errors;
 }
 
@@ -281,6 +282,13 @@ function reportMarkdown(report) {
           `- Rejected constraints: ${report.results.verification.excluded.length}`,
           `- Pending calibrations: ${report.results.verification.calibration.length}`,
           `- Diagnostics: ${report.results.verification.diagnostics.length}`,
+          ...report.results.verification.checks
+            .filter((check) => check.flowId)
+            .map((check) => {
+              const { routeId, viewport, scenario, direction } =
+                check.targetContexts[0];
+              return `- Business check \`${check.obligationRef}\` for \`${check.flowId}\` on ${routeId} ${viewport.width}x${viewport.height} ${scenario} ${direction} **${check.result}** — ${check.reason}`;
+            }),
         ]
       : []),
     '',
@@ -769,8 +777,11 @@ function evaluatedLayerStates({
       if (checks.some((check) => check.result === 'failed'))
         states[layer] = 'failed';
       else if (
-        checks.some((check) => check.result === 'incomplete') ||
-        verificationEvaluation.unresolved.some((item) => item.layer === layer)
+        states[layer] !== 'failed' &&
+        (checks.some((check) => check.result === 'incomplete') ||
+          verificationEvaluation.unresolved.some(
+            (item) => item.layer === layer,
+          ))
       )
         states[layer] = 'incomplete';
     }
@@ -1330,6 +1341,14 @@ export async function runAudit(options) {
               ? 'host-agent'
               : 'designome-verification-runtime',
           method: check.method,
+          ...(check.flowId
+            ? {
+                flowId: check.flowId,
+                evidenceRefs: check.evidenceRefs,
+                captureRefs: check.captureRefs,
+                implementationRefs: check.implementationRefs,
+              }
+            : {}),
         },
         limitations:
           check.layer === 'perceptual'

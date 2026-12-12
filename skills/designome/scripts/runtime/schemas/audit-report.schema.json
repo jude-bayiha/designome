@@ -114,7 +114,66 @@
         "incomplete": { "type": "integer", "minimum": 0 },
         "unresolved": { "type": "integer", "minimum": 0 },
         "unresolvedItems": { "type": "array" },
-        "checks": { "type": "array" },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "if": { "required": ["flowId"] },
+            "then": {
+              "required": [
+                "checkRef",
+                "obligationRef",
+                "layer",
+                "method",
+                "targetContexts",
+                "result",
+                "reason",
+                "evidenceRefs",
+                "captureRefs",
+                "implementationRefs"
+              ],
+              "properties": {
+                "checkRef": { "type": "string", "pattern": "\\S" },
+                "obligationRef": { "type": "string", "pattern": "\\S" },
+                "targetContexts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1
+                },
+                "flowId": { "type": "string", "pattern": "\\S" },
+                "layer": { "const": "usage" },
+                "method": { "const": "interaction" },
+                "result": { "enum": ["passed", "failed", "incomplete"] },
+                "reason": { "type": "string", "pattern": "\\S" },
+                "evidenceRefs": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "\\S" },
+                  "uniqueItems": true
+                },
+                "captureRefs": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "\\S" },
+                  "uniqueItems": true
+                },
+                "implementationRefs": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "\\S" },
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "if": {
+                "properties": { "result": { "enum": ["passed", "failed"] } }
+              },
+              "then": {
+                "properties": {
+                  "evidenceRefs": { "minItems": 1 },
+                  "captureRefs": { "minItems": 1 }
+                }
+              }
+            }
+          }
+        },
         "exclusions": { "type": "array" },
         "excluded": { "type": "array" },
         "calibration": { "type": "array" },

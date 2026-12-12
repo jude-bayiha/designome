@@ -34,7 +34,7 @@ Generate:
 - request-contract and methodology references;
 - manifest, checksums, transaction journal, rollback state, and human-owned overrides.
 
-The generated `.designome/audit.config.json` uses Audit Contract `2.0.0`, records the installed Design DNA fingerprint, and starts with an empty verification binding list. The host agent must map established obligations to exact route, viewport, scenario, and direction contexts before capturing; an empty list is an explicit unresolved state, not a passing audit. Preserve an existing project-owned audit configuration and its bindings.
+The generated `.designome/audit.config.json` uses Audit Contract `2.0.0`, records the installed Design DNA fingerprint and starts with empty `verification.bindings` and `verification.businessChecks`. Before capture the host agent must map established obligations to exact route, viewport, scenario and direction contexts. For consequential flows, plan business checks from the accepted target task and controlled data. Empty lists establish no outcome. Preserve an existing project-owned audit configuration and its bindings.
 
 Keep host-specific discovery and launcher paths. Both hosts share the offline methods, licenses, Checklist Design and validators under `.designome/ui` and audit references under `.designome/audit`. Run two consecutive installation plans. The second must be idempotent. Retire obsolete documents and host copies only when the prior manifest owns them and their checksums still match.
 

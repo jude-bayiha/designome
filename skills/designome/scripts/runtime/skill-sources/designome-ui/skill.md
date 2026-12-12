@@ -159,6 +159,14 @@ As soon as an affected screen is testable:
 5. Fix observed defects and recapture the affected evidence. Continue until the
    quality gate passes or report the concrete unresolved blocker.
 
+Before exercising a consequential flow, derive the expected outcome from the
+destination brief and controlled data. Plan `verification.businessChecks` with
+the audit workflow. Trace the selected record through filters, linked details
+and return navigation. Verify global actions have an unambiguous scope, totals
+agree between views, transitions are allowed and failed writes preserve input.
+Record the actual IDs and amounts. Replay the same case after a correction.
+Missing observations leave the affected flow incomplete.
+
 Record every pass in `.designome/ui-review-ledger.json`. Record every material
 component choice in `.designome/component-provenance.json`, including the actual
 configured-library search before a custom exception. Validate all three records with

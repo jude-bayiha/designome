@@ -226,6 +226,7 @@ function renderAuditConfig(dna) {
     verification: {
       dnaFingerprint: designDnaFingerprint(dna),
       bindings: [],
+      businessChecks: [],
     },
   });
 }
@@ -269,7 +270,8 @@ function renderGuidanceBlock({
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
     'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, self-contained quality-domain procedures, host-neutral rendered inspection, repeatable browser-automation evidence when available, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
-    'Maintain `.designome/ui-review-ledger.json` and `.designome/component-provenance.json` during UI work. Before delivery, run the validator shipped in the active project-local `designome-ui` skill. It rejects partial method reads, unsupported quality claims, missing before/after browser evidence, unreplayed corrections, silent domain omissions, and undocumented custom components.',
+    'Run the active UI skill’s `scripts/plan-ui.mjs` against the verified diff and consumers. Recheck scope after corrections. Compare two or three layouts for strategic screens unless the brief fixes the layout. Maintain `.designome/ui-review-ledger.json` (1.5.0), `.designome/component-provenance.json` and `.designome/taste-ledger.json`. Before delivery run its `scripts/validate-ui-review.mjs` to verify methods, source applications, rendered evidence and replays.',
+    'For consequential flows plan `verification.businessChecks` from the target task and known data. Check record identity, scope, totals, transitions and recovery on the rendered product. A missing observation leaves the outcome incomplete.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
     `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
@@ -2586,6 +2588,20 @@ export async function planInstallation({
       'references/request-contract.schema.json',
       await fs.readFile(
         path.join(pluginRoot, 'schemas', 'request-contract.schema.json'),
+        'utf8',
+      ),
+    ],
+    [
+      'references/audit-config.schema.json',
+      await fs.readFile(
+        path.join(pluginRoot, 'schemas', 'audit-config.schema.json'),
+        'utf8',
+      ),
+    ],
+    [
+      'references/audit-config.v2.reference.json',
+      await fs.readFile(
+        path.join(pluginRoot, 'examples', 'audit-config.v2.reference.json'),
         'utf8',
       ),
     ],

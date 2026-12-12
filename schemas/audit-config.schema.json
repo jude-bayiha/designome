@@ -47,6 +47,28 @@
         "properties": { "auditContractVersion": { "const": "2.0.0" } }
       },
       "then": { "required": ["verification"] }
+    },
+    {
+      "if": {
+        "required": ["verification"],
+        "properties": { "verification": { "required": ["businessChecks"] } }
+      },
+      "then": {
+        "required": ["auditContractVersion"],
+        "properties": { "auditContractVersion": { "const": "2.0.0" } },
+        "if": {
+          "properties": {
+            "verification": {
+              "properties": { "businessChecks": { "minItems": 1 } }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "layers": { "properties": { "usage": { "const": true } } }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -142,6 +164,10 @@
         "bindings": {
           "type": "array",
           "items": { "$ref": "#/$defs/verificationBinding" }
+        },
+        "businessChecks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/businessCheck" }
         },
         "exclusions": {
           "type": "array",
@@ -239,6 +265,94 @@
         "scenario": { "type": "string", "minLength": 1 },
         "direction": { "enum": ["ltr", "rtl"] }
       }
+    },
+    "businessCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "taskRef", "flowId", "targetContexts", "expect"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "taskRef": { "type": "string", "pattern": "\\S" },
+        "dataRef": { "type": "string", "pattern": "\\S" },
+        "flowId": { "type": "string", "pattern": "\\S" },
+        "targetContexts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/context" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "expect": { "$ref": "#/$defs/businessExpectations" }
+      }
+    },
+    "businessExpectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "recordId"],
+          "properties": {
+            "scope": { "enum": ["contextual", "global"] },
+            "recordId": { "type": "string", "pattern": "\\S" },
+            "relatedId": { "type": "string", "pattern": "\\S" },
+            "scopeLabel": { "type": "string", "pattern": "\\S" }
+          },
+          "if": { "properties": { "scope": { "const": "global" } } },
+          "then": { "required": ["scopeLabel"] },
+          "else": { "not": { "required": ["scopeLabel"] } }
+        },
+        "filter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "value", "recordIds"],
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "value": { "type": "string" },
+            "recordIds": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "\\S" },
+              "uniqueItems": true
+            }
+          }
+        },
+        "total": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "currency", "amountCents"],
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "amountCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["recordId", "from", "allowedTo"],
+          "properties": {
+            "recordId": { "type": "string", "pattern": "\\S" },
+            "from": { "type": "string", "pattern": "\\S" },
+            "allowedTo": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "\\S" },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          }
+        },
+        "preserveInputs": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "\\S" },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "minProperties": 1
     }
   }
 }

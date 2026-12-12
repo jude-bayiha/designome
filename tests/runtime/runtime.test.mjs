@@ -677,7 +677,12 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.designome', 'audit', 'references'),
       )
     ).sort(),
-    ['conversational-request-contract.md', 'request-contract.schema.json'],
+    [
+      'audit-config.schema.json',
+      'audit-config.v2.reference.json',
+      'conversational-request-contract.md',
+      'request-contract.schema.json',
+    ],
   );
   assert.deepEqual(
     (
@@ -725,6 +730,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   assert.equal(auditConfig.auditContractVersion, '2.0.0');
   assert.equal(auditConfig.verification.dnaFingerprint.length, 64);
   assert.deepEqual(auditConfig.verification.bindings, []);
+  assert.deepEqual(auditConfig.verification.businessChecks, []);
   assert.match(agents, /Audit Contract 2\.0/u);
   auditConfig.routes.push({
     id: 'people',

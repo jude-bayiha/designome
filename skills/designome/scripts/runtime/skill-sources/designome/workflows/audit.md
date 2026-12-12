@@ -23,6 +23,14 @@ After every UI generation, review the affected rendered screens and primary flow
 
 When an accepted rule cites a composition relation, replay the private extraction plan on the verified audit image with the standalone skill's `measure-composition --plan <plan.json> --image <source.png> --render <capture.png>`. Confirm both image hashes against the respective evidence records and inspect the selected regions. Report each relation ID, expected and actual value, signed difference, tolerance and status. If the source artifacts, helper or corresponding regions are unavailable, record the measurement as incomplete. Use an accepted tolerance for a compliance finding. A proposed tolerance supports a diagnostic comparison.
 
+## Verify the target task
+
+For each consequential flow establish the expected result from the target brief and controlled data before running it. Compare selected, opened and related record IDs, the actual filter and matching set, amounts across screens, allowed transitions and preserved input after a failed write. Verify the visible scope of a global shortcut independently. A responsive control can still act on the wrong record.
+
+Use Audit Contract 2.0 with usage enabled. Supply `verification.businessChecks` for these flows in the authorized audit configuration, with task and fixture references, flow IDs, exact target contexts and expected values. In plugin mode read `../../docs/audit-contract.md` and `../../docs/browser-evidence-adapter.md`. In project-local mode see `references/audit-config.schema.json` and `references/audit-config.v2.reference.json`. Replace example tasks, IDs and data with independently established destination facts. Keep project-owned files unchanged without write authorization.
+
+Check that the final plan advertises `businessContractVersion: 1.0.0`. Link each real observation through `recordInteraction` using `business`, `flowId`, `checkRefs` and `captureRef`. Inspect every usage verdict. With missing requirements, unavailable tooling, unplanned checks or incomplete observations, report the coverage gap explicitly. Never infer business correctness from a dialog opening, a technical pass or a source screenshot.
+
 ## Workflow
 
 1. Interpret the complete conversational request once. Normalize the project and optional Design DNA paths, focus axes, concepts, UI domains, provider, constraints, report or repair mode, and explicit implementation or browser-install authorizations into an `audit` request contract. Ambiguous language never authorizes repair or dependency installation.

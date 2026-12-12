@@ -21,6 +21,7 @@ export {
   writeContextSession,
 } from './runtime/context-session.mjs';
 export { compareContext } from './runtime/context-compare.mjs';
+export { businessContractVersion } from './runtime/business-checks.mjs';
 export {
   stageScaffold,
   validateStageEnvelope,

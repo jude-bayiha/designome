@@ -23,6 +23,7 @@
     "contextContractVersion": { "const": "1.0.0" },
     "fidelityContractVersion": { "const": "1.0.0" },
     "auditContractVersion": { "const": "2.0.0" },
+    "businessContractVersion": { "const": "1.0.0" },
     "uiReviewContractVersion": { "const": "1.5.0" },
     "visualReviewContractVersion": { "const": "1.0.0" },
     "auditTargetIdentityVersion": { "const": "1.0.0" },

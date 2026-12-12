@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { parse as parseYaml } from 'yaml';
-import { buildAuditVerification, designDnaFingerprint } from '../src/index.mjs';
+import {
+  buildAuditVerification,
+  businessContractVersion,
+  designDnaFingerprint,
+} from '../src/index.mjs';
 import { uiReviewContractVersion } from '../skill-sources/designome-ui/scripts/plan-ui.mjs';
 
 const repositoryRoot = path.resolve(
@@ -626,6 +630,17 @@ export function validateRepository(rootDirectory = repositoryRoot) {
     const skill = readJson(
       path.join(rootDirectory, 'skill-sources/designome/contract.json'),
     );
+    const audit = readJson(
+      path.join(rootDirectory, 'skill-sources/project-audit/contract.json'),
+    );
+    if (
+      [skill, audit, matrix].some(
+        (entry) => entry.businessContractVersion !== businessContractVersion,
+      )
+    )
+      errors.push(
+        'Business check version differs between the matrix, skills and audit runtime',
+      );
     if (
       matrix.uiReviewContractVersion !== uiReviewContractVersion ||
       skill.uiReviewContractVersion !== uiReviewContractVersion
