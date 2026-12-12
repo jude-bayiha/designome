@@ -13,6 +13,7 @@ import { evaluateFidelityConstraints } from './fidelity.mjs';
 import {
   businessContractVersion,
   evaluateBusinessCheck,
+  hasBusinessChecks,
   validateBusinessChecks,
   validateBusinessEvidence,
   validateBusinessLink,
@@ -446,7 +447,7 @@ function obligationById(obligations) {
  */
 export function buildAuditVerification({ dna, config, routes, aspects = [] }) {
   if (config?.auditContractVersion !== auditContractVersion) {
-    if (config?.verification?.businessChecks !== undefined)
+    if (hasBusinessChecks(config))
       fail('Business checks require Audit Contract 2.0');
     return null;
   }

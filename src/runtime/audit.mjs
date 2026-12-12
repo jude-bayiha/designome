@@ -35,6 +35,7 @@ import {
 } from './files.mjs';
 import { verifyInstallation } from './install.mjs';
 import { migrateAuditConfig, migrateAuditEvidence } from './migrations.mjs';
+import { hasBusinessChecks } from './business-checks.mjs';
 import {
   auditContractVersion,
   designDnaFingerprint,
@@ -138,7 +139,7 @@ function validateConfig(config) {
       )
         errors.push('verification.exclusions must be an array');
     }
-  } else if (config?.verification?.businessChecks !== undefined)
+  } else if (hasBusinessChecks(config))
     errors.push('Business checks require Audit Contract 2.0');
   return errors;
 }

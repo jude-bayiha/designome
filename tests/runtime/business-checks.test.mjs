@@ -118,6 +118,15 @@ test('business requirements are plan-bound and independent of screenshot claims'
     fingerprintFromPlan(prepare(config)),
     fingerprintFromPlan(legacy),
   );
+  config.auditContractVersion = '1.0.0';
+  assert.equal(validConfig(config), true);
+  assert.equal(prepare(config).verification, null);
+  config.layers.usage = true;
+  for (const entries of [[reference], null, {}]) {
+    config.verification.businessChecks = entries;
+    assert.equal(validConfig(config), false);
+    assert.throws(() => prepare(config), /Audit Contract 2.0/u);
+  }
 });
 
 test('invalid plans cannot bypass a business check or use source captures as the basis', () => {

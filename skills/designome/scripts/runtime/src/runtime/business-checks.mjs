@@ -84,6 +84,15 @@ function validateExpectations(expect) {
   }
 }
 
+// A new installation exposes an empty list. Switching to a legacy provider
+// with that untouched template must remain a no-op. Never drop real checks.
+export function hasBusinessChecks(config) {
+  const entries = config?.verification?.businessChecks;
+  return (
+    entries !== undefined && (!Array.isArray(entries) || entries.length > 0)
+  );
+}
+
 export function validateBusinessChecks(config, routes, dna) {
   const entries = config.verification.businessChecks;
   if (entries === undefined) return [];

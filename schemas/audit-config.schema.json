@@ -51,22 +51,18 @@
     {
       "if": {
         "required": ["verification"],
-        "properties": { "verification": { "required": ["businessChecks"] } }
+        "properties": {
+          "verification": {
+            "required": ["businessChecks"],
+            "properties": { "businessChecks": { "minItems": 1 } }
+          }
+        }
       },
       "then": {
         "required": ["auditContractVersion"],
-        "properties": { "auditContractVersion": { "const": "2.0.0" } },
-        "if": {
-          "properties": {
-            "verification": {
-              "properties": { "businessChecks": { "minItems": 1 } }
-            }
-          }
-        },
-        "then": {
-          "properties": {
-            "layers": { "properties": { "usage": { "const": true } } }
-          }
+        "properties": {
+          "auditContractVersion": { "const": "2.0.0" },
+          "layers": { "properties": { "usage": { "const": true } } }
         }
       }
     }
