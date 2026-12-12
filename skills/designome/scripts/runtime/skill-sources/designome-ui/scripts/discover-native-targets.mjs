@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -62,7 +63,7 @@ function androidRoots() {
   ];
 }
 
-async function main() {
+export async function main() {
   const roots = androidRoots();
   const androidBins = roots.flatMap((root) => [
     path.join(root, 'platform-tools'),
@@ -110,4 +111,9 @@ async function main() {
   console.log(JSON.stringify(result, null, 2));
 }
 
-await main();
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  await main();
+}

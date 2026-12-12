@@ -73,7 +73,7 @@ evidence rows.
         "license": "MIT",
         "files": [
           {
-            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "path": ".designome/ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
             "sha256": "<sha256>",
             "lineCount": 684,
             "readLineCount": 684,
@@ -87,7 +87,7 @@ evidence rows.
         {
           "screen": "payment detail",
           "sourceRef": {
-            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "path": ".designome/ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
             "lineStart": 214,
             "lineEnd": 220,
             "quote": "Animate from the trigger origin."

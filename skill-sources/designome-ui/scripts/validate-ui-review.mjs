@@ -2217,6 +2217,45 @@ async function validateComponents(
   }
 }
 
+// Resolve a retired project export in memory. Inventory path, digest, line
+// count, quoted range and rendered evidence are still independently checked.
+// Never redirect an external procedure or a file the user kept on disk.
+async function resolveLegacySources(projectRoot, procedureRoot, ledger) {
+  if (procedureRoot !== path.join(projectRoot, '.designome/ui')) return;
+  for (const method of arrayValue(ledger?.methods)) {
+    if (method?.source?.kind !== 'bundled-full') continue;
+    const moved = new Map();
+    for (const record of [
+      ...arrayValue(method.source.files),
+      ...arrayValue(method.source.selectedFiles),
+    ]) {
+      const previous = record?.path;
+      if (
+        !nonEmpty(previous) ||
+        !/^\.(?:agents|claude)\/skills\/designome-ui\/references\//u.test(
+          previous,
+        ) ||
+        path.posix.normalize(previous) !== previous ||
+        previous.includes('\\')
+      )
+        continue;
+      const exists = await fs
+        .lstat(path.join(projectRoot, previous))
+        .catch((error) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+      if (exists) continue;
+      record.path = '.designome/ui/' + previous.split('/').slice(3).join('/');
+      moved.set(previous, record.path);
+    }
+    for (const row of arrayValue(method.applications)) {
+      const ref = row?.sourceRef;
+      if (moved.has(ref?.path)) ref.path = moved.get(ref.path);
+    }
+  }
+}
+
 export async function validateUiReview({
   projectRoot,
   procedureRoot = defaultProcedureRoot,
@@ -2264,6 +2303,7 @@ export async function validateUiReview({
     ? await readJson(tasteAbsolute, 'taste-ledger', errors)
     : null;
   try {
+    await resolveLegacySources(resolvedProject, resolvedProcedureRoot, ledger);
     const inventoryResult = await validateMethodInventory({
       procedureRoot: resolvedProcedureRoot,
     });
@@ -2354,7 +2394,7 @@ function parseArguments(argv) {
   return options;
 }
 
-async function main() {
+export async function main() {
   let options;
   try {
     options = parseArguments(process.argv.slice(2));

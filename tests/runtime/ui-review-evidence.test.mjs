@@ -467,6 +467,31 @@ test('UI review evidence contract accepts complete rendered proof', async (t) =>
   assert.equal(result.valid, true, result.errors.join('\n'));
 });
 
+test('legacy read records survive a resource move only with the original hashes and quotes', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const shared = path.join(projectRoot, '.designome/ui');
+  await fs.rename(procedureRoot, shared);
+  for (const method of ledger.methods) {
+    for (const ref of [
+      ...method.source.files,
+      ...method.source.selectedFiles,
+      ...method.applications.map((a) => a.sourceRef),
+    ]) {
+      ref.path = ref.path.replace(
+        'review-skill/',
+        '.agents/skills/designome-ui/',
+      );
+    }
+  }
+  await write();
+  const options = { projectRoot, procedureRoot: shared };
+  const result = await validateUiReview(options);
+  assert.equal(result.valid, true, result.errors.join('\n'));
+  ledger.methods[0].source.files[0].sha256 = '1'.repeat(64);
+  await write();
+  assert.equal((await validateUiReview(options)).valid, false);
+});
+
 test('UI review evidence contract requires native target proof for React Native', async (t) => {
   const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
   ledger.scope.framework = 'React Native + Expo';
