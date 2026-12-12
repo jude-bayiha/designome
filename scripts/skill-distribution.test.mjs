@@ -372,6 +372,44 @@ for (const { agent, skillsDirectory } of hosts) {
         width: 24,
         height: 16,
       });
+      const specs = ['request', 'source'].map((name) =>
+        path.join(sandbox, name + '-input.json'),
+      );
+      await fs.writeFile(
+        specs[0],
+        JSON.stringify({ phase: 'request', mode: 'lossless-pack' }),
+      );
+      await fs.writeFile(
+        specs[1],
+        JSON.stringify({
+          phase: 'source',
+          mode: 'lossless-pack',
+          requestPath: requestFile,
+        }),
+      );
+      const session = [
+        'context-session',
+        '--output',
+        path.join(sandbox, 'context'),
+        '--host-context',
+        agent,
+      ];
+      const base = JSON.parse(await run(...session, '--spec', specs[0]));
+      const follow = JSON.parse(
+        await run(...session, '--spec', specs[1], '--retained', base.retain),
+      );
+      assert.equal(base.delivery, 'standalone');
+      assert.equal(follow.delivery, 'supplement');
+      const comparison = JSON.parse(
+        await run('context-compare', '--spec', specs[0], '--spec', specs[1]),
+      );
+      assert.equal(
+        comparison.totalBytes.session,
+        base.readBytes + follow.readBytes,
+      );
+      assert.ok(
+        comparison.totalBytes.session < comparison.totalBytes['lossless-pack'],
+      );
       const annotation = path.join(runDirectory, 'annotated.png');
       const measured = JSON.parse(
         await run(

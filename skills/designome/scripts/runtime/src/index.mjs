@@ -17,6 +17,11 @@ export {
   validateContextView,
 } from './runtime/context.mjs';
 export {
+  restoreContextView,
+  writeContextSession,
+} from './runtime/context-session.mjs';
+export { compareContext } from './runtime/context-compare.mjs';
+export {
   stageScaffold,
   validateStageEnvelope,
 } from './runtime/context-stage.mjs';

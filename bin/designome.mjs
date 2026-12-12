@@ -7,6 +7,8 @@ import {
   validateContextView,
   writeContext,
 } from '../src/runtime/context.mjs';
+import { compareContext } from '../src/runtime/context-compare.mjs';
+import { writeContextSession } from '../src/runtime/context-session.mjs';
 import {
   stageScaffold,
   validateStageEnvelope,
@@ -174,7 +176,13 @@ function printHelp() {
     '  benchmark-prepare --dna <draft-or-accepted.json> --corpus <corpus.json> --output <new-directory>\n  benchmark-evaluate --plan <plan.json> --evidence <evidence.json> --output <report.json>\n',
   );
   process.stdout.write(
-    '  context --spec <context-input.json> --output <directory>\n  validate-context --spec <context-input.json> --file <pack.json>\n  context-stages --spec <context-input.json> --pack <pack.json> --output <ledger.json>\n  validate-stage --spec <context-input.json> --pack <pack.json> --file <stage.json>\n',
+    '  context --spec <context-input.json> --output <directory>\n' +
+      '  context-session --spec <context-input.json> --output <directory> [--host-context <id>] [--retained <receipt>] [--resume]\n' +
+      '    Read readPath completely. Only confirm a retained base in the same uninterrupted host context.\n' +
+      '  context-compare --spec <context-input.json> [--spec <next.json>] [--usage <host-usage.json>]\n' +
+      '  validate-context --spec <context-input.json> --file <pack.json> [--view <view.json>]\n' +
+      '  context-stages --spec <context-input.json> --pack <pack.json> --output <ledger.json>\n' +
+      '  validate-stage --spec <context-input.json> --pack <pack.json> --file <stage.json>\n',
   );
   process.stdout.write(
     '  Extraction context option: --context-mode full|lossless-pack|shadow (default: full)\n',
@@ -241,6 +249,28 @@ async function main() {
     result = await writeContext({
       specPath: option(parsed, 'spec', { required: true }),
       outputDirectory: option(parsed, 'output', { required: true }),
+    });
+  } else if (command === 'context-session') {
+    assertArguments(parsed, [
+      'spec',
+      'output',
+      'host-context',
+      'retained',
+      'resume',
+      'help',
+    ]);
+    result = await writeContextSession({
+      specPath: option(parsed, 'spec', { required: true }),
+      outputDirectory: option(parsed, 'output', { required: true }),
+      hostContext: option(parsed, 'host-context'),
+      retained: option(parsed, 'retained'),
+      resume: option(parsed, 'resume'),
+    });
+  } else if (command === 'context-compare') {
+    assertArguments(parsed, ['spec', 'usage', 'help']);
+    result = await compareContext({
+      specPaths: option(parsed, 'spec', { multiple: true, required: true }),
+      usagePath: option(parsed, 'usage'),
     });
   } else if (command === 'validate-context') {
     assertArguments(parsed, ['spec', 'file', 'view', 'help']);
