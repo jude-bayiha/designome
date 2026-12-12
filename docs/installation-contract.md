@@ -36,7 +36,11 @@ The current helper exposes the plan as JSON on standard output. The invoking ski
 
 ## Project-local design documentation
 
-The installer also ships the Checklist Design procedure and offline catalogue under the generated documentation directory. They are checksum-managed alongside the projected DNA documents and support the required post-generation review.
+The installed `checklist-review.md` points to the single offline catalogue in `.designome/ui/references/vendor/checklist-design`. Its relative path follows the configured documentation directory. The catalogue is present even when both hosts have standalone UI skills.
+
+With `adapter.resourceLayout` set to `shared-v1`, Codex and Claude Code keep separate discoverable entry points and CLI launchers. Each exported UI skill reads the same `.designome/ui/references` and runs the same `.designome/ui/scripts`. Audit references live in `.designome/audit/references`. Keep the shared files with the project when moving it. All licenses, method line ranges and source checksums still apply. The installer needs no symlinks, cache or global installation.
+
+The first upgrade stages the shared resources alongside updates to the host entry points. Its preview also lists retiring copies under previously managed skill references and documentation. Each removal requires a prior manifest entry and a matching checksum, with rollback through the same journal. A missing or edited copy blocks the entire change. Untracked files, standalone skills, evidence ledgers and CSS overrides remain project-owned.
 
 An accepted v0.3 evidence entry can include an optional `crop` in `x,y,width,height` source pixels. The installer verifies the source screenshot hash and dimensions, extracts the checked region, and stages the PNG under `visual-evidence/` inside the documentation directory. The design brief links each evidence ID to its fragment and explains how to inspect it. Identical bounds from the same source share one file. Fragments participate in checksum verification, conflict detection, rollback, and obsolete-document cleanup. The source screenshot must be accessible at install time. A DNA without crop markers installs the textual dossier by itself.
 

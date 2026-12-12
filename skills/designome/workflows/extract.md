@@ -4,7 +4,11 @@ Treat supplied screenshots as the only source of visual truth. Use the host mode
 
 ## Read before analysis
 
-Context mode defaults to `full`. If the user or run plan explicitly selects `lossless-pack` or `shadow`, first read `scripts/runtime/docs/lossless-context.md` completely. In `lossless-pack`, read each validated `viewPath` completely instead of the canonical matrix/prompt files listed below or the integrity pack. In `shadow`, continue full reads. Invalid packs or views require rebuilding, not skipping instructions. The workflow and guardrails below still apply.
+Context mode defaults to `full`. If the user or run plan explicitly selects `lossless-pack` or `shadow`, first read `scripts/runtime/docs/lossless-context.md` completely. In `shadow`, continue full reads. In `lossless-pack`, read each validated `viewPath` completely in place of the canonical matrix/prompt files listed below. The integrity pack is for validation. Invalid packs or views require rebuilding. The workflow and guardrails below still apply.
+
+In one uninterrupted `lossless-pack` context, optionally use `context-session` and read its entire `readPath` at each step. Pass the latest `retain` as `--retained` only while that complete view remains present in the same host context. Apply the inherited documents, checklist and matrix fields together with the current supplement. After compaction, a handoff, a resume or any doubt, omit the receipt and read the standalone view. Never reuse an earlier step's evidence permissions.
+
+When measuring an extraction, retain each step's spec and actual read path, including resets and repairs. Use `context-compare --run` with the original envelopes through synthesis. Keep host-reported tokens, time and cost separate from serialized bytes.
 
 In full mode, read completely before analysis:
 
@@ -29,7 +33,7 @@ Read `scripts/runtime/prompts/_finish-checklist.md` completely before the first 
    ```
 
 3. Confirm readable screenshot paths and select motion mode: `off`, `observed-only`, or `auto`. Default to `off` when the user does not request motion guidance. Create a unique local run directory. Keep the initial request contract outside that empty directory; initialization copies it into the run. Do not commit private screenshots or `.designome/runs/` artifacts.
-4. Initialize deterministic source metadata:
+4. Initialize deterministic source metadata. For an explicitly selected experimental mode, also pass `--context-mode lossless-pack` or `--context-mode shadow` to match the plan.
 
    ```bash
    node <designome-plugin-root>/bin/designome.mjs init-run \

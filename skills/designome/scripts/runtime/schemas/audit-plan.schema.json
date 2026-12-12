@@ -210,7 +210,26 @@
           "items": { "$ref": "#/$defs/context" }
         },
         "sourceRefs": { "type": "array" },
-        "implementationRefs": { "type": "array" }
+        "implementationRefs": { "type": "array" },
+        "business": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["flowId", "expect"],
+          "properties": {
+            "flowId": { "type": "string", "pattern": "\\S" },
+            "expect": { "$ref": "#/$defs/businessExpectations" }
+          }
+        }
+      },
+      "if": { "required": ["business"] },
+      "then": {
+        "properties": {
+          "method": { "const": "interaction" },
+          "layer": { "const": "usage" },
+          "sourceRefs": { "maxItems": 0 },
+          "implementationRefs": { "minItems": 1 },
+          "targetContexts": { "maxItems": 1 }
+        }
       }
     },
     "verification": {
@@ -226,6 +245,7 @@
         "unresolved"
       ],
       "properties": {
+        "businessContractVersion": { "const": "1.0.0" },
         "visualReviewContractVersion": { "const": "1.0.0" },
         "auditContractVersion": { "const": "2.0.0" },
         "dnaFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
@@ -238,6 +258,76 @@
         "exclusions": { "type": "array" },
         "unresolved": { "type": "array" }
       }
+    },
+    "businessExpectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "recordId"],
+          "properties": {
+            "scope": { "enum": ["contextual", "global"] },
+            "recordId": { "type": "string", "pattern": "\\S" },
+            "relatedId": { "type": "string", "pattern": "\\S" },
+            "scopeLabel": { "type": "string", "pattern": "\\S" }
+          },
+          "if": { "properties": { "scope": { "const": "global" } } },
+          "then": { "required": ["scopeLabel"] },
+          "else": { "not": { "required": ["scopeLabel"] } }
+        },
+        "filter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "value", "recordIds"],
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "value": { "type": "string" },
+            "recordIds": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "\\S" },
+              "uniqueItems": true
+            }
+          }
+        },
+        "total": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "currency", "amountCents"],
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "amountCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["recordId", "from", "allowedTo"],
+          "properties": {
+            "recordId": { "type": "string", "pattern": "\\S" },
+            "from": { "type": "string", "pattern": "\\S" },
+            "allowedTo": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "\\S" },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          }
+        },
+        "preserveInputs": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "\\S" },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "minProperties": 1
     }
   }
 }

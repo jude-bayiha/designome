@@ -26,6 +26,12 @@ Initialize executable and perceptual plans from normalized focus, explicit autho
 
 The host agent controls the real browser or native target and records captures, console messages, interactions, accessibility checks, responsive checks, perceptual observations, and planned fidelity measurements. Browser evidence uses `createCaptureSession`; never ask the host to assemble internal evidence JSON manually. Native applications additionally follow the installed Designome UI native-validation protocol. Bind each required obligation to exact target contexts before capturing. The deterministic runtime validates and normalizes adapter output, hashes capture files, advances provider state, and evaluates mechanical and usage observations. Perceptual comparison remains explicitly non-deterministic with provenance, certainty, referenced captures, and limitations. An `unknown` or `proposed` perceptual claim cannot be reported as passed or failed.
 
+For consequential flows, derive the expected outcome from the requested target task and controlled target data before execution. Keep unsupported behavior unknown. Use the [business checks](../docs/audit-contract.md#business-checks-for-target-tasks) in `verification.businessChecks` with usage enabled, a planned flow, task and fixture references and exact target contexts. Never copy expectations from source captures or from the UI being tested.
+
+- Filter to a non-first record. Compare the criteria, scope and full result IDs, then the selected or sole record, opened ID and related ID. Test no matches, reset and return. A global action needs an independently planned destination and a visible label that names the wider scope.
+- Reconcile scoped totals and signed parts in integer cents. Check allowed state changes on the same record. Trigger an authorized test failure and verify that each non-sensitive draft input survives.
+- Use [the adapter](../docs/browser-evidence-adapter.md#recording-business-outcomes) to record measured `interaction.business` values with the matching `flowId`, `checkRefs` and `captureRef`. Inspect the usage verdict even if the control responded. Missing evidence stays incomplete. Report the actual mismatch and replay the same case after a correction.
+
 For generated or materially revised UI, validate
 `.designome/ui-review-ledger.json` and
 `.designome/component-provenance.json` with the project-local Designome UI

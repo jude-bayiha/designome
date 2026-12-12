@@ -40,6 +40,17 @@ faithful result, not as a guarantee of quality.
    what a standalone product must prove. Passing technical checks or completing
    every method row cannot replace independent perceptual judgment.
 
+## Plan the affected scope
+
+Before coding, follow [impact and composition](references/impact.md). Inventory the
+changed files, actual consumers and connected journeys. Run the installed
+`scripts/plan-ui.mjs` against that inventory. In a Git project with a known
+starting point, record `impact.baseCommit` for an automatic diff check.
+Use its computed `patch`, `feature`
+or `full` scope and expand it when dependencies are uncertain. Populate a 1.5.0
+review ledger. Repeat planning whenever the diff widens. Even a local patch
+requires the rendered checks and independent review below for its affected scope.
+
 ## Define the screen before composing it
 
 For every affected screen, write one sentence each for:
@@ -48,6 +59,12 @@ For every affected screen, write one sentence each for:
 - the primary question the screen must answer;
 - the evidence or action that answers it;
 - the states and viewports in scope.
+
+For each strategic or redesigned surface in the plan, explore two or three
+structurally different compositions before implementation. Record their tradeoffs,
+the chosen answer to the user's question, the distinguishing visual relationship
+from the accepted DNA, and the reason for selection. Honor an explicitly fixed
+layout. Revisit the decision against its final rendered evidence.
 
 For every dynamic collection on those screens, also declare the comparison or
 scanning task, the presentation chosen for that task, the expected growth
@@ -143,6 +160,14 @@ As soon as an affected screen is testable:
    measurement, correction, and post-correction result.
 5. Fix observed defects and recapture the affected evidence. Continue until the
    quality gate passes or report the concrete unresolved blocker.
+
+Before exercising a consequential flow, derive the expected outcome from the
+destination brief and controlled data. Plan `verification.businessChecks` with
+the audit workflow. Trace the selected record through filters, linked details
+and return navigation. Verify global actions have an unambiguous scope, totals
+agree between views, transitions are allowed and failed writes preserve input.
+Record the actual IDs and amounts. Replay the same case after a correction.
+Missing observations leave the affected flow incomplete.
 
 Record every pass in `.designome/ui-review-ledger.json`. Record every material
 component choice in `.designome/component-provenance.json`, including the actual

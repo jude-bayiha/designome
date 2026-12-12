@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 import {
   assertValidDesignDna,
@@ -79,6 +80,9 @@ const uiSkillTargets = [
   },
 ];
 const standaloneUiSkills = ['designome-ui'];
+const sharedUi = '.designome/ui';
+const sharedAudit = '.designome/audit';
+const checklistRoot = `${sharedUi}/references/vendor/checklist-design`;
 const claudeInstructionsRelativePath = 'CLAUDE.md';
 const agentsImportPattern = /^[ \t]*@(?:\.\/)?AGENTS\.md[ \t]*$/mu;
 const transactionRelativePath = '.designome/install-transaction.json';
@@ -222,6 +226,7 @@ function renderAuditConfig(dna) {
     verification: {
       dnaFingerprint: designDnaFingerprint(dna),
       bindings: [],
+      businessChecks: [],
     },
   });
 }
@@ -265,7 +270,8 @@ function renderGuidanceBlock({
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
     'For every UI implementation or revision, use the project-local `designome-ui` skill (`$designome-ui` in Codex, `/designome-ui` in Claude Code). Its task-first component selection, self-contained quality-domain procedures, host-neutral rendered inspection, repeatable browser-automation evidence when available, stress states, responsive checks, final holistic review, and honest quality gate are mandatory for every affected screen and primary flow.',
-    'Maintain `.designome/ui-review-ledger.json` and `.designome/component-provenance.json` during UI work. Before delivery, run the validator shipped in the active project-local `designome-ui` skill. It rejects partial method reads, unsupported quality claims, missing before/after browser evidence, unreplayed corrections, silent domain omissions, and undocumented custom components.',
+    'Run the active UI skill’s `scripts/plan-ui.mjs` against the verified diff and consumers. Recheck scope after corrections. Compare two or three layouts for strategic screens unless the brief fixes the layout. Maintain `.designome/ui-review-ledger.json` (1.5.0), `.designome/component-provenance.json` and `.designome/taste-ledger.json`. Before delivery run its `scripts/validate-ui-review.mjs` to verify methods, source applications, rendered evidence and replays.',
+    'For consequential flows plan `verification.businessChecks` from the target task and known data. Check record identity, scope, totals, transitions and recovery on the rendered product. A missing observation leaves the outcome incomplete.',
     'Preserve claim status, cover applicable business states and stress cases, and audit before delivery with the project-local `designome-audit` skill (`$designome-audit` in Codex, `/designome-audit` in Claude Code) or, when it is installed instead, the audit operation of the `designome` skill. New audit plans use Audit Contract 2.0: bind established obligations to exact contexts, record real capture hashes and measurements, and leave unresolved or perceptual unknowns incomplete.',
     `After every UI generation, complete a Checklist Design review of the affected rendered screens and primary flows before delivery. Follow \`${documentationDirectory}/checklist-review.md\`, record the evidence and findings, and replay authorized corrections. Mark the review incomplete when required evidence is unavailable.`,
     ...(styling.projectContext
@@ -1687,6 +1693,7 @@ async function inspectOwnedFile(
   previousManifest,
 ) {
   const absolutePath = path.join(projectRoot, relativePath);
+  await assertResourceInside(projectRoot, absolutePath);
   const current = await readBytesIfExists(absolutePath);
   const previous = manifestArtifact(previousManifest, relativePath, 'file');
   const desiredChecksum = sha256(desiredContent);
@@ -1792,7 +1799,150 @@ async function hasStandaloneUiSkill(projectRoot, skillsDirectory) {
   return hasStandaloneSkill(projectRoot, skillsDirectory, standaloneUiSkills);
 }
 
-async function inspectObsoleteDocumentationFiles({
+// A legacy directory may have been replaced by a symlink since its last
+// installation. Never move, create, or prune resources through such a path.
+async function assertResourceInside(root, absolute) {
+  let parent = path.dirname(absolute);
+  while (parent !== root) {
+    const real = await fs.realpath(parent).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (real) {
+      if (real !== parent)
+        throw new DesignomeError('Managed resource directory is redirected', {
+          code: 'UNSAFE_MANAGED_DIRECTORY',
+          details: { path: parent },
+        });
+      break;
+    }
+    const next = path.dirname(parent);
+    if (next === parent)
+      throw new DesignomeError('Invalid managed path', {
+        code: 'INVALID_MANAGED_PATH',
+      });
+    parent = next;
+  }
+}
+
+// Native evidence uses the same decoder as the plugin. Give it a private
+// import map so importing the validator never depends on the target package.
+async function addReviewCodec(shared) {
+  const lib = path.dirname(fileURLToPath(import.meta.resolve('#png-codec')));
+  const root = path.dirname(lib);
+  const { name, version, license } = await readJson(
+    path.join(root, 'package.json'),
+  );
+  const vendor = `${sharedUi}/vendor/pngjs`;
+  shared.set(
+    `${sharedUi}/package.json`,
+    jsonText({
+      private: true,
+      type: 'module',
+      imports: { '#png-codec': './vendor/pngjs/lib/png-sync.js' },
+    }),
+  );
+  shared.set(
+    `${vendor}/package.json`,
+    jsonText({ name, version, license, type: 'commonjs' }),
+  );
+  shared.set(
+    `${vendor}/LICENSE`,
+    await fs.readFile(path.join(root, 'LICENSE')),
+  );
+  for (const file of (await fs.readdir(lib)).sort()) {
+    if (file.endsWith('.js'))
+      shared.set(
+        `${vendor}/lib/${file}`,
+        await fs.readFile(path.join(lib, file)),
+      );
+  }
+}
+
+async function checklistGuide(documentationRelative) {
+  const guide = path.posix.relative(
+    documentationRelative,
+    `${checklistRoot}/procedure.md`,
+  );
+  return (
+    await fs.readFile(path.join(pluginRoot, 'docs/checklist-review.md'), 'utf8')
+  ).replaceAll('vendor/checklist-design/guide.md', guide);
+}
+
+async function readUiSkill() {
+  const projectUiSource = path.join(
+    pluginRoot,
+    'skill-sources',
+    'designome-ui',
+  );
+  const projectUiReferences = path.join(projectUiSource, 'references');
+  const projectUiScripts = path.join(projectUiSource, 'scripts');
+  const uiSkill = new Map([
+    [
+      'SKILL.md',
+      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
+    ],
+    [
+      'agents/openai.yaml',
+      await fs.readFile(
+        path.join(projectUiSource, 'agents', 'openai.yaml'),
+        'utf8',
+      ),
+    ],
+  ]);
+  const projectUiReferenceFiles = (
+    await fs.readdir(projectUiReferences, {
+      recursive: true,
+      withFileTypes: true,
+    })
+  )
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort();
+  for (const absolutePath of projectUiReferenceFiles) {
+    const filename = toPosixPath(
+      path.relative(projectUiReferences, absolutePath),
+    );
+    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
+  }
+  const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
+    .filter((filename) => filename.endsWith('.mjs'))
+    .sort();
+  for (const filename of projectUiScriptFiles) {
+    uiSkill.set(
+      `scripts/${filename}`,
+      await fs.readFile(path.join(projectUiScripts, filename), 'utf8'),
+    );
+  }
+  return uiSkill;
+}
+
+// Isolated generators need the exact candidate workflow without the plugin,
+// the raw DNA, a host-specific installation or any target implementation.
+export async function projectUiPacket(documentationDirectory) {
+  const files = new Map();
+  for (const [name, bytes] of await readUiSkill())
+    files.set(`${sharedUi}/${name}`, bytes);
+  await addReviewCodec(files);
+  files.set(
+    `${documentationDirectory}/checklist-review.md`,
+    await checklistGuide(documentationDirectory),
+  );
+  return files;
+}
+
+function scriptLauncher(relativePath) {
+  const specifier = JSON.stringify(relativePath);
+  return `#!/usr/bin/env node
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { main } from ${specifier};
+export * from ${specifier};
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+`;
+}
+
+async function inspectObsoleteFiles({
   projectRoot,
   previousManifest,
   documentationRelative,
@@ -1802,10 +1952,24 @@ async function inspectObsoleteDocumentationFiles({
   const previousDirectory =
     previousManifest.adapter?.documentationDirectory ?? documentationRelative;
   const prefix = `${previousDirectory.replace(/\/$/u, '')}/`;
+  // Only retire exports owned by an actual managed host entry. Standalone
+  // skills and untracked files in the same directory remain user-owned.
+  const ownedRoots = [
+    prefix,
+    `${sharedUi}/references/`,
+    `${sharedUi}/scripts/`,
+    `${sharedUi}/vendor/pngjs/`,
+    `${sharedAudit}/references/`,
+  ];
+  for (const { directory } of [...uiSkillTargets, ...auditSkillTargets]) {
+    if (manifestArtifact(previousManifest, `${directory}/SKILL.md`, 'file')) {
+      ownedRoots.push(`${directory}/references/`);
+    }
+  }
   const obsolete = (previousManifest.managedArtifacts ?? []).filter(
     (artifact) =>
       artifact.kind === 'file' &&
-      artifact.path.startsWith(prefix) &&
+      ownedRoots.some((root) => artifact.path.startsWith(root)) &&
       !desiredPaths.has(artifact.path),
   );
   const actions = [];
@@ -1813,15 +1977,20 @@ async function inspectObsoleteDocumentationFiles({
     const absolutePath = resolveProjectPath(
       projectRoot,
       artifact.path,
-      'obsolete documentation path',
+      'obsolete managed path',
     );
+    if (toPosixPath(path.relative(projectRoot, absolutePath)) !== artifact.path)
+      throw new DesignomeError('Non-canonical obsolete managed path', {
+        code: 'INVALID_MANAGED_PATH',
+      });
+    await assertResourceInside(projectRoot, absolutePath);
     const current = await readBytesIfExists(absolutePath);
     if (current === null) {
       actions.push({
         path: artifact.path,
         kind: 'file',
         action: 'conflict',
-        reason: 'Previously managed documentation file is missing.',
+        reason: 'Previously managed resource is missing.',
         expectedOwner: 'designome',
         recordedChecksum: artifact.sha256,
         observedChecksum: null,
@@ -1837,7 +2006,7 @@ async function inspectObsoleteDocumentationFiles({
         path: artifact.path,
         kind: 'file',
         action: 'conflict',
-        reason: 'Managed documentation file was modified outside Designome.',
+        reason: 'Managed resource was modified outside Designome.',
         expectedOwner: 'designome',
         recordedChecksum: artifact.sha256,
         observedChecksum: sha256(current),
@@ -2120,6 +2289,8 @@ async function prepareInstallation(plan, writeActions, transactionId) {
 
 async function assertPlanStillCurrent(projectRoot, action) {
   const absolutePath = path.join(projectRoot, action.path);
+  if (action.kind === 'file')
+    await assertResourceInside(projectRoot, absolutePath);
   const current = await readBytesIfExists(absolutePath);
   const observed = current === null ? null : sha256(current);
   if (observed !== (action.observedChecksum ?? null)) {
@@ -2373,24 +2544,11 @@ export async function planInstallation({
     documentation.set(filename, bytes);
   documentation.set(
     'checklist-review.md',
-    await fs.readFile(
-      path.join(pluginRoot, 'docs/checklist-review.md'),
-      'utf8',
-    ),
+    await checklistGuide(documentationRelative),
   );
-  const checklistPath = 'vendor/checklist-design';
-  const checklistRoot = path.join(pluginRoot, 'docs', checklistPath);
-  for (const entry of await fs.readdir(checklistRoot, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    if (!entry.isFile()) continue;
-    const absolutePath = path.join(entry.parentPath, entry.name);
-    const filename = toPosixPath(
-      path.join(checklistPath, path.relative(checklistRoot, absolutePath)),
-    );
-    documentation.set(filename, await fs.readFile(absolutePath));
-  }
+
+  // The catalogue is needed even when both hosts supply standalone skills.
+  const shared = new Map();
   // The project-local audit skill shares the audit workflow of the unified
   // designome skill, so both always carry the same instructions.
   const projectAuditSource = path.join(
@@ -2434,6 +2592,20 @@ export async function planInstallation({
       ),
     ],
     [
+      'references/audit-config.schema.json',
+      await fs.readFile(
+        path.join(pluginRoot, 'schemas', 'audit-config.schema.json'),
+        'utf8',
+      ),
+    ],
+    [
+      'references/audit-config.v2.reference.json',
+      await fs.readFile(
+        path.join(pluginRoot, 'examples', 'audit-config.v2.reference.json'),
+        'utf8',
+      ),
+    ],
+    [
       'references/conversational-request-contract.md',
       await fs.readFile(
         path.join(pluginRoot, 'docs', 'conversational-request-contract.md'),
@@ -2441,50 +2613,7 @@ export async function planInstallation({
       ),
     ],
   ]);
-  const projectUiSource = path.join(
-    pluginRoot,
-    'skill-sources',
-    'designome-ui',
-  );
-  const projectUiReferences = path.join(projectUiSource, 'references');
-  const projectUiScripts = path.join(projectUiSource, 'scripts');
-  const uiSkill = new Map([
-    [
-      'SKILL.md',
-      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
-    ],
-    [
-      'agents/openai.yaml',
-      await fs.readFile(
-        path.join(projectUiSource, 'agents', 'openai.yaml'),
-        'utf8',
-      ),
-    ],
-  ]);
-  const projectUiReferenceFiles = (
-    await fs.readdir(projectUiReferences, {
-      recursive: true,
-      withFileTypes: true,
-    })
-  )
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name))
-    .sort();
-  for (const absolutePath of projectUiReferenceFiles) {
-    const filename = toPosixPath(
-      path.relative(projectUiReferences, absolutePath),
-    );
-    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
-  }
-  const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
-    .filter((filename) => filename.endsWith('.mjs'))
-    .sort();
-  for (const filename of projectUiScriptFiles) {
-    uiSkill.set(
-      `scripts/${filename}`,
-      await fs.readFile(path.join(projectUiScripts, filename), 'utf8'),
-    );
-  }
+  const uiSkill = await readUiSkill();
   const instructionFiles = await discoverInstructionFiles(
     projectRoot,
     resolvedCssEntry,
@@ -2537,67 +2666,72 @@ export async function planInstallation({
       ),
     );
   }
-  const desiredDocumentationPaths = new Set(
-    [...documentation.keys()].map((filename) =>
-      toPosixPath(path.join(documentationRelative, filename)),
-    ),
-  );
+  // Share immutable procedures across both hosts. Keep host discovery,
+  // command paths, and the protection of standalone bundles unchanged.
+  for (const [filename, content] of uiSkill) {
+    if (filename.startsWith('references/vendor/checklist-design/'))
+      shared.set(`${sharedUi}/${filename}`, content);
+  }
+  for (const [targets, files, base, standalone] of [
+    [auditSkillTargets, auditSkill, sharedAudit, hasStandaloneAuditSkill],
+    [uiSkillTargets, uiSkill, sharedUi, hasStandaloneUiSkill],
+  ]) {
+    for (const target of targets) {
+      const previouslyExported = manifestArtifact(
+        previousManifest,
+        `${target.directory}/SKILL.md`,
+        'file',
+      );
+      if (
+        !previouslyExported &&
+        (await standalone(projectRoot, target.skillsDirectory))
+      )
+        continue;
+      const relativeBase = path.posix.relative(target.directory, base);
+      for (const [filename, content] of files) {
+        if (target.excludedFiles.has(filename)) continue;
+        let installed = content;
+        if (filename.startsWith('references/')) {
+          shared.set(`${base}/${filename}`, content);
+          continue;
+        }
+        if (filename.startsWith('scripts/')) {
+          shared.set(`${base}/${filename}`, content);
+          installed = scriptLauncher(
+            `${path.posix.relative(target.directory + '/scripts', base)}/${filename}`,
+          );
+        } else if (filename === 'SKILL.md') {
+          installed = content.replaceAll(
+            'references/',
+            `${relativeBase}/references/`,
+          );
+        }
+        actions.push(
+          await inspectOwnedFile(
+            projectRoot,
+            `${target.directory}/${filename}`,
+            installed,
+            previousManifest,
+          ),
+        );
+      }
+    }
+  }
+  if (shared.has(`${sharedUi}/scripts/validate-native-review.mjs`))
+    await addReviewCodec(shared);
+  for (const [filename, content] of shared) {
+    actions.push(
+      await inspectOwnedFile(projectRoot, filename, content, previousManifest),
+    );
+  }
   actions.push(
-    ...(await inspectObsoleteDocumentationFiles({
+    ...(await inspectObsoleteFiles({
       projectRoot,
       previousManifest,
       documentationRelative,
-      desiredPaths: desiredDocumentationPaths,
+      desiredPaths: new Set(actions.map(({ path }) => path)),
     })),
   );
-  for (const target of auditSkillTargets) {
-    // A standalone distribution belongs to the skill installer, not the DNA
-    // installation manifest. Preserve its instructions, runtime and user edits.
-    // Once exported, the project-local skill stays managed so it never orphans.
-    const previouslyExported = previousManifest?.managedArtifacts?.some(
-      (artifact) => artifact.path === `${target.directory}/SKILL.md`,
-    );
-    if (
-      !previouslyExported &&
-      (await hasStandaloneAuditSkill(projectRoot, target.skillsDirectory))
-    )
-      continue;
-    for (const [filename, content] of auditSkill) {
-      if (target.excludedFiles.has(filename)) continue;
-      actions.push(
-        await inspectOwnedFile(
-          projectRoot,
-          toPosixPath(path.join(target.directory, filename)),
-          content,
-          previousManifest,
-        ),
-      );
-    }
-  }
-  for (const target of uiSkillTargets) {
-    // Preserve a standalone designome-ui distribution owned by the user's
-    // skill installer. Once exported by Designome, keep managing the local
-    // copy so reinstall and verification remain deterministic.
-    const previouslyExported = previousManifest?.managedArtifacts?.some(
-      (artifact) => artifact.path === `${target.directory}/SKILL.md`,
-    );
-    if (
-      !previouslyExported &&
-      (await hasStandaloneUiSkill(projectRoot, target.skillsDirectory))
-    )
-      continue;
-    for (const [filename, content] of uiSkill) {
-      if (target.excludedFiles.has(filename)) continue;
-      actions.push(
-        await inspectOwnedFile(
-          projectRoot,
-          toPosixPath(path.join(target.directory, filename)),
-          content,
-          previousManifest,
-        ),
-      );
-    }
-  }
   actions.push(
     await inspectOwnedFile(
       projectRoot,
@@ -2665,6 +2799,7 @@ export async function planInstallation({
       scope,
       documentationRelative,
       documentationLayoutVersion: conceptMatrix.documentationLayoutVersion,
+      resourceLayout: 'shared-v1',
       integrationPolicy,
       styling,
     }),
@@ -2707,6 +2842,7 @@ export async function planInstallation({
       scope,
       documentationDirectory: documentationRelative,
       documentationLayoutVersion: conceptMatrix.documentationLayoutVersion,
+      resourceLayout: 'shared-v1',
       styling,
       integrationPolicy,
       instructionFiles,

@@ -30,6 +30,34 @@ Target captures receive a `sha256:<digest>` content hash and native image metada
 
 The complete runnable example is `examples/browser-adapter.reference.mjs`.
 
+## Recording business outcomes
+
+Define [target expectations](audit-contract.md#business-checks-for-target-tasks) before running the flow. Find the matching `plan.verification.checks` entry by `business.flowId`, obligation and exact context. Execute the interaction and record it with `session.recordInteraction`. Supply the usual `id`, `routeId`, `kind`, `expected`, `observed` and `passed`, plus the planned `flowId`, `checkRefs: [check.id]`, target `captureRef` and a `business` object. The boolean describes the immediate control response. The runtime independently compares the following observations with the plan.
+
+| Field in `business` | Read from this execution                                                                                                                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filter`            | Record `scope`, `value` and all matching `recordIds` after the results settle. Use an explicit page or collection scope for pagination. If the full set is unknown, omit `recordIds`.                                                                                                                                                                         |
+| `action`            | Record `selectedId` before activation and `openedId` and any planned `relatedId` from the destination. A sole result in the same planned filter can establish the contextual record without a selection. For global actions record the visible `scopeLabel` at activation. Use an empty string for a confirmed missing cue and omit the field if uninspected. |
+| `total`             | Read `scope`, `currency`, displayed `amountCents` and a nonempty `partsCents` array for the same scope and currency. Parse decimal text into integer cents without floating-point rounding. Include fees, refunds and adjustments with their signs.                                                                                                           |
+| `transition`        | Record `recordId`, `from` and `to` after waiting for the actual resulting state.                                                                                                                                                                                                                                                                              |
+| `recovery`          | Record `outcome` as `error` or `success`. Key `inputs` by each planned field name and supply `beforeHash` and `afterHash` of the exact UTF-8 field values. Use `sha256:` plus 64 lowercase hex characters.                                                                                                                                                    |
+
+Use non-sensitive synthetic values for recovery. Never submit real secrets or personal data, even hashed. An empty starting value cannot prove preservation. With `expect.preserveInputs: ["reply"]`, read the field before submission and again after the error appears.
+
+```js
+import { createHash } from 'node:crypto';
+
+const digest = (value) => 'sha256:' + createHash('sha256').update(value, 'utf8').digest('hex');
+const beforeHash = digest(await reply.inputValue());
+await submit.click();
+await errorMessage.waitFor({ state: 'visible' });
+const afterHash = digest(await reply.inputValue());
+const recovery = { outcome: 'error', inputs: { reply: { beforeHash, afterHash } } };
+// Include business: { recovery } on the linked interaction.
+```
+
+Unobserved fields may be omitted for an incomplete report. Invalid types, extra fields, unplanned links and mismatched contexts are rejected even with `allowIncomplete: true`. A host assertion or screenshot hash cannot establish the correctness of target data. Keep the independent fixture and the executed observations traceable.
+
 ## Coverage and errors
 
 The adapter derives expected coverage from the capture plan. Missing route, viewport, scenario, direction, or interaction coverage raises `INCOMPLETE_AUDIT_EVIDENCE` and does not finalize by default. A host may call `finalize({ allowIncomplete: true })` only when it intentionally wants the audit report to record an `incomplete` result.

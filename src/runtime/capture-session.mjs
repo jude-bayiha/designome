@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DesignomeError } from './errors.mjs';
 import { visualReviewComplete } from './visual-review.mjs';
 import { inspectImageBuffer } from './images.mjs';
+import { validateBusinessEvidence } from './business-checks.mjs';
 import {
   atomicWrite,
   jsonText,
@@ -618,9 +619,28 @@ export class CaptureSession {
       if ((observation.checkRefs ?? []).length > 0)
         requireString(observation.captureRef, 'interaction.captureRef');
     }
+    if (observation.business !== undefined) {
+      validateBusinessEvidence(observation.business);
+      if (
+        !this.verificationAware ||
+        !this.plan.verification?.checks?.some(
+          (check) =>
+            check.business && observation.checkRefs?.includes(check.id),
+        )
+      )
+        throw new DesignomeError(
+          'Business evidence requires a planned business check',
+          {
+            code: 'INVALID_VERIFICATION_CHECK_REF',
+          },
+        );
+    }
     const normalized = {
       ...observation,
       flowId: observation.flowId ?? observation.id,
+      ...(observation.business
+        ? { business: structuredClone(observation.business) }
+        : {}),
       urlBefore: observation.urlBefore ?? null,
       urlAfter: observation.urlAfter ?? null,
       urlChanged:
@@ -1119,6 +1139,21 @@ export function validateAuditEvidence(evidence, { plan = null } = {}) {
     }
     if (typeof interaction.passed !== 'boolean') {
       errors.push(`interactions[${index}].passed must be a boolean`);
+    }
+    if (interaction.business !== undefined) {
+      if (evidence.auditContractVersion !== auditContractVersion)
+        errors.push(
+          `interactions[${index}].business requires Audit Contract 2.0`,
+        );
+      if (
+        !interaction.checkRefs?.length ||
+        typeof interaction.captureRef !== 'string' ||
+        !interaction.captureRef.trim()
+      )
+        errors.push(
+          `interactions[${index}].business requires checkRefs and captureRef`,
+        );
+      validateBusinessEvidence(interaction.business);
     }
     if (
       interaction.checkRefs !== undefined &&

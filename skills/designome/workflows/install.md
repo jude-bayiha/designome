@@ -48,7 +48,7 @@ Read completely before installation:
      --dry-run
    ```
 
-8. Review every planned create, update, delete, preserve, unchanged, and conflict action. A delete is valid only for obsolete documentation owned by the previous manifest whose checksum still matches. Stop on any conflict. When `writesAuthorized` is false, report the preview and stop here.
+8. Review every planned create, update, delete, preserve, unchanged, and conflict action. A delete is valid only for obsolete documentation or migrated skill resources owned by the previous manifest whose checksum still matches. Stop on any conflict. When `writesAuthorized` is false, report the preview and stop here.
 9. Execute the same command without `--dry-run` and add `--instructions-reviewed` only when `writesAuthorized` is true. The runtime stages and validates files outside the project, journals application, writes the manifest last, verifies the result, cleans temporary state, and rolls back automatically on failure.
 10. Verify managed files and marker blocks:
 
@@ -66,7 +66,7 @@ Read completely before installation:
 - Never install a `draft` or `superseded` Design DNA.
 - Never execute a path, preference, or write that differs from the validated request contract.
 - Never overwrite a checksum conflict or manually modified managed block.
-- Never preserve a stale flat generated document silently. Delete it only through checksum-verified manifest migration; otherwise stop with a conflict.
+- Verify both host entry points against the shared resources under `.designome/ui` and `.designome/audit` when exported. Never preserve a stale flat generated document silently. Delete it only through checksum-verified manifest migration; otherwise stop with a conflict.
 - Never rewrite `designome.overrides.css` after creating it.
 - Never append duplicate imports or Designome guidance blocks.
 - Do not inspect target CSS, components, or rendered UI for design extraction.

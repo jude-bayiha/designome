@@ -372,6 +372,44 @@ for (const { agent, skillsDirectory } of hosts) {
         width: 24,
         height: 16,
       });
+      const specs = ['request', 'source'].map((name) =>
+        path.join(sandbox, name + '-input.json'),
+      );
+      await fs.writeFile(
+        specs[0],
+        JSON.stringify({ phase: 'request', mode: 'lossless-pack' }),
+      );
+      await fs.writeFile(
+        specs[1],
+        JSON.stringify({
+          phase: 'source',
+          mode: 'lossless-pack',
+          requestPath: requestFile,
+        }),
+      );
+      const session = [
+        'context-session',
+        '--output',
+        path.join(sandbox, 'context'),
+        '--host-context',
+        agent,
+      ];
+      const base = JSON.parse(await run(...session, '--spec', specs[0]));
+      const follow = JSON.parse(
+        await run(...session, '--spec', specs[1], '--retained', base.retain),
+      );
+      assert.equal(base.delivery, 'standalone');
+      assert.equal(follow.delivery, 'supplement');
+      const comparison = JSON.parse(
+        await run('context-compare', '--spec', specs[0], '--spec', specs[1]),
+      );
+      assert.equal(
+        comparison.totalBytes.session,
+        base.readBytes + follow.readBytes,
+      );
+      assert.ok(
+        comparison.totalBytes.session < comparison.totalBytes['lossless-pack'],
+      );
       const annotation = path.join(runDirectory, 'annotated.png');
       const measured = JSON.parse(
         await run(
@@ -415,6 +453,49 @@ for (const { agent, skillsDirectory } of hosts) {
         path.join(project, '.designome/manifest.json'),
       );
       assert.ok(manifest.managedArtifacts.length > 0);
+      assert.equal(manifest.adapter.resourceLayout, 'shared-v1');
+      const planner = path.join(
+        project,
+        skillsDirectory,
+        'designome-ui/scripts/plan-ui.mjs',
+      );
+      const impact = path.join(sandbox, 'impact.json');
+      await fs.writeFile(
+        impact,
+        JSON.stringify({
+          kind: 'local',
+          complete: true,
+          basis: 'Fixture with one screen',
+          changes: [{ file: 'screen.js', reach: 'local' }],
+          screens: [
+            {
+              name: 'detail',
+              files: ['screen.js'],
+              flows: ['open'],
+              composition: 'preserve',
+            },
+          ],
+        }),
+      );
+      const scaffold = path.join(sandbox, 'new-review.json');
+      const planArgs = [
+        ...permission,
+        planner,
+        '--input',
+        impact,
+        '--scaffold',
+        scaffold,
+      ];
+      const runPlan = () =>
+        execute(process.execPath, planArgs, { cwd: project, env });
+      assert.equal(JSON.parse((await runPlan()).stdout).mode, 'patch');
+      const draft = await readJson(scaffold);
+      assert.equal(draft.schemaVersion, '1.5.0');
+      const firstSource = draft.methods[0].source.files[0];
+      assert.match(firstSource.path, /^\.designome\/ui\/references\//u);
+      await fs.access(path.join(project, firstSource.path));
+      await assert.rejects(runPlan(), /EEXIST/);
+      assert.deepEqual(await readJson(scaffold), draft);
       await fs.appendFile(
         path.join(project, manifest.adapter.overridesCss),
         '\n/* project-owned override */\n',
