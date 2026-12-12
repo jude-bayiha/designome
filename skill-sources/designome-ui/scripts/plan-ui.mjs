@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +33,88 @@ function inputsFor(screen, dependencies) {
   return visited;
 }
 
-export function planUiReview(impact) {
+const reviewRecords = new Set([
+  '.designome/ui-review-ledger.json',
+  '.designome/component-provenance.json',
+  '.designome/taste-ledger.json',
+  '.designome/native-validation.json',
+]);
+
+// A fixed commit lets the last review detect files added after the first
+// inventory. Use only path names, including both sides of a rename.
+function checkChangedPaths(impact, inventory, root, unresolved) {
+  if (!Object.hasOwn(impact ?? {}, 'baseCommit')) return;
+  if (
+    !text(impact.baseCommit) ||
+    !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(impact.baseCommit)
+  ) {
+    unresolved.push('Supply the full pre-change commit ID.');
+    return;
+  }
+  const paths = new Set(list(impact.changes).map((change) => change?.file));
+  for (const item of list(impact.nonUi)) {
+    if (
+      !validPath(item?.file) ||
+      !text(item.reason) ||
+      paths.has(item.file) ||
+      globalFile.test(item.file) ||
+      [...inventory.values()].some((screen) => screen.inputs.has(item.file))
+    ) {
+      unresolved.push(
+        'Justify each unrelated path outside the UI dependency graph.',
+      );
+      continue;
+    }
+    paths.add(item.file);
+  }
+  const names = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '--no-optional-locks',
+        '-c',
+        'core.fsmonitor=false',
+        ...args,
+        '-z',
+        '--',
+        '.',
+      ],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          GIT_NO_LAZY_FETCH: '1',
+          GIT_TERMINAL_PROMPT: '0',
+        },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+      .split('\0')
+      .filter(Boolean);
+  try {
+    const tracked = names(
+      'diff',
+      '--no-ext-diff',
+      '--no-textconv',
+      '--relative',
+      '--no-renames',
+      '--name-only',
+      impact.baseCommit,
+    );
+    const added = names('ls-files', '--others', '--exclude-standard');
+    for (const file of [...tracked, ...added]) {
+      if (!paths.has(file) && !reviewRecords.has(file))
+        unresolved.push('Unplanned file in the project diff: ' + file);
+    }
+  } catch {
+    unresolved.push(
+      'Could not inspect the project diff against the recorded commit.',
+    );
+  }
+}
+
+export function planUiReview(impact, projectRoot = process.cwd()) {
   const unresolved = [];
   const reasons = [];
   if (impact?.complete !== true || !text(impact.basis))
@@ -76,6 +158,7 @@ export function planUiReview(impact) {
     });
   }
   if (!inventory.size) unresolved.push('Identify the destination screens.');
+  checkChangedPaths(impact, inventory, projectRoot, unresolved);
   const changes = list(impact?.changes);
   if (!changes.length) unresolved.push('Identify implementation changes.');
   const touched = new Set();
@@ -188,9 +271,9 @@ function validateChoice(choice, evidence, errors) {
 
 // Recompute the minimum scope at delivery. No mode suppresses the existing
 // rendered-evidence, method, native, accessibility or comparison gates.
-export function validateUiPlan(ledger, evidence, errors) {
+export function validateUiPlan(ledger, evidence, errors, projectRoot) {
   const { impact, scope } = ledger;
-  const plan = planUiReview(impact);
+  const plan = planUiReview(impact, projectRoot);
   errors.push(...plan.unresolved);
   if (ledger.mode !== plan.mode)
     errors.push('Replan UI work in ' + plan.mode + ' mode.');
@@ -253,7 +336,7 @@ export function validateUiPlan(ledger, evidence, errors) {
 // Copy only routing and inventory facts. Read status, applicability, design
 // choices and rendered outcomes are deliberately unset in a new ledger.
 export async function scaffoldUiReview(impact, projectRoot = process.cwd()) {
-  const plan = planUiReview(impact);
+  const plan = planUiReview(impact, projectRoot);
   if (plan.unresolved.length) throw new Error(plan.unresolved.join(' '));
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const prefix = path.relative(projectRoot, root).split(path.sep).join('/');

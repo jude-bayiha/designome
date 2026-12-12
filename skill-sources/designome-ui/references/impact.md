@@ -61,6 +61,17 @@ implicit consumers in `files` when a dependency has no static import.
 The planner works from supplied facts. Verify those facts again against the
 actual diff before delivery, including any files changed during repair.
 
+When the work starts from a known Git revision, set `baseCommit` to the full
+pre-change commit ID. Both the planner and final validator then check the
+project's tracked changes and untracked, non-ignored files against the inventory.
+An unlisted path, unreadable diff or missing revision forces an unresolved
+`full` review. Include additions and deletions when renaming a file. Put
+unrelated paths such as test logs in `nonUi` with a `file` and a concrete
+`reason` for each. The four standard review records are already excluded.
+Keep temporary planner inputs outside the project or list them too. When Git is
+unavailable, inspect the change list directly and document its basis. Git can
+detect an omitted file but cannot determine every dynamic consumer.
+
 - `patch` requires a `local` change with one verified consumer. Inspect the
   affected screen, control, relevant states and its journeys.
 - `feature` covers a feature, structural choice, shared change or multiple

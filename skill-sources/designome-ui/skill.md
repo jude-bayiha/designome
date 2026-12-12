@@ -44,7 +44,9 @@ faithful result, not as a guarantee of quality.
 
 Before coding, follow [impact and composition](references/impact.md). Inventory the
 changed files, actual consumers and connected journeys. Run the installed
-`scripts/plan-ui.mjs` against that inventory. Use its computed `patch`, `feature`
+`scripts/plan-ui.mjs` against that inventory. In a Git project with a known
+starting point, record `impact.baseCommit` for an automatic diff check.
+Use its computed `patch`, `feature`
 or `full` scope and expand it when dependencies are uncertain. Populate a 1.5.0
 review ledger. Repeat planning whenever the diff widens. Even a local patch
 requires the rendered checks and independent review below for its affected scope.

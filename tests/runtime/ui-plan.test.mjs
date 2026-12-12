@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
   planUiReview,
@@ -122,4 +126,57 @@ test('a scaffold computes references without claiming work or accepting an unlis
     scaffoldUiReview({ ...input, complete: false }),
     /consumer inventory/,
   );
+});
+
+test('a recorded Git base exposes unlisted edits and new files at final review', async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'designome-diff-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  const write = (file, body) => fs.writeFile(path.join(root, file), body);
+  await fs.mkdir(path.join(root, 'ui'));
+  await write('ui/Amount.tsx', 'before');
+  await write('ui/tokens.css', 'base');
+  git('init', '--quiet');
+  git('add', '--', 'ui');
+  git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.com',
+    '-c',
+    'commit.gpgSign=false',
+    'commit',
+    '--quiet',
+    '-m',
+    'fixture',
+  );
+  const input = { ...impact(), baseCommit: git('rev-parse', 'HEAD') };
+  await write('ui/Amount.tsx', 'after');
+  assert.equal(planUiReview(input, root).mode, 'patch');
+  await write('review notes.txt', 'notes');
+  assert.equal(planUiReview(input, root).mode, 'full');
+  input.nonUi = [{ file: 'review notes.txt', reason: 'Test log' }];
+  assert.equal(planUiReview(input, root).mode, 'patch');
+  await write('ui/tokens.css', 'changed');
+  const errors = [];
+  const plan = validateUiPlan(
+    { impact: input, mode: 'patch' },
+    new Map(),
+    errors,
+    root,
+  );
+  assert.equal(plan.mode, 'full');
+  assert.ok(errors.some((error) => error.includes('ui/tokens.css')));
+  input.nonUi.push({
+    file: 'ui/tokens.css',
+    reason: 'Hide an affected global',
+  });
+  assert.ok(planUiReview(input, root).unresolved.length);
+  input.nonUi.pop();
+  input.changes.push({ file: 'ui/tokens.css', reach: 'local' });
+  assert.deepEqual(planUiReview(input, root).unresolved, []);
+  assert.equal(planUiReview(input, root).mode, 'full');
+  input.baseCommit = '0'.repeat(40);
+  assert.ok(planUiReview(input, root).unresolved.length);
 });

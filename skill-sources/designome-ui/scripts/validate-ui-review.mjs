@@ -1967,7 +1967,7 @@ async function validateLedger(
       Object.hasOwn(ledger, key),
     );
   const reviewPlan = planned
-    ? validateUiPlan(ledger, evidenceById, errors)
+    ? validateUiPlan(ledger, evidenceById, errors, projectRoot)
     : null;
   for (const screen of scope.screens)
     if (!coveredScreens.has(screen))
