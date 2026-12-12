@@ -1,7 +1,7 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:afecbc9b22f3d1de01419d04ce7a7da49d3855072618a9efae16336394792906",
+  "contentFingerprint": "sha256:e9f2801eba83032e49bf50cc3a0a59a4ee748d4bbb51c2ea7f53e15612b43ef5",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "71f3c6d2620aad44489f703bcf0ded21cf5cda3a4b543723f850f8043fed367f",
@@ -557,7 +557,7 @@
     "scripts/runtime/src/runtime/fidelity.mjs": "9938e8cc8ceaf77aa2d3d91d74c615d6d12a71b8fbd2f0f20841d7825c0f371f",
     "scripts/runtime/src/runtime/files.mjs": "c6fbbc480e3c7cf24ea4c24a8c660e0e46915e78e174d0e8c4460ae7e1f38d66",
     "scripts/runtime/src/runtime/images.mjs": "c1887598f1f10d86926097d5402889bb66abaa980d975afae4f3c5c4bf9e80f1",
-    "scripts/runtime/src/runtime/install.mjs": "4216a6ed5e5be4cdcef809048544b40e0921cea63dba7a63070c05c1665e6f8a",
+    "scripts/runtime/src/runtime/install.mjs": "d9f3c15ae0d0f39eaa05bedf48a25790b7c14c1336c3349d1e986ff02a667d99",
     "scripts/runtime/src/runtime/markers.mjs": "a149b86974d30b633e6f2ffbf212420491803c40c119ecfdf3ba08b2e099c28e",
     "scripts/runtime/src/runtime/matrix-brief.mjs": "fc9315348173ab744b08be1065075469b60bca9f5438c0b337d6cb79ce61d0f2",
     "scripts/runtime/src/runtime/migrations.mjs": "37f0b2fc66ca41e5b62a865e181c24c3ad49773da1e78a0865775e04e5efc13b",

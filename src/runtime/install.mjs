@@ -1857,6 +1857,78 @@ async function addReviewCodec(shared) {
   }
 }
 
+async function checklistGuide(documentationRelative) {
+  const guide = path.posix.relative(
+    documentationRelative,
+    `${checklistRoot}/procedure.md`,
+  );
+  return (
+    await fs.readFile(path.join(pluginRoot, 'docs/checklist-review.md'), 'utf8')
+  ).replaceAll('vendor/checklist-design/guide.md', guide);
+}
+
+async function readUiSkill() {
+  const projectUiSource = path.join(
+    pluginRoot,
+    'skill-sources',
+    'designome-ui',
+  );
+  const projectUiReferences = path.join(projectUiSource, 'references');
+  const projectUiScripts = path.join(projectUiSource, 'scripts');
+  const uiSkill = new Map([
+    [
+      'SKILL.md',
+      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
+    ],
+    [
+      'agents/openai.yaml',
+      await fs.readFile(
+        path.join(projectUiSource, 'agents', 'openai.yaml'),
+        'utf8',
+      ),
+    ],
+  ]);
+  const projectUiReferenceFiles = (
+    await fs.readdir(projectUiReferences, {
+      recursive: true,
+      withFileTypes: true,
+    })
+  )
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort();
+  for (const absolutePath of projectUiReferenceFiles) {
+    const filename = toPosixPath(
+      path.relative(projectUiReferences, absolutePath),
+    );
+    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
+  }
+  const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
+    .filter((filename) => filename.endsWith('.mjs'))
+    .sort();
+  for (const filename of projectUiScriptFiles) {
+    uiSkill.set(
+      `scripts/${filename}`,
+      await fs.readFile(path.join(projectUiScripts, filename), 'utf8'),
+    );
+  }
+  return uiSkill;
+}
+
+// Isolated generators need the exact candidate workflow without the plugin,
+// the raw DNA, a host-specific installation or any target implementation.
+export async function projectUiPacket(documentationDirectory) {
+  const files = new Map();
+  for (const [name, bytes] of await readUiSkill())
+    files.set(`${sharedUi}/${name}`, bytes);
+  await addReviewCodec(files);
+  files.set(
+    `${documentationDirectory}/checklist-review.md`,
+    await checklistGuide(documentationDirectory),
+  );
+  return files;
+}
+
 function scriptLauncher(relativePath) {
   const specifier = JSON.stringify(relativePath);
   return `#!/usr/bin/env node
@@ -2468,18 +2540,9 @@ export async function planInstallation({
   });
   for (const [filename, bytes] of visualFragments)
     documentation.set(filename, bytes);
-  const guide = path.posix.relative(
-    documentationRelative,
-    `${checklistRoot}/procedure.md`,
-  );
   documentation.set(
     'checklist-review.md',
-    (
-      await fs.readFile(
-        path.join(pluginRoot, 'docs/checklist-review.md'),
-        'utf8',
-      )
-    ).replaceAll('vendor/checklist-design/guide.md', guide),
+    await checklistGuide(documentationRelative),
   );
 
   // The catalogue is needed even when both hosts supply standalone skills.
@@ -2534,50 +2597,7 @@ export async function planInstallation({
       ),
     ],
   ]);
-  const projectUiSource = path.join(
-    pluginRoot,
-    'skill-sources',
-    'designome-ui',
-  );
-  const projectUiReferences = path.join(projectUiSource, 'references');
-  const projectUiScripts = path.join(projectUiSource, 'scripts');
-  const uiSkill = new Map([
-    [
-      'SKILL.md',
-      await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
-    ],
-    [
-      'agents/openai.yaml',
-      await fs.readFile(
-        path.join(projectUiSource, 'agents', 'openai.yaml'),
-        'utf8',
-      ),
-    ],
-  ]);
-  const projectUiReferenceFiles = (
-    await fs.readdir(projectUiReferences, {
-      recursive: true,
-      withFileTypes: true,
-    })
-  )
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name))
-    .sort();
-  for (const absolutePath of projectUiReferenceFiles) {
-    const filename = toPosixPath(
-      path.relative(projectUiReferences, absolutePath),
-    );
-    uiSkill.set(`references/${filename}`, await fs.readFile(absolutePath));
-  }
-  const projectUiScriptFiles = (await fs.readdir(projectUiScripts))
-    .filter((filename) => filename.endsWith('.mjs'))
-    .sort();
-  for (const filename of projectUiScriptFiles) {
-    uiSkill.set(
-      `scripts/${filename}`,
-      await fs.readFile(path.join(projectUiScripts, filename), 'utf8'),
-    );
-  }
+  const uiSkill = await readUiSkill();
   const instructionFiles = await discoverInstructionFiles(
     projectRoot,
     resolvedCssEntry,
