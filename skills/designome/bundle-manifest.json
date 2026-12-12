@@ -1,7 +1,7 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:af0b3c2718fa198b68575e0e819f4008777f66ad2a959aea32cf23f4b3a6cb58",
+  "contentFingerprint": "sha256:49acd4626be9fe3b21605c37c418d9a798202ce20783e6b4330d3fb36844d83c",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "2075650fb3bea7eafd4fa9ce21f2faf6f74b242722fb3e8dd78051113ee2af53",
@@ -13,7 +13,7 @@
     "scripts/runtime/docs/browser-evidence-adapter.md": "78626429cb0fa3fdbe88379eeebf3000d2ac6e9404635870e7ed240ed122b24b",
     "scripts/runtime/docs/browser-evidence.md": "ef0a9bb3ecfcf4ecc42ab5098d13baa1a59d1d87bb3b77fae932251538455148",
     "scripts/runtime/docs/checklist-review.md": "40c2402489f68ae2afb9f917c6e0d6fa453052167e6113a033a053c94901ac4d",
-    "scripts/runtime/docs/concept-matrix.md": "fc32bf85e378643340e204d8e1673a1b6d2b93cde033aa80afc33fc5dda623e9",
+    "scripts/runtime/docs/concept-matrix.md": "8dcf1e14c68d9e0fd1beded02dd9553b2b3275847c29fbb9ef96aedb4868fc79",
     "scripts/runtime/docs/context-non-regression.md": "0922ac5cc92439ceaa1ae96eee73f4ae3fea9e7c242fc2ffa704aebd82eeb43f",
     "scripts/runtime/docs/conversational-request-contract.md": "dbcd09aed4016fecf79f51ab797952d408b234ebd7ea69956b349a555fc226a4",
     "scripts/runtime/docs/discovery-visual-evidence-evaluation.md": "80c7fc2d75c0bb4ed6348a4d7a6b54e16cbd233833986dcc5cc99339b3994ccf",
@@ -28,8 +28,8 @@
     "scripts/runtime/docs/product-foundation.md": "cd06a359c5f5a41d6b97ea6f29251fe7647913c638fc7dcbe17f5f87d763cc47",
     "scripts/runtime/docs/project-discovery.md": "9f3d0f42d76bb8421342eb0244c593c5b303b235d693ff855cdc88c75b9be69b",
     "scripts/runtime/docs/reference-analysis.md": "c60a5bfb863e77cc2d7a9210946731042021ed2a8b3b1aeee82059e68209bae8",
-    "scripts/runtime/docs/runtime.md": "1083b9d8fc210c93359dc97e00ec4160ade06c9dd8df02febfd72b8405bbad04",
-    "scripts/runtime/docs/skill-distribution.md": "99ed0ab4c01cce6e1b5ee425c596b58fad74e4fe80c1efc44117c10f446b0f9f",
+    "scripts/runtime/docs/runtime.md": "290b8c3c82604076e9dd851923523ce7c66c5c3ed52691755ea6c0c29dfbbc99",
+    "scripts/runtime/docs/skill-distribution.md": "f742259ebbea1de4772873d54bbdea490222c26b9e52793700bf24890c7de1b2",
     "scripts/runtime/docs/transactional-installation.md": "1f1078afe4a5f652019c80f2ea0cd83d4d7aaca953b9f53662214b9d40b72874",
     "scripts/runtime/docs/v0.3-forward-test.md": "0af49cca4dd5f7cd93bfb3b912802ef374b9a0af25ee0da43ae2cb276068266c",
     "scripts/runtime/docs/vendor/checklist-design/guide.md": "600815d271980315a6f0a126407f1238a5d34da5a18dc2c2edac90c689a93283",

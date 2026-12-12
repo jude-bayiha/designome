@@ -2,6 +2,8 @@
 
 Optional `contextContractVersion: 1.0.0` declares support for [lossless projections](lossless-context.md), and `auditContractVersion: 2.0.0` declares the additive audit verification capability. The matrix's axis, facet, concept, domain and documentation definitions remain canonical and unchanged; missing support metadata does not migrate legacy DNA.
 
+The destination workflow advertises `uiReviewContractVersion: 1.5.0` for impact, composition and rendered review, and `businessContractVersion: 1.0.0` for [task outcomes](audit-contract.md#business-checks-for-target-tasks) under Audit Contract 2.0. Neither adds a visual source or alters the extraction coverage requirements.
+
 The [v0.3 matrix](../concepts/concept-matrix.v0.3.json) is the canonical routing contract for deep UI extraction. It separates four structures that are often collapsed in shallow screenshot analysis:
 
 - 13 specialist axes define independent reasoning passes;
