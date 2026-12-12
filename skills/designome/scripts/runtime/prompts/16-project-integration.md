@@ -36,7 +36,9 @@ Generate:
 
 The generated `.designome/audit.config.json` uses Audit Contract `2.0.0`, records the installed Design DNA fingerprint, and starts with an empty verification binding list. The host agent must map established obligations to exact route, viewport, scenario, and direction contexts before capturing; an empty list is an explicit unresolved state, not a passing audit. Preserve an existing project-owned audit configuration and its bindings.
 
-Run two consecutive installation plans. The second must be idempotent. Treat migrations from the 23-file v0.2 dossier as ownership-aware: delete an obsolete generated file only when the prior manifest owns it and its checksum still matches.
+Keep host-specific discovery and launcher paths. Both hosts share the offline methods, licenses, Checklist Design and validators under `.designome/ui` and audit references under `.designome/audit`. Run two consecutive installation plans. The second must be idempotent. Retire obsolete documents and host copies only when the prior manifest owns them and their checksums still match.
+
+For UI implementation, hand off to the installed `designome-ui` workflow. Use `plan-ui.mjs` and UI review contract 1.5.0. A local patch, connected feature and full product review have different scopes. Keep the same rendered checks on each affected surface. Compare two or three compositions on strategic or redesigned screens unless an explicit layout constraint applies. Verify the choice on the actual render.
 
 ## Output
 

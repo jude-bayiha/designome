@@ -1240,3 +1240,119 @@ test('UI review evidence contract fails closed when ledgers are absent', async (
   assert.equal(result.valid, false);
   assert.ok(result.errors.some((error) => error.includes('could not be read')));
 });
+
+test('a scoped patch still requires all rendered checks, with no undeclared repairs', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const run = async () => {
+    await write();
+    return validateUiReview({ projectRoot, procedureRoot });
+  };
+  ledger.schemaVersion = '1.5.0';
+  ledger.mode = 'patch';
+  ledger.impact = {
+    complete: true,
+    kind: 'local',
+    basis: 'The control has one local consumer.',
+    changes: [{ file: 'src/Button.tsx', reach: 'local' }],
+    screens: [
+      {
+        name: 'register',
+        files: ['src/Button.tsx'],
+        flows: ['open a row'],
+        composition: 'preserve',
+      },
+    ],
+  };
+  const ok = await run();
+  assert.equal(ok.qualityGatePassed, true, ok.errors.join('\n'));
+  assert.equal(ok.reviewPlan.mode, 'patch');
+  ledger.impact.changes.push({ file: 'src/tokens.css', reach: 'local' });
+  assert.ok(
+    (await run()).errors.some((message) => message.includes('full mode')),
+  );
+  ledger.mode = 'full';
+  ledger.impact.changes.shift();
+  assert.ok(
+    (await run()).errors.some((message) =>
+      message.includes('additional change'),
+    ),
+  );
+  ledger.impact.changes.push({ file: 'src/Button.tsx', reach: 'local' });
+  ledger.scope.collectionReview.collections[0].cases.pop();
+  assert.ok(
+    (await run()).errors.some((message) =>
+      message.includes('cases is missing extreme'),
+    ),
+  );
+});
+
+test('strategic work requires distinct options, an actual selection and same-screen rendered proof', async (t) => {
+  const { projectRoot, procedureRoot, ledger, write } = await fixture(t);
+  const run = async () => {
+    await write();
+    return validateUiReview({ projectRoot, procedureRoot });
+  };
+  Object.assign(ledger, {
+    schemaVersion: '1.5.0',
+    mode: 'feature',
+    impact: {
+      complete: true,
+      kind: 'feature',
+      basis: 'Register review at the changed control.',
+      changes: [{ file: 'src/Button.tsx', reach: 'shared' }],
+      screens: [
+        {
+          name: 'register',
+          files: ['src/Button.tsx'],
+          flows: ['open a row'],
+          composition: 'strategic',
+        },
+      ],
+    },
+  });
+  assert.ok(
+    (await run()).errors.some((message) =>
+      message.includes('Missing composition'),
+    ),
+  );
+  const choice = {
+    screen: 'register',
+    question: 'What must be resolved first?',
+    answer: 'Deadline order and amount.',
+    signature: 'The date tile anchors each row.',
+    reason: 'A queue keeps all deadlines visible.',
+    options: [
+      { id: 'queue', layout: 'One ordered queue', tradeoff: 'Fewer details.' },
+      {
+        id: 'split',
+        layout: 'Split with details',
+        tradeoff: 'Less room for dates.',
+      },
+    ],
+    selected: 'queue',
+    evidenceRef: 'evidence.register.ready',
+    renderedFinding: 'Dates align on the left across all rows.',
+  };
+  ledger.compositions = [choice];
+  const result = await run();
+  assert.equal(result.qualityGatePassed, true, result.errors.join('\n'));
+  choice.selected = 'missing';
+  assert.equal((await run()).qualityGatePassed, false);
+  choice.selected = 'queue';
+  choice.evidenceRef = 'missing';
+  assert.equal((await run()).qualityGatePassed, false);
+  choice.evidenceRef = 'evidence.register.ready';
+  choice.options[1].layout = 'ONE  ORDERED QUEUE';
+  assert.equal((await run()).qualityGatePassed, false);
+  ledger.impact.screens.push({
+    name: 'detail',
+    files: ['src/Detail.tsx'],
+    flows: ['open a row'],
+    composition: 'preserve',
+  });
+  assert.ok(
+    (await run()).errors.some((message) =>
+      message.includes('Missing affected screen: detail'),
+    ),
+  );
+});

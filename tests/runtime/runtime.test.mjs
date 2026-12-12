@@ -695,6 +695,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
       'component-selection.md',
       'evidence-contract.md',
       'holistic-review.md',
+      'impact.md',
       'implementation-quality.md',
       'interaction-motion.md',
       'method-inventory.json',

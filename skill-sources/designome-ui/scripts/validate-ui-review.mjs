@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { uiReviewContractVersion, validateUiPlan } from './plan-ui.mjs';
 
 import {
   nativeScope,
@@ -1752,8 +1753,10 @@ async function validateLedger(
       workflowStatus: 'incomplete',
     };
   }
-  if (ledger.schemaVersion !== '1.4.0')
-    errors.push('ui-review-ledger.schemaVersion must equal 1.4.0');
+  if (!['1.4.0', uiReviewContractVersion].includes(ledger.schemaVersion))
+    errors.push(
+      'ui-review-ledger.schemaVersion must equal 1.5.0 or legacy 1.4.0',
+    );
   const renderedInspection = ledger.renderedInspection ?? ledger.browser;
   if (
     !isRecord(renderedInspection) ||
@@ -1958,6 +1961,14 @@ async function validateLedger(
     stringArray(row.limitations, `${location}.limitations`, errors);
   }
   validateScopeEvidence(scope, evidenceById, errors);
+  const planned =
+    ledger.schemaVersion === uiReviewContractVersion ||
+    ['mode', 'impact', 'compositions'].some((key) =>
+      Object.hasOwn(ledger, key),
+    );
+  const reviewPlan = planned
+    ? validateUiPlan(ledger, evidenceById, errors)
+    : null;
   for (const screen of scope.screens)
     if (!coveredScreens.has(screen))
       errors.push(`ui-review-ledger.evidence does not cover screen ${screen}`);
@@ -2058,7 +2069,7 @@ async function validateLedger(
     evidenceById,
     errors,
   );
-  return { evidenceIds, scope, workflowStatus };
+  return { evidenceIds, scope, workflowStatus, reviewPlan };
 }
 
 async function validateComponents(
@@ -2268,6 +2279,7 @@ export async function validateUiReview({
   const resolvedProcedureRoot = path.resolve(procedureRoot);
   const errors = [];
   let workflowStatus = 'incomplete';
+  let reviewPlan = null;
   let nativeValidation = {
     applicable: false,
     valid: true,
@@ -2316,6 +2328,7 @@ export async function validateUiReview({
       errors,
     );
     const { evidenceIds, scope } = ledgerResult;
+    reviewPlan = ledgerResult.reviewPlan ?? null;
     workflowStatus = ledgerResult.workflowStatus;
     await validateTasteLedger(
       resolvedProject,
@@ -2352,7 +2365,8 @@ export async function validateUiReview({
     valid,
     qualityGatePassed: valid && workflowStatus === 'complete',
     workflowStatus,
-    schemaVersion: '1.4.0',
+    schemaVersion: ledger?.schemaVersion ?? uiReviewContractVersion,
+    reviewPlan,
     projectRoot: resolvedProject,
     procedureRoot: resolvedProcedureRoot,
     ledgerPath,

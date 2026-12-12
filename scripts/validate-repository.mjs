@@ -6,6 +6,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { parse as parseYaml } from 'yaml';
 import { buildAuditVerification, designDnaFingerprint } from '../src/index.mjs';
+import { uiReviewContractVersion } from '../skill-sources/designome-ui/scripts/plan-ui.mjs';
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -622,6 +623,16 @@ export function validateRepository(rootDirectory = repositoryRoot) {
   try {
     const matrixSchema = readJson(matrixSchemaPath);
     const matrix = readJson(matrixPath);
+    const skill = readJson(
+      path.join(rootDirectory, 'skill-sources/designome/contract.json'),
+    );
+    if (
+      matrix.uiReviewContractVersion !== uiReviewContractVersion ||
+      skill.uiReviewContractVersion !== uiReviewContractVersion
+    )
+      errors.push(
+        'UI review version differs between the matrix, skill and planner',
+      );
     const validateMatrix = ajv.compile(matrixSchema);
     if (!validateMatrix(matrix))
       errors.push(...formatAjvErrors('concept matrix', validateMatrix.errors));

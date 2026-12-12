@@ -4,6 +4,7 @@
   "requestContractVersion": "1.1.0",
   "designDnaSchemaVersion": "0.3.0",
   "auditContractVersion": "2.0.0",
+  "uiReviewContractVersion": "1.5.0",
   "epistemicStatuses": ["observed", "inferred", "proposed", "unknown"],
   "tokenCategories": [
     "color",

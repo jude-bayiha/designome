@@ -3,6 +3,7 @@
   "runtimeContractVersion": "1.0.0",
   "requestContractVersion": "1.1.0",
   "auditContractVersion": "2.0.0",
+  "uiReviewContractVersion": "1.5.0",
   "operations": {
     "extract": {
       "workflow": "workflows/extract.md",
