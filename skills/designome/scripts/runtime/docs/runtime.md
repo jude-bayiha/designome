@@ -6,7 +6,7 @@ The Designome runtime supports the agent skills with deterministic operations. I
 
 ## Commands
 
-Experimental commands `context`, `validate-context`, `context-stages` and `validate-stage` use the [lossless context contract](lossless-context.md). Extraction initialization accepts `--context-mode full|lossless-pack|shadow`; full remains default. Packs are content-addressed, never token-truncated. Audit focus is retained in the plan and capture fingerprint without dropping required rules.
+Experimental commands `context`, `context-session`, `context-compare`, `validate-context`, `context-stages` and `validate-stage` use the [lossless context contract](lossless-context.md). Extraction initialization accepts `--context-mode full|lossless-pack|shadow`; full remains default. Packs are content-addressed, never token-truncated. Audit focus is retained in the plan and capture fingerprint without dropping required rules.
 
 ### Validate a normalized conversational request
 
@@ -151,6 +151,9 @@ Current target artifacts are:
 ```text
 .designome/design-dna.json
 .designome/manifest.json
+.designome/ui/ (shared methods, procedure scripts and PNG decoder)
+.designome/audit/references/ (shared audit references when exported)
+.designome/audit.config.json (project-owned)
 docs/designome/ (or the configured documentation directory)
 .agents/skills/designome-audit/ (unless a standalone designome skill is installed there)
 .claude/skills/designome-audit/ (same condition)
@@ -164,6 +167,8 @@ CLAUDE.md managed guidance block, unless CLAUDE.md imports AGENTS.md
 ```
 
 The documentation directory contains the design brief `README.md` (every measure, relationship and recipe with its screenshot evidence; the only file a generator must read in full) plus the 51 mandatory paths declared by `documentationProjection` in matrix v0.3 (52 files total). They are grouped under `foundations/`, `components/`, `patterns/`, `behavior/`, and `governance/`. Specialized renderers expose component variants/composition, every UI domain, complete facet/domain coverage, and source routing. Each artifact is rendered in full once, in its home file; other files that route it link there in one line. A subject with no accepted visual claim still receives an honest `unknown` boundary or `proposed` stress-test contract; the runtime never fills the gap with fabricated observation.
+
+The active project-local UI skill exposes `scripts/plan-ui.mjs --input impact.json`. Run it with Node from the project root using the full path to the skill. Add `--scaffold .designome/ui-review-ledger.json` only to create a new ledger. Recheck the graph against the actual diff after each repair. Run `scripts/validate-ui-review.mjs` after rendering. Both host launchers use the same offline scripts and inventory. See the [distribution contract](skill-distribution.md#ownership-alongside-dna-installation).
 
 The installer detects Tailwind from project dependencies and CSS directives when `--styling auto` is used. It records the resolved adapter and rule-precedence policy in the manifest and generated integration documentation. Existing rule paths are read-only context and are never rewritten.
 
@@ -195,7 +200,7 @@ node bin/designome.mjs audit \
 
 The user-owned audit config declares the base URL, routes, viewports, scenarios, directions, flows, requested layers, and output directory. The command verifies the managed installation, validates the accepted Design DNA, resolves a browser provider, and initializes `plan.json`, `findings.json`, canonical `report.json`, and `report.md`. It does not create final evidence before a provider actually supplies observations.
 
-New installations generate an additive Audit Contract `2.0.0` configuration. It records `verification.dnaFingerprint` and an initially empty `verification.bindings` list. Use the dry-run plan to bind every established obligation to explicit route, viewport, scenario, and direction contexts, then regenerate the plan before capturing. The resulting plan exposes `verification.obligations`, `checks`, `exclusions`, and `unresolved`; a binding or check is an applicability declaration, not a proof.
+New installations generate an additive Audit Contract `2.0.0` configuration. It records `verification.dnaFingerprint` and initially empty `verification.bindings` and `verification.businessChecks` lists. Use [business checks](audit-contract.md#business-checks-for-target-tasks) to bind an interaction to both its rendered context and its intended product outcome. Use the dry-run plan to bind every established obligation to explicit route, viewport, scenario, and direction contexts, then regenerate the plan before capturing. The resulting plan exposes `verification.obligations`, `checks`, `exclusions`, and `unresolved`; a binding or check is an applicability declaration, not a proof.
 
 After the host browser or project runner uses `createCaptureSession(plan)` and finalizes `external-evidence.json`, evaluate it without changing implementation code:
 

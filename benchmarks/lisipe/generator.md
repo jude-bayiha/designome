@@ -1,0 +1,7 @@
+# Build the destination product
+
+Work in the fresh project assigned to this session. Copy the supplied `.designome/ui/` and `designome/` into the project root without modifying them. Read the supplied brief.md, designome/README.md and .designome/ui/SKILL.md fully. Follow the bundled UI workflow. Use the projected topic documents and reviewed evidence fragments for applicable relationships. Respect uncertainty, exceptions and scope. Apply the grammar to the destination's own tasks, content and identity. Do not reproduce source assets or invent visual evidence.
+
+Use `node .designome/ui/scripts/plan-ui.mjs` for the new product. Compare two or three structural choices on strategic screens. Preserve the decision, rendered observations, business replay and corrections. Run `node .designome/ui/scripts/validate-ui-review.mjs` and retain its exact result. Independent comparison belongs to the review team after handoff. Record that gap honestly and leave final acceptance pending. Do not seek comparison material or manufacture judgments.
+
+Use only this packet and the assigned technical environment. Do not search the web, inspect siblings or previous projects, seek reference applications or retrieve original screenshots. Build and test locally. Preserve the implementation, instructions to run and reset it, and limitations. For a requested correction, continue the same implementation and session, rerender affected states and replay the flows. Do not start over.

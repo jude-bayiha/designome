@@ -13,13 +13,41 @@
       "id": "dashboard",
       "path": "/",
       "viewports": [{ "name": "desktop", "width": 1280, "height": 900 }],
-      "flows": [],
+      "flows": ["prepare-reply"],
       "scenarios": ["default"],
       "directions": ["ltr"]
     }
   ],
   "verification": {
     "dnaFingerprint": "dfa1ce41149394ce005df9e2c208eaf984f4bfc270280dac44a106029eba08dc",
+    "businessChecks": [
+      {
+        "id": "filtered-dispute",
+        "taskRef": "support.prepare-dispute-reply",
+        "dataRef": "fixtures.disputes.pay-1046",
+        "flowId": "prepare-reply",
+        "targetContexts": [
+          {
+            "routeId": "dashboard",
+            "viewport": { "width": 1280, "height": 900 },
+            "scenario": "default",
+            "direction": "ltr"
+          }
+        ],
+        "expect": {
+          "filter": {
+            "scope": "disputes",
+            "value": "PAY-1046",
+            "recordIds": ["LIT-1043"]
+          },
+          "action": {
+            "scope": "contextual",
+            "recordId": "LIT-1043",
+            "relatedId": "PAY-1046"
+          }
+        }
+      }
+    ],
     "bindings": [
       {
         "obligationRef": "obligation.component.metric.card.componentpatterns.0.states.0.assertions.appearance",

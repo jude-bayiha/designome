@@ -33,6 +33,19 @@ completion. Native apps use their authorized renderer and capture tools instead.
 Non-default scenarios must be established by the host before capture; the helper
 refuses automatic navigation that would silently reset them.
 
+For a task involving real records, bind the flow and its expected values in
+[the audit configuration](../examples/audit-config.v2.reference.json). The
+[dispute example](../examples/business-interaction.reference.mjs) reads the
+active query, scope and visible record IDs, activates the control, captures
+the ready dialog and reads both IDs from that dialog. Adapt its locators and
+readiness signal to the target. Run each planned context on the correct route
+and at the planned viewport and direction before interacting. Keep the
+pre-action readings with the destination capture in one
+[linked interaction](browser-evidence-adapter.md#recording-business-outcomes).
+Use a fresh evidence path for each capture and never fill observed values from
+the plan. The runtime checks the recorded values and file identities. The host
+remains responsible for reading the intended UI at the right time.
+
 The adapter waits for document/font readiness, requested font probes, decoded
 image dimensions and geometry stable across animation frames. A timeout produces
 no recorded capture. It records CSS viewport, image dimensions/hash, device scale,

@@ -517,7 +517,7 @@ function parseArguments(argv) {
   return options;
 }
 
-async function main() {
+export async function main() {
   let options;
   try {
     options = parseArguments(process.argv.slice(2));

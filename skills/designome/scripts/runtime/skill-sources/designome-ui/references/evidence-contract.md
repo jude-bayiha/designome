@@ -27,13 +27,29 @@ affects semantics, focus, keyboard behavior, or another non-pixel property.
 
 ## Review ledger
 
-Use schema version `1.4.0`. Declare the implementation scope, rendered facility,
+Use schema version `1.5.0`. Record [impact and composition](impact.md) before
+implementation. Declare the implementation scope, rendered facility,
 brand-lockup decision, collection-cardinality review, method records, and
 evidence rows.
 
 ```json
 {
-  "schemaVersion": "1.4.0",
+  "schemaVersion": "1.5.0",
+  "mode": "patch",
+  "impact": {
+    "kind": "local",
+    "complete": true,
+    "basis": "Only payment detail imports this action. No shared style changed.",
+    "changes": [{ "file": "src/payments.tsx", "reach": "local" }],
+    "screens": [
+      {
+        "name": "payment detail",
+        "files": ["src/payments.tsx"],
+        "flows": ["refund a payment"],
+        "composition": "preserve"
+      }
+    ]
+  },
   "renderedInspection": {
     "facility": "playwright",
     "reason": "The project already provides repeatable browser tests."
@@ -73,7 +89,7 @@ evidence rows.
         "license": "MIT",
         "files": [
           {
-            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "path": ".designome/ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
             "sha256": "<sha256>",
             "lineCount": 684,
             "readLineCount": 684,
@@ -87,7 +103,7 @@ evidence rows.
         {
           "screen": "payment detail",
           "sourceRef": {
-            "path": ".agents/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
+            "path": ".designome/ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md",
             "lineStart": 214,
             "lineEnd": 220,
             "quote": "Animate from the trigger origin."

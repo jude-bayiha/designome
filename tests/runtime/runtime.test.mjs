@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   assertValidDesignDna,
@@ -597,13 +597,13 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   const checklistFiles = path.join(projectRoot, 'docs/ui/generated');
   assert.match(
     await fs.readFile(path.join(checklistFiles, 'checklist-review.md'), 'utf8'),
-    /After every UI generation/u,
+    /\.\.\/\.\.\/\.\.\/\.designome\/ui\/references\/vendor\/checklist-design\/procedure\.md/u,
   );
   assert.match(
     await fs.readFile(
       path.join(
-        checklistFiles,
-        'vendor/checklist-design/references/checklists/web-app-dashboard.md',
+        projectRoot,
+        '.designome/ui/references/vendor/checklist-design/references/checklists/web-app-dashboard.md',
       ),
       'utf8',
     ),
@@ -656,7 +656,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.agents', 'skills', 'designome-audit'),
       )
     ).sort(),
-    ['SKILL.md', 'agents', 'contract.json', 'references'],
+    ['SKILL.md', 'agents', 'contract.json'],
   );
   assert.match(
     await fs.readFile(
@@ -674,16 +674,15 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   assert.deepEqual(
     (
       await fs.readdir(
-        path.join(
-          projectRoot,
-          '.agents',
-          'skills',
-          'designome-audit',
-          'references',
-        ),
+        path.join(projectRoot, '.designome', 'audit', 'references'),
       )
     ).sort(),
-    ['conversational-request-contract.md', 'request-contract.schema.json'],
+    [
+      'audit-config.schema.json',
+      'audit-config.v2.reference.json',
+      'conversational-request-contract.md',
+      'request-contract.schema.json',
+    ],
   );
   assert.deepEqual(
     (
@@ -691,24 +690,17 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.agents', 'skills', 'designome-ui'),
       )
     ).sort(),
-    ['SKILL.md', 'agents', 'references', 'scripts'],
+    ['SKILL.md', 'agents', 'scripts'],
   );
   assert.deepEqual(
     (
-      await fs.readdir(
-        path.join(
-          projectRoot,
-          '.agents',
-          'skills',
-          'designome-ui',
-          'references',
-        ),
-      )
+      await fs.readdir(path.join(projectRoot, '.designome', 'ui', 'references'))
     ).sort(),
     [
       'component-selection.md',
       'evidence-contract.md',
       'holistic-review.md',
+      'impact.md',
       'implementation-quality.md',
       'interaction-motion.md',
       'method-inventory.json',
@@ -738,6 +730,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   assert.equal(auditConfig.auditContractVersion, '2.0.0');
   assert.equal(auditConfig.verification.dnaFingerprint.length, 64);
   assert.deepEqual(auditConfig.verification.bindings, []);
+  assert.deepEqual(auditConfig.verification.businessChecks, []);
   assert.match(agents, /Audit Contract 2\.0/u);
   auditConfig.routes.push({
     id: 'people',
@@ -876,13 +869,13 @@ test('installation gives Codex and Claude Code the same project skills and guida
     (
       await fs.readdir(path.join(fresh, '.agents/skills/designome-audit'))
     ).sort(),
-    ['SKILL.md', 'agents', 'contract.json', 'references'],
+    ['SKILL.md', 'agents', 'contract.json'],
   );
   assert.deepEqual(
     (
       await fs.readdir(path.join(fresh, '.claude/skills/designome-audit'))
     ).sort(),
-    ['SKILL.md', 'contract.json', 'references'],
+    ['SKILL.md', 'contract.json'],
   );
   assert.equal(
     await read(fresh, '.claude/skills/designome-audit/SKILL.md'),
@@ -890,40 +883,46 @@ test('installation gives Codex and Claude Code the same project skills and guida
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.agents/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'agents', 'references', 'scripts'],
+    ['SKILL.md', 'agents', 'scripts'],
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.claude/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'references', 'scripts'],
+    ['SKILL.md', 'scripts'],
   );
   assert.equal(
     await read(fresh, '.claude/skills/designome-ui/SKILL.md'),
     await read(fresh, '.agents/skills/designome-ui/SKILL.md'),
   );
-  assert.deepEqual(
-    (
-      await fs.readdir(
-        path.join(fresh, '.claude/skills/designome-ui/references'),
-      )
-    ).sort(),
-    (
-      await fs.readdir(
-        path.join(fresh, '.agents/skills/designome-ui/references'),
-      )
-    ).sort(),
+  for (const host of ['.agents', '.claude']) {
+    const entry = `${host}/skills/designome-ui`;
+    const instruction = await read(fresh, `${entry}/SKILL.md`);
+    for (const [, href] of instruction.matchAll(/\]\(([^)]+)\)/gu)) {
+      if (!href.startsWith('https:'))
+        await fs.access(path.resolve(fresh, entry, href));
+    }
+    const { validateMethodInventory } = await import(
+      pathToFileURL(path.join(fresh, entry, 'scripts/validate-ui-review.mjs'))
+    );
+    const inventory = await validateMethodInventory();
+    assert.deepEqual(inventory.errors, []);
+    assert.equal(inventory.valid, true);
+  }
+  const files = await listFiles(fresh);
+  assert.equal(
+    files.filter((name) => name.endsWith('checklists/web-app-dashboard.md'))
+      .length,
+    1,
+  );
+  assert.equal(
+    files.filter((name) => name.endsWith('method-inventory.json')).length,
+    1,
   );
   assert.match(
-    await read(
-      fresh,
-      '.agents/skills/designome-ui/references/component-selection.md',
-    ),
+    await read(fresh, '.designome/ui/references/component-selection.md'),
     /Component Decision Tree/u,
   );
   assert.equal(
-    await read(
-      fresh,
-      '.agents/skills/designome-ui/references/method-inventory.json',
-    ),
+    await read(fresh, '.designome/ui/references/method-inventory.json'),
     await fs.readFile(
       path.join(
         repositoryRoot,
@@ -935,7 +934,7 @@ test('installation gives Codex and Claude Code the same project skills and guida
   assert.equal(
     await read(
       fresh,
-      '.claude/skills/designome-ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md',
+      '.designome/ui/references/vendor/emilkowalski-skills/emil-design-eng/procedure.md',
     ),
     await fs.readFile(
       path.join(
@@ -1069,7 +1068,7 @@ test('the project-local audit skill shares the unified audit workflow and yields
   await installDesignDna(options(plain));
   const exported = await read(plain, '.claude/skills/designome-audit/SKILL.md');
   assert.equal(
-    exported,
+    exported.replaceAll('../../../.designome/audit/references/', 'references/'),
     `${await fs.readFile(
       path.join(repositoryRoot, 'skill-sources/project-audit/frontmatter.md'),
       'utf8',
@@ -1262,6 +1261,59 @@ test('documentation migration deletes only checksum-matching obsolete files', as
     await fs.readFile(path.join(projectRoot, protectedPath), 'utf8'),
     /Manual edit\./u,
   );
+});
+
+test('shared skill migration preserves edited and unmanaged files and verifies the offline decoder', async (t) => {
+  const root = await temporaryDirectory(t, 'designome-shared-');
+  const projectPath = path.join(root, 'project');
+  await fs.mkdir(projectPath);
+  const file = (name) => path.join(projectPath, name);
+  const dnaPath = path.join(root, 'accepted.json');
+  await fs.writeFile(
+    dnaPath,
+    JSON.stringify({ ...(await referenceDna()), status: 'accepted' }),
+  );
+  await fs.writeFile(file('package.json'), '{"name":"test","type":"module"}');
+  await fs.writeFile(file('styles.css'), 'body{}');
+  const options = {
+    projectPath,
+    dnaPath,
+    cssEntry: 'styles.css',
+    instructionsReviewed: true,
+  };
+  await installDesignDna(options);
+  const manifestPath = file('.designome/manifest.json');
+  const manifest = JSON.parse(await fs.readFile(manifestPath));
+  const legacy =
+    '.claude/skills/designome-ui/references/component-selection.md';
+  const bytes = await fs.readFile(
+    file('.designome/ui/references/component-selection.md'),
+  );
+  await fs.mkdir(path.dirname(file(legacy)), { recursive: true });
+  await fs.writeFile(file(legacy), 'local edit');
+  const personal = file('.claude/skills/designome-ui/references/my-rules.md');
+  await fs.writeFile(personal, 'preserve');
+  manifest.managedArtifacts.push({
+    kind: 'file',
+    path: legacy,
+    sha256: sha256(bytes),
+  });
+  delete manifest.adapter.resourceLayout;
+  await fs.writeFile(manifestPath, JSON.stringify(manifest));
+  assert.equal((await installDesignDna(options)).status, 'conflict');
+  assert.equal(await fs.readFile(file(legacy), 'utf8'), 'local edit');
+  await fs.writeFile(file(legacy), bytes);
+  const dry = await installDesignDna({ ...options, dryRun: true });
+  assert.equal(dry.actions.find((a) => a.path === legacy).action, 'delete');
+  assert.deepEqual(await fs.readFile(file(legacy)), bytes);
+  await installDesignDna(options);
+  await assert.rejects(fs.access(file(legacy)), { code: 'ENOENT' });
+  assert.equal(await fs.readFile(personal, 'utf8'), 'preserve');
+  assert.equal((await verifyInstallation({ projectPath })).valid, true);
+  const decoder = file('.designome/ui/vendor/pngjs/lib/png-sync.js');
+  await fs.appendFile(decoder, '// edited');
+  assert.equal((await verifyInstallation({ projectPath })).valid, false);
+  assert.equal((await planInstallation(options)).status, 'conflict');
 });
 
 test('installation planning detects shadcn project context without mutating it', async (t) => {

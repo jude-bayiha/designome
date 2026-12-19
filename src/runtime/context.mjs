@@ -17,7 +17,7 @@ import {
 import { assertValidDesignDna } from './design-dna.mjs';
 import { validateStageEnvelope } from './context-stage.mjs';
 
-const matrixFile = 'concepts/concept-matrix.v0.3.json';
+export const matrixFile = 'concepts/concept-matrix.v0.3.json';
 const selectors = [
   'axisRefs',
   'conceptRefs',
@@ -322,6 +322,7 @@ export async function compileContext(
   for (const file of [
     'schemas/context-contract.schema.json',
     'src/runtime/context.mjs',
+    'src/runtime/context-session.mjs',
     'src/runtime/context-stage.mjs',
     'docs/lossless-context.md',
     'skill-sources/designome/instructions.md',
@@ -655,6 +656,8 @@ export async function validateContextView(view, pack, input, options) {
   };
 }
 
+export const contextViewText = (view) => `${stableJson(view)}\n`;
+
 export async function loadContextInput(specPath) {
   const spec = await readJson(specPath);
   requireCondition(
@@ -728,7 +731,7 @@ export async function writeContext({ specPath, outputDirectory }) {
   const packPath = path.join(output, `${pack.packHash}.json`);
   const action = await writeJsonIfChanged(packPath, pack);
   const viewPath = path.join(output, `${pack.packHash}.view.json`);
-  const viewText = `${stableJson(contextView(pack))}\n`;
+  const viewText = contextViewText(contextView(pack));
   await writeIfChanged(viewPath, viewText);
   let comparison = null;
   if (input.mode === 'shadow') {
@@ -743,7 +746,7 @@ export async function writeContext({ specPath, outputDirectory }) {
       output,
       `${candidate.packHash}.view.json`,
     );
-    const candidateViewText = `${stableJson(contextView(candidate))}\n`;
+    const candidateViewText = contextViewText(contextView(candidate));
     await writeIfChanged(candidateViewPath, candidateViewText);
     comparison = {
       candidatePath,
