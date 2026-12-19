@@ -87,6 +87,13 @@
       },
       "then": {
         "required": ["designDnaFingerprint", "fidelityMeasurements"]
+      },
+      "else": {
+        "properties": {
+          "interactions": {
+            "items": { "not": { "required": ["business"] } }
+          }
+        }
       }
     }
   ],
@@ -260,6 +267,7 @@
         "urlAfter": { "type": ["string", "null"] },
         "urlChanged": { "type": "boolean" },
         "disclosure": { "type": ["object", "null"] },
+        "business": { "$ref": "#/$defs/businessObservation" },
         "dialog": { "type": ["object", "null"] },
         "focus": { "type": ["object", "null"] },
         "captureRef": { "type": "string", "minLength": 1 },
@@ -270,6 +278,11 @@
         },
         "ruleRefs": { "type": "array", "items": { "type": "string" } },
         "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "if": { "required": ["business"] },
+      "then": {
+        "required": ["captureRef", "checkRefs"],
+        "properties": { "checkRefs": { "minItems": 1 } }
       }
     },
     "consoleMessage": {
@@ -468,6 +481,89 @@
         "provenance": { "type": "object" },
         "limitations": { "type": "array", "items": { "type": "string" } },
         "recordedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "businessObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectedId": { "type": "string", "pattern": "\\S" },
+            "openedId": { "type": "string", "pattern": "\\S" },
+            "relatedId": { "type": "string", "pattern": "\\S" },
+            "scopeLabel": { "type": "string" }
+          }
+        },
+        "filter": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "value": { "type": "string" },
+            "recordIds": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "\\S" }
+            }
+          }
+        },
+        "total": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scope": { "type": "string", "pattern": "\\S" },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "amountCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "partsCents": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        },
+        "transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "recordId": { "type": "string", "pattern": "\\S" },
+            "from": { "type": "string", "pattern": "\\S" },
+            "to": { "type": "string", "pattern": "\\S" }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outcome": { "enum": ["error", "success"] },
+            "inputs": {
+              "type": "object",
+              "propertyNames": { "type": "string", "pattern": "\\S" },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "beforeHash": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "afterHash": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

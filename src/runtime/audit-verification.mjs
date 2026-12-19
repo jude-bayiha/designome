@@ -10,6 +10,14 @@ import {
   semanticFingerprint,
 } from './audit-contract.mjs';
 import { evaluateFidelityConstraints } from './fidelity.mjs';
+import {
+  businessContractVersion,
+  evaluateBusinessCheck,
+  hasBusinessChecks,
+  validateBusinessChecks,
+  validateBusinessEvidence,
+  validateBusinessLink,
+} from './business-checks.mjs';
 
 const methods = new Set([
   'measurement',
@@ -438,7 +446,11 @@ function obligationById(obligations) {
  * reported as unresolved instead of being treated as globally applicable.
  */
 export function buildAuditVerification({ dna, config, routes, aspects = [] }) {
-  if (config?.auditContractVersion !== auditContractVersion) return null;
+  if (config?.auditContractVersion !== auditContractVersion) {
+    if (hasBusinessChecks(config))
+      fail('Business checks require Audit Contract 2.0');
+    return null;
+  }
   const expectedDnaFingerprint = designDnaFingerprint(dna);
   const verification = config.verification;
   if (!object(verification))
@@ -539,6 +551,49 @@ export function buildAuditVerification({ dna, config, routes, aspects = [] }) {
       references: [...new Set(exclusion.references)],
     });
   }
+  // The task supplies both requirement and binding. Source claims, bindings
+  // and exclusions above cannot establish or override target behavior.
+  const business = new Map();
+  const businessChecks = validateBusinessChecks(config, routes, dna);
+  for (const [index, entry] of businessChecks.entries()) {
+    const obligation = makeObligation({
+      id: `obligation.business.${entry.id}`,
+      type: 'business',
+      artifactRef: entry.taskRef,
+      claimPath: `/verification/businessChecks/${index}/expect`,
+      claim: {
+        statement: `Verify ${entry.flowId} against the target task ${entry.taskRef}.`,
+        epistemicStatus: 'unknown',
+      },
+      layer: 'usage',
+      method: 'interaction',
+      acceptance: { status: 'accepted', basis: entry.taskRef },
+    });
+    if (obligationMap.has(obligation.id) || business.has(obligation.id))
+      fail(`Duplicate business obligation ${obligation.id}`);
+    const binding = normalizeBinding(
+      {
+        obligationRef: obligation.id,
+        layer: obligation.layer,
+        method: obligation.method,
+        targetContexts: entry.targetContexts,
+        sourceRefs: [],
+        implementationRefs: entry.dataRef
+          ? [entry.taskRef, entry.dataRef]
+          : [entry.taskRef],
+      },
+      obligation,
+      contexts,
+      sources,
+    );
+    business.set(obligation.id, {
+      flowId: entry.flowId,
+      expect: structuredClone(entry.expect),
+    });
+    obligations.push(obligation);
+    bound.set(obligation.id, binding);
+    normalizedBindings.push(binding);
+  }
   const checks = [];
   const unresolved = [];
   for (const obligation of obligations) {
@@ -584,6 +639,9 @@ export function buildAuditVerification({ dna, config, routes, aspects = [] }) {
         targetContexts: [context],
         sourceRefs: binding.sourceRefs,
         implementationRefs: binding.implementationRefs,
+        ...(business.has(obligation.id)
+          ? { business: business.get(obligation.id) }
+          : {}),
       });
     }
   }
@@ -591,6 +649,7 @@ export function buildAuditVerification({ dna, config, routes, aspects = [] }) {
     fail('Verification check IDs must be unique');
   return {
     auditContractVersion,
+    ...(business.size ? { businessContractVersion } : {}),
     dnaFingerprint: expectedDnaFingerprint,
     obligations,
     bindings: normalizedBindings,
@@ -899,6 +958,13 @@ export function validateAuditVerificationEvidence({
     seenMeasurements.add(key);
   }
   for (const interaction of list(evidence?.interactions)) {
+    if (interaction.business !== undefined) {
+      validateBusinessEvidence(interaction.business);
+      if (!list(interaction.checkRefs).some((ref) => checks.get(ref)?.business))
+        fail(
+          `Interaction ${String(interaction.id)} has unplanned business evidence`,
+        );
+    }
     for (const checkRef of list(interaction.checkRefs)) {
       const check = checks.get(checkRef);
       if (!check || check.method !== 'interaction')
@@ -924,6 +990,7 @@ export function validateAuditVerificationEvidence({
         fail(
           `Interaction ${String(interaction.id)} references a capture outside its check context`,
         );
+      if (check.business) validateBusinessLink(check, interaction, capture);
     }
   }
   for (const accessibility of list(evidence?.accessibilityChecks)) {
@@ -1089,6 +1156,15 @@ export function evaluateAuditVerification({
       fail(
         `Verification check ${check.id} references a non-required obligation`,
       );
+    if (
+      obligation.type === 'business' &&
+      (verification.businessContractVersion !== businessContractVersion ||
+        !check.business ||
+        check.method !== 'interaction' ||
+        check.layer !== 'usage' ||
+        list(check.targetContexts).length !== 1)
+    )
+      fail(`Invalid business check ${check.id}`);
     let result;
     if (check.method === 'perceptual') {
       const linked = [...observationsByCheck.entries()]
@@ -1164,7 +1240,9 @@ export function evaluateAuditVerification({
       ]
         .filter(([key]) => key.startsWith(`${check.id}:`))
         .map(([, item]) => item);
-      if (linked.length === 0)
+      if (obligation.type === 'business')
+        result = evaluateBusinessCheck(check, linked, captures);
+      else if (linked.length === 0)
         result = {
           result: 'incomplete',
           evidenceRefs: [],

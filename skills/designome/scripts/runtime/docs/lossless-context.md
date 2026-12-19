@@ -42,6 +42,75 @@ Read the returned `viewPath` completely, not the integrity pack. Its `context` g
 
 `run`, `extract` and `init-run` accept `--context-mode full|lossless-pack|shadow`. Experimental initialization requires `--request`, creates a source pack and binds the mode into the run fingerprint and plan. Default artifacts remain compatible.
 
+## Reuse in one host context
+
+`context-session` is optional transport for `lossless-pack`. Use one private output directory and a nonsecret identifier unique to the live host, conversation and context window. The first call reads a standalone view. A bootstrap spec can contain just `{"phase":"request","mode":"lossless-pack"}`. After normalization, use `{"phase":"source","mode":"lossless-pack","requestPath":"request-contract.json"}` or the run's generated source specification.
+
+```bash
+node bin/designome.mjs context-session --spec bootstrap.json --output context --host-context "$WINDOW_ID"
+# Read the returned readPath completely before confirming retention.
+node bin/designome.mjs context-session --spec source.json --output context --host-context "$WINDOW_ID" --retained "$RECEIPT"
+```
+
+For each step, read the entire returned `readPath`. Set `RECEIPT` to the latest `retain` value **only** if the full logical view remains available to that same host. A receipt binds the host identifier and exact base view. It cannot prove what a model remembers. Never infer retention from a file on disk. After compaction, a handoff, another worker or any uncertainty, omit `--retained` or pass `--resume` to force a standalone read. Use a fresh identifier when the context changes.
+
+With `delivery: supplement`, `fromBase.documents` and `matrixFields` identify exactly which documents and matrix fields to carry forward. For arrays in `replaceById`, keep the base order and replace each listed record in full by ID. Use all remaining fields from the supplement. Previous stage prompts and decisions do not carry over implicitly. The current routing and payload always travel in full, including separate directives for identical images. Continue applying every shared rule and the finish checklist.
+
+The command reloads trusted inputs and verifies the base, pack and reconstructed view against the compiler before delivery. The compact UTF-8 reconstruction must equal the complete `viewPath` byte for byte. Each step keeps that standalone file and its integrity pack, so validating the next base requires no chain of supplements. Missing or altered base files, a different host, changed source bindings or a damaged supplement select the complete current view. Missing originals, stale evidence and invalid stage bindings still fail. Rebuild affected work before continuing. `full` and `shadow` always deliver standalone views.
+
+## Compare volume and record host usage
+
+```bash
+node bin/designome.mjs context-compare --spec bootstrap.json --spec source.json --spec analysis.json
+node bin/designome.mjs context-compare --spec bootstrap.json --spec source.json --spec analysis.json --usage usage.json > comparison.json
+```
+
+The first command simulates the ordered sequence for the three compiler modes and one uninterrupted `session`. Each starts cold. `steps` and `totalBytes` count compact UTF-8 host files including the final newline. Shadow counts the executed full view. Integrity files, shadow candidates, CLI output, unrelated workflow reads and model context already in memory are outside this measure. Use the actual `readBytes` from each delivery when a host resets. Compare governance and synthesis in their original runs because their envelopes bind the execution mode.
+
+To record real usage, copy the first result's `sequenceHash` into `usage.json`. Supply one report per measured run with `strategy`, a `host` label including the model, and only the counters the host actually reports. The following values are synthetic format examples. Omit unavailable counters. Never convert file sizes to tokens, time or cost.
+
+```json
+{
+  "sequenceHash": "<copy the sequence hash here>",
+  "reports": [
+    {
+      "strategy": "session",
+      "host": "example-host/example-model",
+      "durationMs": 1250,
+      "inputTokens": 1200,
+      "cachedInputTokens": 200,
+      "outputTokens": 180,
+      "costUsd": 0.01
+    }
+  ]
+}
+```
+
+The second command checks the sequence and measurement fields and copies the reports into `hostReported`. Without a usage file this field stays `null`. The runtime cannot verify provider billing or infer semantic parity.
+
+### Compare recorded runs through synthesis
+
+Keep each run's original specs, sources, envelopes and files. Record the files actually read in order, including every reread and reset. For `context` use its `viewPath` as `readPath`. For `context-session` use the returned `readPath` even on a standalone fallback. Resolve paths relative to the run manifest. This abbreviated example covers two deliveries.
+
+```json
+{
+  "strategy": "session",
+  "steps": [
+    { "spec": "bootstrap.json", "readPath": "context/<hash>.view.json" },
+    { "spec": "source.json", "readPath": "context/<hash>.supplement.json" }
+  ]
+}
+```
+
+```bash
+node bin/designome.mjs context-compare --run full/run.json --run session/run.json
+node bin/designome.mjs context-compare --run full/run.json --run session/run.json --usage usage.json
+```
+
+Each manifest uses one strategy. Include every specialist delivery and the original governance and synthesis steps for an end-to-end comparison. The runtime recompiles each step in its original mode, checks actual bytes and verifies the upstream deliveries cited by each envelope. It requires the same request, sources, phases and specialist axes across runs. The result includes all declared deliveries. A partial sequence only measures that subset. The operator must establish that the record is complete, the host retained the indicated views, and model settings, input conditions and accounting scope match.
+
+Use this comparison's `sequenceHash` for the usage reports. Include actual host totals over the same span, counting retries and auxiliary workers. Never rebind an envelope from one mode to another. Investigate changes to routing and evidence before comparing runs with different coverage.
+
 ## Source evidence
 
 Follow `schemas/context-contract.schema.json#/$defs/evidence`. Include every request source once, including identical bytes at distinct paths with different directives. Each source has `path`, actual `sha256:`-prefixed `contentHash`, boolean `complete`, and nonempty review `basis`. `complete` means review completeness, not complete UI/UX evidence.

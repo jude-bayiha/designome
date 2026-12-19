@@ -108,6 +108,99 @@
     }
   },
   "$defs": {
+    "supplement": {
+      "description": "Read with the retained view identified by fromBase.packHash. Validate the restored full view against a fresh compilation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "packHash",
+        "inputHash",
+        "phase",
+        "mode",
+        "axisRef",
+        "routing",
+        "payload",
+        "context",
+        "fromBase"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "1.0.0" },
+        "packHash": { "$ref": "#/$defs/hash" },
+        "inputHash": { "$ref": "#/$defs/hash" },
+        "phase": { "$ref": "#/properties/phase" },
+        "mode": { "const": "lossless-pack" },
+        "axisRef": { "$ref": "#/properties/axisRef" },
+        "routing": { "$ref": "#/$defs/routing" },
+        "payload": { "$ref": "#/properties/payload" },
+        "context": { "$ref": "#/$defs/view/properties/context" },
+        "fromBase": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["packHash", "documents", "matrixFields", "replaceById"],
+          "properties": {
+            "packHash": { "$ref": "#/$defs/hash" },
+            "documents": { "$ref": "#/$defs/refs" },
+            "matrixFields": { "$ref": "#/$defs/refs" },
+            "replaceById": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["axes", "concepts", "uiDomains"] }
+            }
+          }
+        }
+      }
+    },
+    "recordedRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "steps"],
+      "properties": {
+        "strategy": { "enum": ["full", "shadow", "lossless-pack", "session"] },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["spec", "readPath"],
+            "properties": {
+              "spec": { "type": "string", "pattern": "\\S" },
+              "readPath": { "type": "string", "pattern": "\\S" }
+            }
+          }
+        }
+      }
+    },
+    "hostUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequenceHash", "reports"],
+      "properties": {
+        "sequenceHash": { "$ref": "#/$defs/hash" },
+        "reports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["strategy", "host"],
+            "minProperties": 3,
+            "properties": {
+              "strategy": {
+                "enum": ["full", "shadow", "lossless-pack", "session"]
+              },
+              "host": { "type": "string", "pattern": "\\S" },
+              "durationMs": { "type": "number", "minimum": 0 },
+              "inputTokens": { "type": "integer", "minimum": 0 },
+              "cachedInputTokens": { "type": "integer", "minimum": 0 },
+              "outputTokens": { "type": "integer", "minimum": 0 },
+              "costUsd": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
     "view": {
       "type": "object",
       "additionalProperties": false,

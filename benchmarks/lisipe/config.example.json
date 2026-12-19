@@ -1,0 +1,22 @@
+{
+  "version": null,
+  "model": null,
+  "configuration": {
+    "effort": null,
+    "environment": null,
+    "browser": null
+  },
+  "budget": {
+    "wallTimeSeconds": null,
+    "tokens": null,
+    "listCostUsd": null
+  },
+  "brief": "./original-brief.md",
+  "dna": "./accepted-design-dna.json",
+  "sources": ["./northwind-1.png", "./northwind-2.png", "./northwind-3.png"],
+  "champion": {
+    "name": "Lisipe",
+    "version": null,
+    "evidence": "./champion-captures"
+  }
+}
