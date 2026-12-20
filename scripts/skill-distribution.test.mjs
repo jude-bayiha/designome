@@ -179,6 +179,7 @@ test('generation is repeatable and detects stale, missing and unexpected shipped
     'docs',
     'examples',
     'skill-sources',
+    'LICENSE',
     'package.json',
   ])
     await fs.cp(path.join(repositoryRoot, entry), path.join(root, entry), {
@@ -265,6 +266,13 @@ for (const { agent, skillsDirectory } of hosts) {
       await execute(process.execPath, installArgs, { cwd: project, env });
       const installed = path.join(project, skillsDirectory, name);
       const before = await readTree(installed);
+      const license = await fs.readFile(path.join(repositoryRoot, 'LICENSE'));
+      assert.deepEqual(before.get('LICENSE'), license);
+      assert.deepEqual(before.get('scripts/runtime/LICENSE'), license);
+      assert.equal(
+        JSON.parse(before.get('scripts/runtime/package.json')).license,
+        'SEE LICENSE IN LICENSE',
+      );
       await execute(process.execPath, installArgs, { cwd: project, env });
       assert.deepEqual(await readTree(installed), before);
       assert.deepEqual(await fs.readdir(path.join(project, skillsDirectory)), [

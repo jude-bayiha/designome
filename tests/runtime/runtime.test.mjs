@@ -656,7 +656,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.agents', 'skills', 'designome-audit'),
       )
     ).sort(),
-    ['SKILL.md', 'agents', 'contract.json', 'references'],
+    ['LICENSE', 'SKILL.md', 'agents', 'contract.json', 'references'],
   );
   assert.match(
     await fs.readFile(
@@ -691,7 +691,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
         path.join(projectRoot, '.agents', 'skills', 'designome-ui'),
       )
     ).sort(),
-    ['SKILL.md', 'agents', 'references', 'scripts'],
+    ['LICENSE', 'SKILL.md', 'agents', 'references', 'scripts'],
   );
   assert.deepEqual(
     (
@@ -870,19 +870,29 @@ test('installation gives Codex and Claude Code the same project skills and guida
     JSON.parse(await read(projectRoot, '.designome/manifest.json'));
 
   // Without agent instructions, both hosts still receive their entry points.
-  const fresh = await createProject('fresh');
+  const fresh = await createProject('fresh', { LICENSE: 'Project license\n' });
   await installDesignDna(options(fresh));
+  assert.equal(await read(fresh, 'LICENSE'), 'Project license\n');
+  const license = await read(repositoryRoot, 'LICENSE');
+  for (const host of ['.agents', '.claude']) {
+    for (const skill of ['designome-audit', 'designome-ui']) {
+      assert.equal(
+        await read(fresh, `${host}/skills/${skill}/LICENSE`),
+        license,
+      );
+    }
+  }
   assert.deepEqual(
     (
       await fs.readdir(path.join(fresh, '.agents/skills/designome-audit'))
     ).sort(),
-    ['SKILL.md', 'agents', 'contract.json', 'references'],
+    ['LICENSE', 'SKILL.md', 'agents', 'contract.json', 'references'],
   );
   assert.deepEqual(
     (
       await fs.readdir(path.join(fresh, '.claude/skills/designome-audit'))
     ).sort(),
-    ['SKILL.md', 'contract.json', 'references'],
+    ['LICENSE', 'SKILL.md', 'contract.json', 'references'],
   );
   assert.equal(
     await read(fresh, '.claude/skills/designome-audit/SKILL.md'),
@@ -890,11 +900,11 @@ test('installation gives Codex and Claude Code the same project skills and guida
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.agents/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'agents', 'references', 'scripts'],
+    ['LICENSE', 'SKILL.md', 'agents', 'references', 'scripts'],
   );
   assert.deepEqual(
     (await fs.readdir(path.join(fresh, '.claude/skills/designome-ui'))).sort(),
-    ['SKILL.md', 'references', 'scripts'],
+    ['LICENSE', 'SKILL.md', 'references', 'scripts'],
   );
   assert.equal(
     await read(fresh, '.claude/skills/designome-ui/SKILL.md'),
