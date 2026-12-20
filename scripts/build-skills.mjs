@@ -65,6 +65,8 @@ export async function expectedSkills(root = repositoryRoot) {
     for (const [name, bytes] of await readTree(path.join(root, directory)))
       runtime.set(`${runtimePrefix}/${directory}/${name}`, bytes);
   const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json')));
+  const license = await fs.readFile(path.join(root, 'LICENSE'));
+  runtime.set(`${runtimePrefix}/LICENSE`, license);
   const pngPackagePath = require.resolve('pngjs/package.json');
   const pngPackage = JSON.parse(await fs.readFile(pngPackagePath));
   if (pngPackage.version !== pkg.devDependencies.pngjs)
@@ -140,6 +142,7 @@ export async function expectedSkills(root = repositoryRoot) {
       name: pkg.name,
       version: pkg.version,
       private: true,
+      license: pkg.license,
       type: 'module',
       engines: pkg.engines,
       imports,
@@ -148,6 +151,7 @@ export async function expectedSkills(root = repositoryRoot) {
   const distributions = new Map();
   for (const name of skillNames) {
     const files = new Map(runtime);
+    files.set('LICENSE', license);
     const source = await readTree(path.join(root, 'skill-sources', name));
     for (const [file, bytes] of source)
       files.set(

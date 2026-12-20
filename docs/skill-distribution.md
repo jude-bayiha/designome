@@ -8,6 +8,7 @@ Extraction, installation and audit are one workflow: an audit needs an installed
 
 ```text
 skills/designome/
+  LICENSE
   SKILL.md
   workflows/
     extract.md
@@ -26,8 +27,11 @@ skills/designome/
     docs/
     examples/
     skill-sources/
+    LICENSE
     package.json
 ```
+
+The build copies Designome's MITNC-1.0 license from the repository root into the standalone skill and its runtime package. Each project-local `designome-audit` and `designome-ui` export includes the same `LICENSE` alongside `SKILL.md`. The installer leaves the target project's own license untouched. Third-party materials keep their original notices.
 
 `SKILL.md` holds the shared rules and routes the request to one operation. The agent then reads only that operation's workflow file, so a request loads the instructions it needs and no more. `contract.json` (skill contract 2.0) maps each operation to its workflow and execution owner: `extract` to the host agent, `install` to the Designome runtime, `audit` to both. The runtime under `scripts/runtime/` is shipped once and shared by the three operations. The internal `instructions.md` files under `scripts/runtime/skill-sources/` are reference material, not additional discoverable `SKILL.md` entry points. Prompts remain specialized and are read only when routed.
 

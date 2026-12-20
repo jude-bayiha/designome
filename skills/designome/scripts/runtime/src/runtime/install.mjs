@@ -2391,6 +2391,7 @@ export async function planInstallation({
     );
     documentation.set(filename, await fs.readFile(absolutePath));
   }
+  const license = await fs.readFile(path.join(pluginRoot, 'LICENSE'));
   // The project-local audit skill shares the audit workflow of the unified
   // designome skill, so both always carry the same instructions.
   const projectAuditSource = path.join(
@@ -2399,6 +2400,7 @@ export async function planInstallation({
     'project-audit',
   );
   const auditSkill = new Map([
+    ['LICENSE', license],
     [
       'SKILL.md',
       `${await fs.readFile(
@@ -2449,6 +2451,7 @@ export async function planInstallation({
   const projectUiReferences = path.join(projectUiSource, 'references');
   const projectUiScripts = path.join(projectUiSource, 'scripts');
   const uiSkill = new Map([
+    ['LICENSE', license],
     [
       'SKILL.md',
       await fs.readFile(path.join(projectUiSource, 'skill.md'), 'utf8'),
