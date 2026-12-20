@@ -2,6 +2,7 @@
   "name": "designome",
   "version": "0.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Agent-native extraction and delivery of evidence-backed UI design guidance.",
   "type": "module",
   "bin": {

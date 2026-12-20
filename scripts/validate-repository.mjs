@@ -444,7 +444,7 @@ function validateClaudePluginSurface(rootDirectory) {
   if (!codex || !claude || !marketplace) return errors;
 
   // Both hosts install the same skills, so their manifests must not drift.
-  for (const field of ['name', 'version', 'description']) {
+  for (const field of ['name', 'version', 'description', 'license']) {
     if (claude[field] !== codex[field]) {
       errors.push(
         `Claude Code and Codex plugin manifests disagree on ${field}`,

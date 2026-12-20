@@ -5,6 +5,8 @@
   <img alt="Designome logo" src="assets/brand/designome-lockup-on-light.svg" height="72">
 </picture>
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 **Turn screenshots you admire into a visual grammar your coding agent can apply across an entire product.**
 
 [Quick start](#quick-start) · [Live champion](https://judebayiha.com/designome-champion/pilotage) · [Engineering evolution](https://judebayiha.com/en/work/designome/evolution) · [Documentation](#documentation)
@@ -294,3 +296,9 @@ scripts/, tests/  Repository validation and tests
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) first: it states the product philosophy and the working rules for people and agents. Use Conventional Commits, run `pnpm check`, and deliver every change through a pull request. Husky formats staged files and checks commit messages, CI runs the same checks, and Release Please prepares releases from `main`.
+
+## License
+
+Designome is available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). This source-available license grants MIT-style permissions and excludes Anthropic, PBC and the other parties defined in Section 2. Under Section 2(c), independent users may choose their own tools for purposes unrelated to Anthropic. This grants no rights to Anthropic or its affiliates.
+
+Bundled third-party code, models and reference materials retain their original licenses and notices.
