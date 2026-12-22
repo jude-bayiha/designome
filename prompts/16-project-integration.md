@@ -34,6 +34,8 @@ Generate:
 - request-contract and methodology references;
 - manifest, checksums, transaction journal, rollback state, and human-owned overrides.
 
+Keep the full generation brief as the default. For UI Brief Contract 1.0.0, ship the project-local helper and its managed guardrails and authorized fragment mapping with each exported UI skill. Allow an explicit verified task view only for generation. Shadow execution and any fallback require the complete brief. Keep acceptance, UI review and the full audit independent of task selectors.
+
 The generated `.designome/audit.config.json` uses Audit Contract `2.0.0`, records the installed Design DNA fingerprint, and starts with an empty verification binding list. The host agent must map established obligations to exact route, viewport, scenario, and direction contexts before capturing; an empty list is an explicit unresolved state, not a passing audit. Preserve an existing project-owned audit configuration and its bindings.
 
 Run two consecutive installation plans. The second must be idempotent. Treat migrations from the 23-file v0.2 dossier as ownership-aware: delete an obsolete generated file only when the prior manifest owns it and its checksum still matches.

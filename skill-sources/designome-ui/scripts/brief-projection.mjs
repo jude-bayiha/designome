@@ -263,19 +263,19 @@ export function projectBrief(dna, scope) {
     rules: dna.rules.filter(included),
   });
   const evidence = dna.evidence.filter((item) => refs.has(item.id));
-  const sources = new Set(evidence.map((item) => item.sourceRef));
+
   return {
     ...contracts,
     evidence,
-    sources: dna.sources
-      .filter((item) => sources.has(item.id))
-      .map(({ id, contentHash, dimensions, limitations, directive }) => ({
+    sources: dna.sources.map(
+      ({ id, contentHash, dimensions, limitations, directive }) => ({
         id,
         contentHash,
         dimensions,
         limitations,
         directive,
-      })),
+      }),
+    ),
   };
 }
 
