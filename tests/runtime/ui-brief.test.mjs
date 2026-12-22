@@ -295,3 +295,27 @@ test('both installed hosts verify the current project independently of cwd, reje
   await fs.appendFile(fullPath, 'unmanaged');
   await assert.rejects(run(args), /Modified managed file/);
 });
+
+test('index-only evidence loads on expansion, including exact reverse applicability', async () => {
+  const dna = await fixture();
+  const rule = dna.rules.at(-1);
+  const region = {
+    ...dna.evidence.at(-1),
+    id: 'evidence.remote',
+    visibleSummary: 'Off-task chart detail',
+  };
+  dna.evidence.push(region);
+  rule.claim.evidenceRefs = [region.id];
+  const initial = projectBrief(dna, scope);
+  checkCoverage(dna, scope, initial);
+  assert.equal(initial.rules.at(-1).indexOnly, true);
+  assert.deepEqual(initial.rules.at(-1).claim.evidenceRefs, [region.id]);
+  assert.ok(!initial.evidence.some((e) => e.id === region.id));
+  const expanded = projectBrief(dna, { ...scope, ruleRefs: [rule.id] });
+  assert.ok(expanded.evidence.some((e) => e.id === region.id));
+  rule.appliesTo.push(scope.components[0].id);
+  const linked = projectBrief(dna, scope);
+  checkCoverage(dna, scope, linked);
+  assert.deepEqual(linked.rules.at(-1), rule);
+  assert.ok(linked.evidence.some((e) => e.id === region.id));
+});

@@ -54,6 +54,8 @@ async function run() {
   )
     throw new Error('Invalid or ambiguous mode or arguments');
   if (mode === 'full') return { text: full, mode };
+  await managed(skill + '/scripts/ui-brief.mjs');
+  await managed(skill + '/scripts/brief-projection.mjs');
   const bytes = await managed('.designome/design-dna.json');
   const dna = JSON.parse(bytes);
   const binding = manifest.dna;

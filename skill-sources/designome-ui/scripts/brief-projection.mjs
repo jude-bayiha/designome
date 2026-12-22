@@ -105,10 +105,17 @@ function graphOf(dna) {
       // tokens constrain both ends, even when only one token declares them.
       // Sharing a consumer, region or source never imports its other users.
       if (
+        relation === 'appliesTo' ||
         (kind === 'rule' && relation === 'dependsOn') ||
         (kind === 'token' && other.kind === 'token')
       )
         other.reverse.push(id);
+    }
+    if (kind === 'rule' || kind === 'token') {
+      // appliesTo is free text. Only an exact canonical component ID is a link.
+      for (const ref of item.appliesTo)
+        if (graph.get(ref)?.kind === 'component')
+          link(ref, 'appliesTo', 'component');
     }
     if (kind === 'component') {
       for (const ref of item.ruleRefs) link(ref, 'ruleRefs', 'rule');
@@ -234,7 +241,8 @@ export function projectBrief(dna, scope) {
   for (const id of selected) {
     const { links, reverse } = graph.get(id);
     for (const { target, relation } of links)
-      if (relation !== 'evidenceRefs') selected.add(target);
+      if (relation !== 'evidenceRefs' && relation !== 'appliesTo')
+        selected.add(target);
     for (const ref of reverse) selected.add(ref);
   }
   const included = (item) => selected.has(item.id);
@@ -248,7 +256,12 @@ export function projectBrief(dna, scope) {
       .filter(included)
       .map((item) => componentForTask(item, roots.get(item.id))),
   };
-  const refs = evidenceRefs(contracts);
+  // An unrelated index entry carries its original IDs, but materializing
+  // every cited region here would pull an entire dossier into a small task.
+  const refs = evidenceRefs({
+    ...contracts,
+    rules: dna.rules.filter(included),
+  });
   const evidence = dna.evidence.filter((item) => refs.has(item.id));
   const sources = new Set(evidence.map((item) => item.sourceRef));
   return {
@@ -307,11 +320,29 @@ export function checkCoverage(dna, scope, view) {
   );
   for (const item of [...dna.tokens, ...dna.rules]) {
     const refs = item.claim.uiDomainRefs;
-    if (!refs.length || refs.some((ref) => domains.has(ref)))
+    if (
+      !refs.length ||
+      refs.some((ref) => domains.has(ref)) ||
+      item.appliesTo.some((id) => components.has(id))
+    )
       check(selected(item.id), 'Missing global or domain contract');
   }
   for (const component of dna.componentPatterns) {
     if (!components.has(component.id)) continue;
+    const requested = scope.components.find(
+      (entry) => entry.id === component.id,
+    )?.states;
+    const expectedStates = component.states.filter(
+      (state) =>
+        !requested ||
+        requested.includes(state.name) ||
+        state.epistemicStatus === 'unknown',
+    );
+    const { otherStates, ...actual } = components.get(component.id);
+    check(
+      isDeepStrictEqual(actual, { ...component, states: expectedStates }),
+      'Missing or altered component detail',
+    );
     check(
       [
         ...component.ruleRefs,
@@ -320,16 +351,6 @@ export function checkCoverage(dna, scope, view) {
       ].every(selected),
       'Missing component dependency',
     );
-    for (const state of component.states)
-      if (state.epistemicStatus === 'unknown')
-        check(
-          components
-            .get(component.id)
-            .states.some(
-              (s) => s.name === state.name && s.epistemicStatus === 'unknown',
-            ),
-          'Missing unknown state',
-        );
   }
   check(view.rules.length === dna.rules.length, 'Incomplete rule index');
   for (const [i, rule] of dna.rules.entries()) {
@@ -357,7 +378,10 @@ export function checkCoverage(dna, scope, view) {
         );
   const evidence = new Set(view.evidence.map((item) => item.id));
   const sources = new Set(view.sources.map((item) => item.id));
-  for (const ref of evidenceRefs(view))
+  for (const ref of evidenceRefs({
+    ...view,
+    rules: view.rules.filter((rule) => !rule.indexOnly),
+  }))
     check(evidence.has(ref), 'Missing evidence');
   for (const item of view.evidence)
     check(sources.has(item.sourceRef), 'Missing provenance');
@@ -434,7 +458,7 @@ export function renderTaskBrief({ dna, scope, binding, guidance, directory }) {
       fidelityReadiness: guidance.fidelityStatus,
     }),
     '',
-    'Read completely. The full accepted DNA governs. Use only the named task scope. For any applicable indexOnly rule, other state or omitted recipe, expand the scope and reverify or read the full brief before implementing. Keep the complete UI reviews and canonical audit.',
+    'Read completely. The full accepted DNA governs. Use only the named task scope. For an applicable indexOnly rule, other state or omitted recipe, expand the scope and reverify or read the full brief before implementing. Evidence for index-only entries loads on expansion. Keep the complete UI reviews and canonical audit.',
     'Each via or numeric assertion points to a zero-based claim context for that exact field or array entry. Preserve scope, exceptions and evidence. Never inherit behavior from appearance. Fields without independent assertions are unknown. Proposed means unobserved. Do not invent unknowns.',
     '',
     guidance.guardrails,
