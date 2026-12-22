@@ -20,7 +20,7 @@ import {
   renderArtifactReference,
 } from './documentation.mjs';
 import { fidelityReadiness } from './fidelity.mjs';
-import { renderDesignBrief } from './design-brief.mjs';
+import { briefContext, renderDesignBrief } from './design-brief.mjs';
 import {
   decodeMeasurementImage,
   encodeSourceCrop,
@@ -260,7 +260,7 @@ function renderGuidanceBlock({
     guidanceStartMarker,
     '## Designome-generated UI',
     '',
-    `Before generating UI, read \`${documentationDirectory}/README.md\`, the design brief, completely: it carries every measure, relationship and recipe. Open its linked topic files or \`.designome/design-dna.json\` only for the confidence, routing or validation behind an entry.`,
+    `Before generating UI, read \`${documentationDirectory}/README.md\`, the design brief, completely by default. Only an explicit task opt-in with a verified project-local designome-ui brief replaces this read. For shadow mode, missing tools, ambiguous scope or failed verification, use the complete brief. Open its linked topic files or \`.designome/design-dna.json\` only for the confidence, routing or validation behind an entry.`,
     `Repository rule precedence is \`${integrationPolicy.rulePrecedence}\`; declared existing UI rules: ${existingRules}.`,
     `The detected styling adapter is \`${styling.strategy}\`. ${stylingInstruction}${uiKitInstruction}`,
     `Before implementing functional icons, follow the library selection and render checks in \`${documentationDirectory}/components/component-mapping.md\`.`,
@@ -2464,6 +2464,12 @@ export async function planInstallation({
       ),
     ],
   ]);
+  uiSkill.set(
+    'references/brief-context.json',
+    jsonText(
+      briefContext(conceptMatrix, fragmentPaths, fidelityReadiness(dna).status),
+    ),
+  );
   const projectUiReferenceFiles = (
     await fs.readdir(projectUiReferences, {
       recursive: true,

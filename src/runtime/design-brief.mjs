@@ -41,6 +41,21 @@ function qualitiesSection(dna) {
 // What the screenshots show, in the extractor's words: the concrete look that a
 // statement alone loses. Names, copy and data stay out of claims, so these
 // summaries describe regions, not content to reuse.
+function evidenceGuidance(fragmentPaths) {
+  return [
+    'The regions the entries below were read from. Use them to see how a rule looks on screen, then apply the rule to your own content: names, copy, data, logos and pictures in the sources are replaceable. Presentation material around a screenshot, such as a backdrop, padding, frame or drop shadow, is not part of the design.',
+    '',
+    ...(fragmentPaths.size
+      ? [
+          'Open the linked fragment when applying a rule that cites its evidence ID. Start with a group crop for rhythm and alignment, then use detail crops for visible states and finishes. Carry over the visual relationships with product-owned labels, data and assets.',
+          '',
+          'With Node 24+, run `node <designome-skill>/scripts/runtime/bin/designome.mjs` with one of these subcommands: `inspect-vision --image <fragment.png> --mode contours` for geometry, `--mode ocr` for text ink bounds, or `--mode both` when both matter. Use `measure-source --image <fragment.png>` for color and edge samples. Coordinates are local to the fragment. Confirm candidate boxes against the image and compare with the corresponding region in your render.',
+          '',
+        ]
+      : []),
+  ];
+}
+
 function evidenceSection(dna, fragmentPaths) {
   const evidence = dna.evidence ?? [];
   if (evidence.length === 0) return [];
@@ -55,16 +70,7 @@ function evidenceSection(dna, fragmentPaths) {
   return [
     '## What the screenshots show',
     '',
-    'The regions the entries below were read from. Use them to see how a rule looks on screen, then apply the rule to your own content: names, copy, data, logos and pictures in the sources are replaceable. Presentation material around a screenshot, such as a backdrop, padding, frame or drop shadow, is not part of the design.',
-    '',
-    ...(fragmentPaths.size
-      ? [
-          'Open the linked fragment when applying a rule that cites its evidence ID. Start with a group crop for rhythm and alignment, then use detail crops for visible states and finishes. Carry over the visual relationships with product-owned labels, data and assets.',
-          '',
-          'With Node 24+, run `node <designome-skill>/scripts/runtime/bin/designome.mjs` with one of these subcommands: `inspect-vision --image <fragment.png> --mode contours` for geometry, `--mode ocr` for text ink bounds, or `--mode both` when both matter. Use `measure-source --image <fragment.png>` for color and edge samples. Coordinates are local to the fragment. Confirm candidate boxes against the image and compare with the corresponding region in your render.',
-          '',
-        ]
-      : []),
+    ...evidenceGuidance(fragmentPaths),
     ...[...bySource].flatMap(([sourceRef, entries]) => {
       const limits = joined(sources.get(sourceRef)?.limitations);
       return [
@@ -314,6 +320,18 @@ function referenceSection(matrix) {
   ];
 }
 
+// The installed helper shares the exact defaults and authorized crop mapping.
+// Keep screenshot locations and the extraction runtime out of this resource.
+export function briefContext(matrix, fragmentPaths, fidelityStatus) {
+  return {
+    version: matrix.uiBriefContractVersion,
+    fidelityStatus,
+    guardrails: guardrailsSection().join('\n'),
+    evidenceGuidance: evidenceGuidance(fragmentPaths).join('\n'),
+    fragments: Object.fromEntries(fragmentPaths),
+  };
+}
+
 export function renderDesignBrief(
   dna,
   matrix,
@@ -324,7 +342,7 @@ export function renderDesignBrief(
     '',
     `Design DNA \`${dna.documentId}\`, revision ${dna.revision.number}, status \`${dna.status}\`. Documentation layout \`${matrix.documentationLayoutVersion}\`. Fidelity readiness \`${fidelityStatus}\`; this projection does not establish visual fidelity.`,
     '',
-    'Read this complete brief before generating UI. Entries cite their source regions. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
+    'Read this complete brief before generating UI by default. Only an explicitly selected, verified task brief from the installed designome-ui skill may replace this read. Entries cite their source regions. Each entry carries one epistemic status: `observed` and `inferred` come from the supplied screenshots; `proposed` is a recommendation not visible in them; `unknown` must not be invented.',
     '',
     'These files are checksum-managed by Designome. Put manual additions in repository-owned documentation or Designome override files.',
     '',

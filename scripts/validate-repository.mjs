@@ -601,6 +601,22 @@ export function validateRepository(rootDirectory = repositoryRoot) {
   );
 
   try {
+    const validateScope = ajv.compile(
+      readJson(path.join(rootDirectory, 'schemas/ui-brief-scope.schema.json')),
+    );
+    if (
+      !validateScope(
+        readJson(
+          path.join(rootDirectory, 'examples/ui-brief-scope.reference.json'),
+        ),
+      )
+    )
+      errors.push(...formatAjvErrors('UI brief scope', validateScope.errors));
+  } catch (error) {
+    errors.push(`UI brief scope validation failed: ${error.message}`);
+  }
+
+  try {
     const benchmarkSchema = readJson(
       path.join(rootDirectory, 'schemas/benchmark.schema.json'),
     );
