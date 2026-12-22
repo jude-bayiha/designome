@@ -706,6 +706,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
       )
     ).sort(),
     [
+      'brief-context.json',
       'component-selection.md',
       'evidence-contract.md',
       'holistic-review.md',
@@ -718,6 +719,7 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
       'responsive-stress.md',
       'source-provenance.md',
       'taste-learning.md',
+      'ui-brief.md',
       'vendor',
       'visual-quality.md',
     ],
@@ -726,6 +728,8 @@ test('installation is idempotent, preserves overrides, and detects conflicts', a
   const agents = await fs.readFile(path.join(projectRoot, 'AGENTS.md'), 'utf8');
   assert.equal(agents.match(/designome:guidance:start/gu)?.length, 1);
   assert.match(agents, /docs\/ui\/generated\/README.md/u);
+  assert.match(agents, /completely by default/u);
+  assert.match(agents, /explicit task opt-in/u);
   assert.match(agents, /tailwind-utilities/u);
   assert.match(agents, /project-local `designome-ui` skill/u);
 
