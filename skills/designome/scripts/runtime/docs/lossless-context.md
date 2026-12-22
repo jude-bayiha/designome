@@ -4,6 +4,10 @@
 
 Context Contract `1.0.0` is experimental. DNA stays `0.3.0`; Request Contract stays `1.1.0`. Default: `full`. Explicit opt-in: `lossless-pack`. `shadow` executes full context and writes a candidate for inspection. Projection integrity is not behavioral equivalence. The host still interprets conversation, inspects screenshots and judges visual quality. Target projects supply technical integration facts only.
 
+Installed UI generation has a separate [task brief contract](ui-brief.md).
+Its scope selects accepted records after installation. An extraction pack
+cannot authorize a partial generation read or a partial audit.
+
 ## Architecture
 
 ```text
