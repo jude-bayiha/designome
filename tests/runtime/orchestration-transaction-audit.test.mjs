@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -142,7 +144,23 @@ test('accepted screenshot fragments are verified and installed as managed PNGs',
   const secondInstall = await installFixture(fixture);
   assert.equal(secondInstall.transaction.appliedArtifactCount, 0);
 
+  const taskBrief = () =>
+    promisify(execFile)(process.execPath, [
+      path.join(
+        fixture.projectRoot,
+        '.agents/skills/designome-ui/scripts/ui-brief.mjs',
+      ),
+      '--mode',
+      'task',
+      '--scope',
+      path.join(repositoryRoot, 'examples/ui-brief-scope.reference.json'),
+    ]);
+  const projection = await taskBrief();
+  assert.equal(JSON.parse(projection.stderr).mode, 'task');
+  assert.ok(projection.stdout.includes('docs/designome/' + relativeFragment));
+  assert.ok(!projection.stdout.includes('source.png'));
   await fs.appendFile(fragmentPath, Buffer.from([255]));
+  assert.equal((await taskBrief()).stdout, brief);
   assert.equal(
     (await verifyInstallation({ projectPath: fixture.projectRoot })).valid,
     false,
