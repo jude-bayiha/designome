@@ -1,7 +1,7 @@
 {
   "bundleFormatVersion": "1.0.0",
   "skill": "designome",
-  "contentFingerprint": "sha256:5a8de28fadca67b20b1fac76fd3f76a962cac8433482b26a5c7ddbdb212dcc40",
+  "contentFingerprint": "sha256:d7a604ff1cd976538dd57a23de21b96850aabbfc014c334c34e429bdf387d197",
   "files": {
     "agents/openai.yaml": "aeee0b3a3921828612f09507247c69041d02809a0ba0adb07fce4e3cb695d907",
     "contract.json": "65b2ba2b7324149f40628e6bcb3f8c56e7ef9c750f6632234c367d12999b2690",
@@ -32,7 +32,7 @@
     "scripts/runtime/docs/runtime.md": "497850bfef0b66647c214a65e21f52235778e4871e39572c5faf0da9119a3196",
     "scripts/runtime/docs/skill-distribution.md": "53a8d442fe415aae4981054bef32715e992324056c1eb0cb7401d0a8857ba410",
     "scripts/runtime/docs/transactional-installation.md": "1f1078afe4a5f652019c80f2ea0cd83d4d7aaca953b9f53662214b9d40b72874",
-    "scripts/runtime/docs/ui-brief.md": "cfb221396f6a0ad03988158b53de63a7d8749a0281abef0e7fd3ce4fd099f126",
+    "scripts/runtime/docs/ui-brief.md": "e797d5d86e0f91616da2169264bc18f5810e6d31360ca74c21b1a7632f70dafa",
     "scripts/runtime/docs/v0.3-forward-test.md": "0af49cca4dd5f7cd93bfb3b912802ef374b9a0af25ee0da43ae2cb276068266c",
     "scripts/runtime/docs/vendor/checklist-design/guide.md": "600815d271980315a6f0a126407f1238a5d34da5a18dc2c2edac90c689a93283",
     "scripts/runtime/docs/vendor/checklist-design/LICENSE": "e68ada8e654346914fc00985fc16a144b9915ce2ba212ce3b9648b35f8f23916",

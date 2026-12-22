@@ -109,7 +109,7 @@ names and relationships. Keep it local. It is never read back as authority.
 
 ## Reproducible replay
 
-The [browser regression](../tests/browser/ui-brief-replay.test.mjs) uses a
+The browser regression in the Designome development checkout uses a
 synthetic 12-component fixture, including nine extra unrelated row recipes.
 A deterministic renderer receives one brief at a time in fresh browser contexts.
 It applies a type ratio, comparison context, recovery and geometry decisions.
