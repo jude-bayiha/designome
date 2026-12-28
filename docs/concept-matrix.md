@@ -138,3 +138,8 @@ capture guidance in audit; target discovery remains installation context only.
 `auditTargetIdentityVersion: 1.0.0` advertises target-bound audit fingerprints.
 It identifies the resolved technical destination without making target code a
 visual source or changing claim acceptance.
+
+`uiBriefContractVersion: 1.0.0` enables [verified task briefs](ui-brief.md)
+during installed UI generation. Its [scope schema](../schemas/ui-brief-scope.schema.json)
+selects accepted components, states and extra rules. It does not add extraction
+axes, change the dossier layout or filter canonical audit obligations.

@@ -1,0 +1,5 @@
+{
+  "components": [
+    { "id": "component.metric-card", "states": ["stable", "error"] }
+  ]
+}

@@ -18,9 +18,11 @@ faithful result, not as a guarantee of quality.
 
 ## Read before implementation
 
-1. Read the repository instructions and the installed Designome brief named in
-   them. Read the linked component, integration, evidence, and confidence
-   documents needed for the affected screens.
+1. Read the repository instructions and the entire installed brief by default.
+   Only when the user or project explicitly opts into `task` or `shadow`,
+   follow [verified task briefs](references/ui-brief.md). Only a verified
+   `task` result can replace the initial full brief read. Read the applicable
+   component, integration, evidence, and confidence documents in every mode.
 2. Read [component selection](references/component-selection.md) before choosing
    a component whose interaction family is not already established.
 3. Read [quality domains](references/quality-domains.md) before the first rendered
