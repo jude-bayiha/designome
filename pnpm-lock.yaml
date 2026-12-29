@@ -234,8 +234,8 @@ importers:
         specifier: ^3.9.6
         version: 3.10.3
       skills:
-        specifier: 1.12.2
-        version: 1.12.2
+        specifier: 1.13.1
+        version: 1.13.1
       tesseract.js-core:
         specifier: 6.1.2
         version: 6.1.2
@@ -831,8 +831,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  skills@1.12.2:
-    resolution: {integrity: sha512-pXKuBx29GnNqtZcXRmb8tyHhk+IrV62UCLWG0ADeKcsEmlybkWjyy5LG9Lk+JOHBj8g8DmJDj/pKhh/tNoRbeQ==}
+  skills@1.13.1:
+    resolution: {integrity: sha512-E6Hec/CGgE7Rv/TggzTHpswelEkvJ0zFNdn9iC2StyVfCpYAegJdXu99Ku2DOPrdp7p39A8r4Mx1++I3z9a77A==}
     engines: {node: '>=22.20.0'}
     hasBin: true
 
@@ -1578,7 +1578,7 @@ snapshots:
 
   semver@7.8.6: {}
 
-  skills@1.12.2:
+  skills@1.13.1:
     dependencies:
       nostics: 1.4.0
       tar: 8.1.8
